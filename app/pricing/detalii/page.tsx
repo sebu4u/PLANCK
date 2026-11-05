@@ -14,6 +14,10 @@ import {
   BACK_TO_SCHOOL_MONTHLY_RON,
   isBackToSchoolActive,
 } from "@/lib/back-to-school-discount"
+import {
+  BLACK_FRIDAY_MONTHLY_RON,
+  isBlackFridayActive,
+} from "@/lib/black-friday-discount"
 import { getCampaignPriceRon } from "@/lib/pricing-campaign"
 
 export const metadata: Metadata = {
@@ -130,9 +134,11 @@ export default function PricingDetailsPage() {
           <div className="rounded-2xl border border-gray-900 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900">Premium</h2>
             <p className="mt-1 text-sm text-gray-500">
-              {isBackToSchoolActive()
-                ? `Prima lună ${BACK_TO_SCHOOL_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON/lună · `
-                : isLaunch20Active()
+              {isBlackFridayActive()
+                ? `Prima lună ${BLACK_FRIDAY_MONTHLY_RON} RON (Black Friday), apoi ${PREMIUM_MONTHLY_RON} RON/lună · `
+                : isBackToSchoolActive()
+                  ? `Prima lună ${BACK_TO_SCHOOL_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON/lună · `
+                  : isLaunch20Active()
                   ? `${getCampaignPriceRon("week")} RON/săpt · ${getCampaignPriceRon("month")} RON/lună (−${LAUNCH_20_PERCENT}%) · `
                   : `${PREMIUM_WEEKLY_RON} RON/săpt · ${PREMIUM_MONTHLY_RON} RON/lună · `}
               {isEarlybirdActive()

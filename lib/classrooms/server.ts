@@ -8,7 +8,9 @@ import {
   isObject,
   mapClassroomCore,
 } from "@/lib/classrooms/mappers"
+import { getLearningPathItemHref } from "@/lib/learning-path-routes"
 import { slugify } from "@/lib/slug"
+import type { SupabaseClient } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabaseAdmin"
 import type {
@@ -50,6 +52,16 @@ export interface AssignmentDetails {
   shuffle_options: boolean
   allow_catalog_sync: boolean
   problems: AssignmentProblem[]
+  learningPathChapter: AssignmentLearningPathChapter | null
+}
+
+export interface AssignmentLearningPathChapter {
+  id: string
+  title: string
+  slug: string | null
+  href: string
+  itemCount: number
+  completedCount: number
 }
 
 type AdminClient = ReturnType<typeof createAdminClient>
@@ -83,6 +95,7 @@ function mapAssignmentListFields(row: Record<string, unknown>) {
         : null,
     shuffle_options: Boolean(row.shuffle_options),
     allow_catalog_sync: row.allow_catalog_sync !== false,
+    learning_path_chapter_id: asNullableString(row.learning_path_chapter_id),
   }
 }
 
@@ -762,6 +775,117 @@ export async function getClassroomLeaderboard(classroomId: string) {
     .sort((a, b) => b.solved - a.solved || a.name.localeCompare(b.name))
 }
 
+function mapValueSubpoints(value: unknown) {
+  if (!Array.isArray(value)) return null
+  return value.filter((item) => isObject(item)).map((item) => ({
+    label: asString(item.label),
+    text_before: asString(item.text_before),
+    text_after: asString(item.text_after),
+    correct_value: asNumber(item.correct_value),
+  }))
+}
+
+async function loadAssignmentProblems(
+  admin: SupabaseClient,
+  assignmentId: string,
+): Promise<AssignmentProblem[]> {
+  const { data: linkRows, error } = await admin
+    .from("assignment_problems")
+    .select("problem_id, problem_source")
+    .eq("assignment_id", assignmentId)
+
+  const links = (error ? [] : linkRows ?? []).filter(isObject)
+  if (error) {
+    const fallback = await admin.from("assignment_problems").select("problem_id").eq("assignment_id", assignmentId)
+    for (const row of fallback.data ?? []) {
+      if (isObject(row)) links.push({ ...row, problem_source: "fizica" })
+    }
+  }
+
+  const idsBySource = {
+    fizica: [] as string[],
+    matematica: [] as string[],
+    informatica: [] as string[],
+  }
+  for (const row of links) {
+    const id = asString(row.problem_id)
+    if (!id) continue
+    const source: "fizica" | "matematica" | "informatica" =
+      row.problem_source === "matematica" || row.problem_source === "informatica" ? row.problem_source : "fizica"
+    idsBySource[source].push(id)
+  }
+
+  const [physics, math, coding] = await Promise.all([
+    idsBySource.fizica.length
+      ? admin.from("problems").select("id, title, statement, difficulty, answer_type, value_subpoints, grila_options, grila_correct_index, image_url").in("id", idsBySource.fizica)
+      : Promise.resolve({ data: [] }),
+    idsBySource.matematica.length
+      ? admin.from("math_problems").select("id, title, statement, difficulty, answer_type, value_subpoints, image_url").in("id", idsBySource.matematica)
+      : Promise.resolve({ data: [] }),
+    idsBySource.informatica.length
+      ? admin.from("coding_problems").select("id, slug, title, statement_markdown, difficulty").in("id", idsBySource.informatica)
+      : Promise.resolve({ data: [] }),
+  ])
+
+  const byId = new Map<string, AssignmentProblem>()
+  for (const row of physics.data ?? []) {
+    if (!isObject(row)) continue
+    const optionsRaw = row.grila_options
+    byId.set(asString(row.id), {
+      id: asString(row.id),
+      title: asString(row.title, "Problemă"),
+      statement: asString(row.statement),
+      difficulty: asNullableString(row.difficulty),
+      answer_type: asString(row.answer_type) === "value" || asString(row.answer_type) === "grila" ? asString(row.answer_type) as "value" | "grila" : null,
+      value_subpoints: mapValueSubpoints(row.value_subpoints),
+      grila_options: Array.isArray(optionsRaw) ? optionsRaw.map((option) => String(option ?? "")) : null,
+      grila_correct_index: typeof row.grila_correct_index === "number" ? row.grila_correct_index : null,
+      image_url: asNullableString(row.image_url),
+      catalog_href: `/probleme/${asString(row.id)}`,
+    })
+  }
+  for (const row of math.data ?? []) {
+    if (!isObject(row)) continue
+    const id = asString(row.id)
+    byId.set(id, {
+      id,
+      title: asString(row.title, "Problemă"),
+      statement: asString(row.statement),
+      difficulty: asNullableString(row.difficulty),
+      answer_type: asString(row.answer_type) === "value" ? "value" : null,
+      value_subpoints: mapValueSubpoints(row.value_subpoints),
+      grila_options: null,
+      grila_correct_index: null,
+      image_url: asNullableString(row.image_url),
+      catalog_href: `/matematica/probleme/${encodeURIComponent(id)}`,
+    })
+  }
+  for (const row of coding.data ?? []) {
+    if (!isObject(row)) continue
+    const id = asString(row.id)
+    const slug = asString(row.slug) || id
+    byId.set(id, {
+      id,
+      title: asString(row.title, "Problemă"),
+      statement: asString(row.statement_markdown),
+      difficulty: asNullableString(row.difficulty),
+      answer_type: null,
+      value_subpoints: null,
+      grila_options: null,
+      grila_correct_index: null,
+      image_url: null,
+      catalog_href: `/informatica/probleme/${encodeURIComponent(slug)}`,
+    })
+  }
+
+  const problems: AssignmentProblem[] = []
+  for (const row of links) {
+    const problem = byId.get(asString(row.problem_id))
+    if (problem) problems.push(problem)
+  }
+  return problems
+}
+
 export async function getAssignmentDetails(
   classroomId: string,
   assignmentId: string
@@ -787,46 +911,12 @@ export async function getAssignmentDetails(
     return null
   }
 
-  const { data: problemRows } = await admin
-    .from("assignment_problems")
-    .select(
-      "problem_id, problems!inner(id, title, statement, difficulty, answer_type, value_subpoints, grila_options, grila_correct_index, image_url)"
-    )
-    .eq("assignment_id", assignmentId)
+  const problems = await loadAssignmentProblems(admin, assignmentId)
 
-  const problems: AssignmentProblem[] = []
-  for (const row of problemRows ?? []) {
-    if (!isObject(row) || !isObject(row.problems)) continue
-    const optionsRaw = row.problems.grila_options
-    const options = Array.isArray(optionsRaw) ? optionsRaw.map((option) => String(option ?? "")) : null
-
-    problems.push({
-      id: asString(row.problems.id),
-      title: asString(row.problems.title, "Problem"),
-      statement: asString(row.problems.statement),
-      difficulty: asNullableString(row.problems.difficulty),
-      answer_type:
-        asString(row.problems.answer_type) === "value" || asString(row.problems.answer_type) === "grila"
-          ? (asString(row.problems.answer_type) as "value" | "grila")
-          : null,
-      value_subpoints: Array.isArray(row.problems.value_subpoints)
-        ? row.problems.value_subpoints
-            .filter((item) => isObject(item))
-            .map((item) => ({
-              label: asString(item.label),
-              text_before: asString(item.text_before),
-              text_after: asString(item.text_after),
-              correct_value: asNumber(item.correct_value),
-            }))
-        : null,
-      grila_options: options,
-      grila_correct_index:
-        typeof row.problems.grila_correct_index === "number"
-          ? row.problems.grila_correct_index
-          : null,
-      image_url: asNullableString(row.problems.image_url),
-    })
-  }
+  const chapterId = asNullableString(assignment.learning_path_chapter_id)
+  const learningPathChapter = chapterId
+    ? await loadAssignmentLearningPathChapter(admin, chapterId, membership.role === "student" ? user.id : null)
+    : null
 
   return {
     id: asString(assignment.id),
@@ -837,7 +927,111 @@ export async function getAssignmentDetails(
     created_at: asString(assignment.created_at),
     ...mapAssignmentListFields(assignment),
     problems,
+    learningPathChapter,
   }
+}
+
+async function loadAssignmentLearningPathChapter(
+  admin: AdminClient,
+  chapterId: string,
+  studentId: string | null,
+): Promise<AssignmentLearningPathChapter | null> {
+  const { data: chapter } = await admin
+    .from("learning_path_chapters")
+    .select("id, slug, title")
+    .eq("id", chapterId)
+    .maybeSingle()
+
+  if (!isObject(chapter)) return null
+
+  const { data: lessons } = await admin
+    .from("learning_path_lessons")
+    .select("id, slug, order_index")
+    .eq("chapter_id", chapterId)
+    .eq("is_active", true)
+    .order("order_index")
+
+  const lessonRows = (lessons ?? []).filter(isObject)
+  const lessonIds = lessonRows.map((lesson) => asString(lesson.id)).filter(Boolean)
+  const firstLesson = lessonRows[0]
+
+  let itemIds: string[] = []
+  if (lessonIds.length > 0) {
+    const { data: items } = await admin
+      .from("learning_path_lesson_items")
+      .select("id")
+      .in("lesson_id", lessonIds)
+    itemIds = (items ?? []).filter(isObject).map((item) => asString(item.id)).filter(Boolean)
+  }
+
+  let completedCount = 0
+  if (studentId && itemIds.length > 0) {
+    const { count } = await admin
+      .from("user_learning_path_item_progress")
+      .select("item_id", { count: "exact", head: true })
+      .eq("user_id", studentId)
+      .in("item_id", itemIds)
+    completedCount = Number(count ?? 0)
+  }
+
+  const href = firstLesson
+    ? getLearningPathItemHref(
+        { id: asString(chapter.id), slug: asNullableString(chapter.slug) },
+        { id: asString(firstLesson.id), slug: asNullableString(firstLesson.slug) },
+        0,
+      )
+    : `/invata/${asNullableString(chapter.slug) ?? asString(chapter.id)}`
+
+  return {
+    id: asString(chapter.id),
+    title: asString(chapter.title, "Capitol"),
+    slug: asNullableString(chapter.slug),
+    href,
+    itemCount: itemIds.length,
+    completedCount,
+  }
+}
+
+export async function getLearningPathChapterCompletionByStudent(
+  chapterId: string,
+  studentIds: string[],
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>()
+  if (studentIds.length === 0) return counts
+
+  const { admin, user } = await getAuthenticatedContext()
+  if (!user) return counts
+
+  const { data: lessons } = await admin
+    .from("learning_path_lessons")
+    .select("id")
+    .eq("chapter_id", chapterId)
+
+  const lessonIds = (lessons ?? []).filter(isObject).map((lesson) => asString(lesson.id)).filter(Boolean)
+  if (lessonIds.length === 0) return counts
+
+  const { data: items } = await admin
+    .from("learning_path_lesson_items")
+    .select("id")
+    .in("lesson_id", lessonIds)
+
+  const itemIds = (items ?? []).filter(isObject).map((item) => asString(item.id)).filter(Boolean)
+  if (itemIds.length === 0) return counts
+
+  const { data: progress } = await admin
+    .from("user_learning_path_item_progress")
+    .select("user_id")
+    .in("item_id", itemIds)
+    .in("user_id", studentIds)
+
+  for (const row of progress ?? []) {
+    if (!isObject(row)) continue
+    const studentId = asString(row.user_id)
+    if (!studentId) continue
+    counts.set(studentId, (counts.get(studentId) ?? 0) + 1)
+  }
+
+  return counts
 }
 
 export async function getAssignmentSubmissions(

@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { redirect } from "next/navigation"
 import { AssignmentTeacherToolbar } from "@/components/classrooms/assignment-teacher-toolbar"
 import { StudentAssignmentProblems } from "@/components/classrooms/student-assignment-problems"
@@ -9,6 +10,7 @@ import { getAssignmentStart } from "@/lib/classrooms/extra-server"
 import {
   getAssignmentDetails,
   getAssignmentSubmissions,
+  getLearningPathChapterCompletionByStudent,
   getClassroomDetailsForUser,
   getClassroomMembers,
   getClassroomsForUser,
@@ -70,11 +72,26 @@ export default async function AssignmentDetailPage({
   const errorMessage = query.error ? errorMessages[query.error] ?? query.error : undefined
   const showSaved = query.saved === "1"
 
-  const totalProblems = assignment.problems.length
+  const totalProblems = assignment.learningPathChapter?.itemCount ?? assignment.problems.length
   const students = members.filter((member) => member.role === "student")
-  const submittedStudentIds = new Set(submissions.map((entry) => entry.student_id))
+  const chapterCompletion =
+    classroom.role === "teacher" && assignment.learningPathChapter
+      ? await getLearningPathChapterCompletionByStudent(
+          assignment.learningPathChapter.id,
+          students.map((student) => student.user_id),
+        )
+      : null
+  const submittedStudentIds = chapterCompletion
+    ? new Set(
+        students
+          .filter((student) => (chapterCompletion.get(student.user_id) ?? 0) >= totalProblems && totalProblems > 0)
+          .map((student) => student.user_id),
+      )
+    : new Set(submissions.map((entry) => entry.student_id))
   const partialCount = students.filter((student) => {
-    const count = submissions.filter((entry) => entry.student_id === student.user_id).length
+    const count = chapterCompletion
+      ? (chapterCompletion.get(student.user_id) ?? 0)
+      : submissions.filter((entry) => entry.student_id === student.user_id).length
     return count > 0 && count < totalProblems
   }).length
   const unreviewedPhotoCount = teacherAttachmentGroups.reduce((sum, group) => sum + group.signed_urls.length, 0)
@@ -83,7 +100,9 @@ export default async function AssignmentDetailPage({
     classroom.role === "teacher"
       ? students.map((student) => {
           const studentSubmissions = submissions.filter((entry) => entry.student_id === student.user_id)
-          const correct = studentSubmissions.filter((entry) => entry.is_correct).length
+          const correct = chapterCompletion
+            ? (chapterCompletion.get(student.user_id) ?? 0)
+            : studentSubmissions.filter((entry) => entry.is_correct).length
           const score = totalProblems > 0 ? Math.round((correct / totalProblems) * 100) : 0
           return {
             user_id: student.user_id,
@@ -117,7 +136,9 @@ export default async function AssignmentDetailPage({
   const deadlineText = assignment.deadline
     ? new Date(assignment.deadline).toLocaleString("ro-RO", { dateStyle: "short", timeStyle: "short" })
     : "Fără termen limită"
-  const problemCountLabel = `${assignment.problems.length} ${assignment.problems.length === 1 ? "problemă" : "probleme"}`
+  const problemCountLabel = assignment.learningPathChapter
+    ? assignment.learningPathChapter.title
+    : `${assignment.problems.length} ${assignment.problems.length === 1 ? "problemă" : "probleme"}`
 
   return (
     <div className="space-y-4">
@@ -179,6 +200,22 @@ export default async function AssignmentDetailPage({
           />
           <StudentAnalyticsTable rows={teacherRows} problemStats={problemStats} />
         </>
+      ) : assignment.learningPathChapter ? (
+        <div className="space-y-3 rounded-2xl border border-[#e5e7eb] bg-white p-5">
+          <p className="text-sm text-[#4b5563]">
+            Capitol din traseu: <span className="font-semibold text-[#111827]">{assignment.learningPathChapter.title}</span>
+          </p>
+          <p className="text-sm text-[#6b7280]">
+            {assignment.learningPathChapter.completedCount}/{assignment.learningPathChapter.itemCount} itemi parcurși.
+            Pe planul gratuit, capitolul acesta nu consumă itemii gratuiți.
+          </p>
+          <Link
+            href={assignment.learningPathChapter.href}
+            className="inline-flex rounded-full bg-[#111827] px-4 py-2 text-sm font-semibold text-white"
+          >
+            Deschide capitolul
+          </Link>
+        </div>
       ) : (
         <StudentAssignmentProblems
           classroomId={classroomId}

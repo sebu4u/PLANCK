@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useResendConfirmationEmail } from "@/hooks/use-resend-confirmation";
 import { UserBadges } from "@/components/user-badges";
 import { ProfilePrizeWheelCard } from "@/components/prize-wheel/profile-prize-wheel-card";
+import { TeacherSubjectSetting } from "@/components/profesor/teacher-subject-setting";
 import { CosmeticsAvatarFrame } from "@/components/planckpass/cosmetics-avatar-frame";
 import {
   PlanckPassInventory,
@@ -485,6 +486,7 @@ const ProfilPage = () => {
 
                         {/* Settings Buttons */}
                         <div className="w-full mt-4 space-y-3">
+                          <TeacherSubjectSetting />
                           <ProfilePrizeWheelCard />
                           <Button
                             onClick={() => router.push('/profil/referral')}

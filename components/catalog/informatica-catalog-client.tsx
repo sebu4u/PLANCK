@@ -52,8 +52,8 @@ export type InformaticaCatalogViewMode = "list" | "grid"
 const CODING_PROBLEM_LIST_COLUMNS =
   "id,display_id,slug,title,statement_markdown,difficulty,class,chapter,points,time_limit_ms,memory_limit_kb,tags,language,created_at,updated_at"
 
-function getStorageKey(key: string) {
-  return `${STORAGE_PREFIX}:${key}`
+function getStorageKey(key: string, namespace = "") {
+  return `${STORAGE_PREFIX}${namespace ? `:${namespace}` : ""}:${key}`
 }
 
 function loadStoredFilters(storageKey: string): FilterState | null {
@@ -158,6 +158,10 @@ interface InformaticaCatalogClientProps {
   initialCatalogTotalCount?: number
   initialMonthlyFreeSet?: string[]
   initialChapter?: string
+  assignmentPicker?: {
+    selectedProblemIds: string[]
+    onAddProblem: (problemId: string) => void
+  }
 }
 
 export function InformaticaCatalogClient({
@@ -165,15 +169,21 @@ export function InformaticaCatalogClient({
   initialCatalogTotalCount = 0,
   initialMonthlyFreeSet = [],
   initialChapter,
+  assignmentPicker,
 }: InformaticaCatalogClientProps) {
   const { user, isDev, profileSyncedUserId } = useAuth()
   const { isFree, isPaid } = useSubscriptionPlan()
   const isMobile = useIsMobile()
   const showDevEdit = Boolean(user && profileSyncedUserId === user.id && isDev)
 
-  const filtersStorageKey = getStorageKey("filters")
-  const pageStorageKey = getStorageKey("page")
-  const selectedClassStorageKey = getStorageKey("selectedClass")
+  const storageNamespace = assignmentPicker ? "assignment" : ""
+  const filtersStorageKey = getStorageKey("filters", storageNamespace)
+  const pageStorageKey = getStorageKey("page", storageNamespace)
+  const selectedClassStorageKey = getStorageKey("selectedClass", storageNamespace)
+  const selectedProblemIds = useMemo(
+    () => new Set(assignmentPicker?.selectedProblemIds ?? []),
+    [assignmentPicker?.selectedProblemIds],
+  )
 
   const normalizedInitialChapter = typeof initialChapter === "string" ? initialChapter.trim() : ""
   const defaultFilters: FilterState = {
@@ -485,8 +495,13 @@ export function InformaticaCatalogClient({
       onSelectClass={(cls) => selectClassAndOpenCatalog(cls as InformaticaCatalogClassLabel)}
       classOptions={INFORMATICA_CATALOG_CLASS_OPTIONS}
       classCardCopy={INFORMATICA_CLASS_CARD_COPY}
-      title="Probleme de informatica"
-      subtitle="Exerseaza pe capitole, urmareste progresul si deschide rapid orice problema in PlanckCode."
+      embedded={Boolean(assignmentPicker)}
+      title={assignmentPicker ? "Alege exercițiile" : "Probleme de informatica"}
+      subtitle={
+        assignmentPicker
+          ? "Catalog de informatică. Adaugă problemele potrivite pentru tema clasei."
+          : "Exerseaza pe capitole, urmareste progresul si deschide rapid orice problema in PlanckCode."
+      }
       filters={filters}
       onFilterChange={handleFilterChange}
       progressByClass={progressByClass}
@@ -501,9 +516,11 @@ export function InformaticaCatalogClient({
       onProblemsScroll={() => {}}
       topSlot={<CatalogMobileTopBanner />}
       headerPrefix={
+        assignmentPicker ? null : (
         <div className="hidden burger:block">
           <PracticeSubjectSwitcher currentSubject="informatica" />
         </div>
+        )
       }
     >
       <div className="relative pt-2">
@@ -601,6 +618,14 @@ export function InformaticaCatalogClient({
                       isLocked={isLocked}
                       showDevEdit={showDevEdit}
                       variant={effectiveViewMode}
+                      assignmentActions={
+                        assignmentPicker
+                          ? {
+                              selected: selectedProblemIds.has(problem.id),
+                              onAdd: () => assignmentPicker.onAddProblem(problem.id),
+                            }
+                          : undefined
+                      }
                     />
                   )
                 })}

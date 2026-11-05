@@ -5,7 +5,7 @@ import { CatalogThemeBackground } from "@/components/catalog-theme-background"
 import { getAssignmentsForUser } from "@/lib/classrooms/server"
 import { fetchExerseazaCountsBySubject } from "@/lib/exerseaza-counts"
 import { generateMetadata } from "@/lib/metadata"
-import { normalizePracticeSubject } from "@/lib/practice-subject"
+import { practiceSubjectFromProfile } from "@/lib/practice-subject"
 import { createClient } from "@/lib/supabase/server"
 import type { Metadata } from "next"
 
@@ -18,14 +18,18 @@ export default async function ExerseazaPage() {
     data: { user },
   } = await supabase.auth.getUser()
 
-  let preferredMaterie: string | null = null
+  let initialSubjectProfile: {
+    user_type?: string | null
+    teaching_materie?: string | null
+    preferred_materie?: string | null
+  } | null = null
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("preferred_materie")
+      .select("preferred_materie, teaching_materie, user_type")
       .eq("user_id", user.id)
       .maybeSingle()
-    preferredMaterie = profile?.preferred_materie ?? null
+    initialSubjectProfile = profile
   }
 
   const [countsBySubject, assignments] = await Promise.all([
@@ -40,7 +44,7 @@ export default async function ExerseazaPage() {
         <div className="relative h-[100dvh] overflow-hidden bg-[#ffffff] pt-14 burger:pt-16">
           <ExerseazaHub
             countsBySubject={countsBySubject}
-            initialSubject={normalizePracticeSubject(preferredMaterie)}
+            initialSubject={practiceSubjectFromProfile(initialSubjectProfile)}
             assignments={assignments}
           />
         </div>

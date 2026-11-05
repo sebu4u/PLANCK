@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState, type TransitionEvent } from "react"
 import { createPortal } from "react-dom"
-import { Check, Loader2, X } from "lucide-react"
+import { Check, Loader2, Lock, X } from "lucide-react"
 import {
   ITEM_TYPE_LABEL,
   getLessonItemDisplayIcon,
@@ -15,7 +15,7 @@ const HOVER_PREVIEW_DELAY_MS = 1000
 const PREVIEW_CARD_MAX_HEIGHT_PX = 320
 const PREVIEW_CLEAR_DELAY_MS = 120
 const DEFAULT_PANEL_SLIDE_TRANSITION =
-  "transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
+  "transition-transform duration-500 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)]"
 
 interface MapLessonItemsSidebarProps {
   isOpen: boolean
@@ -364,53 +364,75 @@ export function MapLessonItemsSidebar({
                   content_json: null,
                 })
 
-                return (
-                  <li key={item.id}>
-                    <Link
-                      href={item.href}
-                      onClick={onClose}
-                      onMouseEnter={(event) => handleItemMouseEnter(item, event.currentTarget)}
-                      onMouseLeave={scheduleHidePreview}
-                      onFocus={() => hidePreview()}
+                const rowClass = cn(
+                  "group flex items-start gap-3 rounded-xl border px-3 py-3 transition-colors",
+                  item.locked
+                    ? "cursor-not-allowed border-[#ece6f5] bg-[#fbfaff]"
+                    : item.isCompleted
+                      ? "border-[#bbf7d0] bg-[#f0fdf4] hover:bg-[#ecfdf5]"
+                      : "border-[#0b0d10]/10 bg-white hover:bg-[#f9fafb]",
+                )
+                const rowBody = (
+                  <>
+                    <span
                       className={cn(
-                        "group flex items-start gap-3 rounded-xl border px-3 py-3 transition-colors",
-                        item.isCompleted
-                          ? "border-[#bbf7d0] bg-[#f0fdf4] hover:bg-[#ecfdf5]"
-                          : "border-[#0b0d10]/10 bg-white hover:bg-[#f9fafb]",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-semibold",
-                          item.isCompleted
+                        "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-semibold",
+                        item.locked
+                          ? "bg-[#f6f0ff] text-[#7c3aed]"
+                          : item.isCompleted
                             ? "bg-emerald-500 text-white"
                             : "bg-[#f3f4f6] text-[#374151]",
-                        )}
-                      >
-                        {item.isCompleted ? (
-                          <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
-                        ) : (
-                          item.index
-                        )}
+                      )}
+                    >
+                      {item.locked ? (
+                        <Lock className="h-4 w-4" aria-hidden />
+                      ) : item.isCompleted ? (
+                        <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
+                      ) : (
+                        item.index
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <ItemIcon className="h-3.5 w-3.5 shrink-0 text-[#6b7280]" aria-hidden />
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6b7280]">
+                          {item.locked ? "Blocat" : ITEM_TYPE_LABEL[item.itemType]}
+                        </span>
                       </span>
+                      <span className="mt-1 block text-sm font-semibold leading-snug text-[#0b0d10]">
+                        {item.title}
+                      </span>
+                      {item.locked ? (
+                        <span className="mt-1 block text-xs text-[#7c3aed]">
+                          Deblochează traseul ca să deschizi itemul
+                        </span>
+                      ) : item.preview.summary ? (
+                        <span className="mt-1 block line-clamp-2 text-xs leading-relaxed text-[#6b7280]">
+                          {item.preview.summary}
+                        </span>
+                      ) : null}
+                    </span>
+                  </>
+                )
 
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-2">
-                          <ItemIcon className="h-3.5 w-3.5 shrink-0 text-[#6b7280]" aria-hidden />
-                          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6b7280]">
-                            {ITEM_TYPE_LABEL[item.itemType]}
-                          </span>
-                        </span>
-                        <span className="mt-1 block text-sm font-semibold leading-snug text-[#0b0d10]">
-                          {item.title}
-                        </span>
-                        {item.preview.summary ? (
-                          <span className="mt-1 block line-clamp-2 text-xs leading-relaxed text-[#6b7280]">
-                            {item.preview.summary}
-                          </span>
-                        ) : null}
-                      </span>
-                    </Link>
+                return (
+                  <li key={item.id}>
+                    {item.locked ? (
+                      <div className={rowClass} aria-disabled="true">
+                        {rowBody}
+                      </div>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        onClick={onClose}
+                        onMouseEnter={(event) => handleItemMouseEnter(item, event.currentTarget)}
+                        onMouseLeave={scheduleHidePreview}
+                        onFocus={() => hidePreview()}
+                        className={rowClass}
+                      >
+                        {rowBody}
+                      </Link>
+                    )}
                   </li>
                 )
               })}

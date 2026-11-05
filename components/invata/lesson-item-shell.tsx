@@ -28,6 +28,7 @@ import { useStreakTrigger } from "@/hooks/engagement/use-streak-trigger"
 import { useStuckTrigger } from "@/hooks/engagement/use-stuck-trigger"
 import { LessonXpBadge } from "@/components/invata/lesson-xp-badge"
 import { ReportIssueButton } from "@/components/content-reports/report-issue-button"
+import { AddToAssignmentButton } from "@/components/classrooms/teacher-assignment-tray"
 import type { LearningPathEloAward } from "@/lib/learning-path-elo"
 import {
   formatGrilaLearningPathContext,
@@ -401,6 +402,12 @@ function LessonItemShellInner({
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
+          {currentItem?.item_type === "problem" && currentItem.problem_id ? (
+            <AddToAssignmentButton
+              problemId={currentItem.problem_id}
+              title={currentItem.title?.trim() || itemTitle || "Exercițiu"}
+            />
+          ) : null}
           <ReportIssueButton
             sourceType="learning_path_item"
             sourceId={currentItemId}

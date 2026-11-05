@@ -1,10 +1,16 @@
 "use client"
 
 import { useEffect, useState, type CSSProperties } from "react"
+import { useFormStatus } from "react-dom"
 import { useRouter } from "next/navigation"
-import { ArrowRight, X } from "lucide-react"
+import { ArrowRight, Loader2, X } from "lucide-react"
+import { createAssignmentAction } from "@/app/classrooms/actions"
 import { AssignmentDraftFields } from "@/components/classrooms/assignment-draft-fields"
 import { useClassroomAssignmentDraft, type AssignmentDraftValues } from "@/components/classrooms/classroom-assignment-draft-context"
+import { classroomHasProblemCatalog } from "@/lib/classrooms/constants"
+import { getInvataSubjectForChapter } from "@/lib/invata-config"
+import { supabase } from "@/lib/supabaseClient"
+import { getPublicLearningPathHubChapters, type LearningPathHubChapter } from "@/lib/supabase-learning-paths"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -22,6 +28,28 @@ interface TeacherNewAssignmentDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   classrooms: ClassroomSummary[]
+}
+
+const INVATA_SUBJECT_LABEL = {
+  fizica: "Fizică",
+  mate: "Matematică",
+  info: "Informatică",
+} as const
+
+function ChapterSubmitButton({ disabled }: { disabled: boolean }) {
+  const { pending } = useFormStatus()
+  return (
+    <button
+      type="submit"
+      disabled={disabled || pending}
+      className="inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-[#8b5cf6] to-[#7c3aed] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+    >
+      <span className="inline-flex items-center gap-2">
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+        {pending ? "Se postează…" : "Postează tema"}
+      </span>
+    </button>
+  )
 }
 
 export function TeacherNewAssignmentDialog({
@@ -42,6 +70,10 @@ export function TeacherNewAssignmentDialog({
   const [windowEnd, setWindowEnd] = useState("")
   const [timeLimitMinutes, setTimeLimitMinutes] = useState("")
   const [shuffleOptions, setShuffleOptions] = useState(false)
+  const [source, setSource] = useState<"probleme" | "capitol">("probleme")
+  const [chapters, setChapters] = useState<LearningPathHubChapter[]>([])
+  const [chaptersLoaded, setChaptersLoaded] = useState(false)
+  const [chapterId, setChapterId] = useState("")
 
   useEffect(() => {
     if (!open) return
@@ -56,9 +88,46 @@ export function TeacherNewAssignmentDialog({
     setWindowEnd("")
     setTimeLimitMinutes("")
     setShuffleOptions(false)
+    setSource("probleme")
+    setChapterId("")
   }, [classrooms, open])
 
-  const canContinue = title.trim().length > 0 && classroomId.length > 0
+  const selectedClassroom = classrooms.find((classroom) => classroom.id === classroomId) ?? null
+  const canPickProblems = classroomHasProblemCatalog(selectedClassroom?.subject)
+  const chapterSource = kind === "homework" && (source === "capitol" || !canPickProblems)
+
+  useEffect(() => {
+    if (!canPickProblems) setSource("capitol")
+  }, [canPickProblems])
+
+  useEffect(() => {
+    if (!open || !chapterSource || chaptersLoaded) return
+    let cancelled = false
+    void getPublicLearningPathHubChapters(supabase).then((rows) => {
+      if (cancelled) return
+      const preferred = selectedClassroom?.subject === "matematica"
+        ? "mate"
+        : selectedClassroom?.subject === "informatica"
+          ? "info"
+          : selectedClassroom?.subject === "fizica"
+            ? "fizica"
+            : null
+      const visible = rows.filter((chapter) => chapter.slug && chapter.generation_status !== "creating" && chapter.generation_status !== "failed")
+      visible.sort((left, right) => {
+        const leftRank = preferred && getInvataSubjectForChapter(left) === preferred ? 0 : 1
+        const rightRank = preferred && getInvataSubjectForChapter(right) === preferred ? 0 : 1
+        if (leftRank !== rightRank) return leftRank - rightRank
+        return left.title.localeCompare(right.title, "ro")
+      })
+      setChapters(visible)
+      setChaptersLoaded(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [chapterSource, chaptersLoaded, open, selectedClassroom?.subject])
+
+  const canContinue = title.trim().length > 0 && classroomId.length > 0 && (!chapterSource || chapterId.length > 0)
 
   const handleContinue = () => {
     if (!canContinue) return
@@ -95,7 +164,7 @@ export function TeacherNewAssignmentDialog({
           <div className="min-w-0 space-y-1">
             <DialogTitle className="text-left text-lg font-semibold text-[#111827]">Temă nouă</DialogTitle>
             <p className="hidden text-sm text-[#5f6368] md:block">
-              Alege clasa, completează detaliile, apoi selectează exercițiile din catalog.
+              Alege clasa, apoi exerciții din catalogul materiei sau un capitol din trasee.
             </p>
           </div>
           <button
@@ -136,7 +205,7 @@ export function TeacherNewAssignmentDialog({
                 id="teacher-assignment-title"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="Tema 1 - Cinematică"
+                placeholder="Tema 1"
                 maxLength={200}
                 required
               />
@@ -168,6 +237,62 @@ export function TeacherNewAssignmentDialog({
               />
             </div>
 
+            {kind === "homework" && canPickProblems ? (
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-[#111827]">Conținut</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSource("probleme")}
+                    className={cn(
+                      "rounded-xl border px-3 py-2 text-sm font-medium",
+                      source === "probleme" ? "border-[#1a73e8] bg-[#e8f0fe] text-[#174ea6]" : "border-[#e5e7eb] text-[#374151]",
+                    )}
+                  >
+                    Exerciții din catalog
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSource("capitol")}
+                    className={cn(
+                      "rounded-xl border px-3 py-2 text-sm font-medium",
+                      source === "capitol" ? "border-[#1a73e8] bg-[#e8f0fe] text-[#174ea6]" : "border-[#e5e7eb] text-[#374151]",
+                    )}
+                  >
+                    Capitol din traseu
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {chapterSource ? (
+              <div className="space-y-2">
+                <label htmlFor="teacher-assignment-chapter" className="text-sm font-medium text-[#111827]">
+                  Capitol
+                </label>
+                <select
+                  id="teacher-assignment-chapter"
+                  value={chapterId}
+                  onChange={(event) => setChapterId(event.target.value)}
+                  className="h-10 w-full rounded-md border border-[#d1d5db] bg-white px-3 text-sm"
+                >
+                  <option value="">{chaptersLoaded ? "Alege un capitol" : "Se încarcă traseele…"}</option>
+                  {chapters.map((chapter) => {
+                    const subjectId = getInvataSubjectForChapter(chapter)
+                    const prefix = subjectId ? INVATA_SUBJECT_LABEL[subjectId] : "Traseu"
+                    return (
+                      <option key={chapter.id} value={chapter.id}>
+                        {prefix} · {chapter.title}
+                      </option>
+                    )
+                  })}
+                </select>
+                <p className="text-xs text-[#6b7280]">
+                  Lista include traseele de fizică, matematică și informatică. Capitolele materiei clasei apar primele.
+                </p>
+              </div>
+            ) : null}
+
             <AssignmentDraftFields
               kind={kind}
               status={status}
@@ -186,6 +311,19 @@ export function TeacherNewAssignmentDialog({
             />
 
             <div className="border-t border-[#e8eaed] pt-4">
+              {chapterSource ? (
+                <form action={createAssignmentAction}>
+                  <input type="hidden" name="classroom_id" value={classroomId} />
+                  <input type="hidden" name="title" value={title.trim()} />
+                  <input type="hidden" name="description" value={description.trim()} />
+                  <input type="hidden" name="deadline" value={deadline} />
+                  <input type="hidden" name="kind" value={kind} />
+                  <input type="hidden" name="status" value={status} />
+                  <input type="hidden" name="late_policy" value={latePolicy} />
+                  <input type="hidden" name="learning_path_chapter_id" value={chapterId} />
+                  <ChapterSubmitButton disabled={!canContinue} />
+                </form>
+              ) : (
               <button
                 type="button"
                 onClick={handleContinue}
@@ -201,6 +339,7 @@ export function TeacherNewAssignmentDialog({
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </span>
               </button>
+              )}
             </div>
           </div>
         </div>

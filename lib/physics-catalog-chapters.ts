@@ -1,7 +1,10 @@
 /** Capitole oficiale catalog fizică — sursă unică pentru UI și validare server (dev). */
-export const CATALOG_CLASS_OPTIONS = ["a 9-a", "a 10-a", "a 11-a", "a 12-a"] as const
+/** Clase afișate în catalogul public de fizică (fără clasa a XII-a). */
+export const CATALOG_CLASS_OPTIONS = ["a 9-a", "a 10-a", "a 11-a"] as const
 
-export const CATALOG_CHAPTER_OPTIONS: Record<(typeof CATALOG_CLASS_OPTIONS)[number], string[]> = {
+type PhysicsChapterClass = (typeof CATALOG_CLASS_OPTIONS)[number] | "a 12-a"
+
+export const CATALOG_CHAPTER_OPTIONS: Record<PhysicsChapterClass, string[]> = {
   "a 9-a": [
     "Miscarea rectilinie si uniforma a punctului material",
     "Miscarea rectilinie uniform variata",
@@ -65,8 +68,8 @@ export const CATALOG_CHAPTER_OPTIONS: Record<(typeof CATALOG_CLASS_OPTIONS)[numb
 }
 
 const physicsCategorySet = new Set<string>()
-for (const cls of CATALOG_CLASS_OPTIONS) {
-  for (const ch of CATALOG_CHAPTER_OPTIONS[cls]) {
+for (const chapters of Object.values(CATALOG_CHAPTER_OPTIONS)) {
+  for (const ch of chapters) {
     physicsCategorySet.add(ch)
   }
 }

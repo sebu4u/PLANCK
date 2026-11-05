@@ -11,7 +11,7 @@ export type StartPremiumCheckoutInput = {
   childId?: string
   successPath?: string
   cancelPath?: string
-  campaign?: "earlybird" | "back2school"
+  campaign?: "earlybird" | "back2school" | "blackfriday"
   onboardingTrial?: boolean
 }
 
@@ -31,7 +31,9 @@ export async function startPremiumCheckout(
         ? "Planck Premium anual earlybird"
         : input.campaign === "back2school"
           ? "Planck Premium lunar Back2School"
-          : "Planck Premium",
+          : input.campaign === "blackfriday"
+            ? "Planck Premium lunar Black Friday"
+            : "Planck Premium",
     campaign: input.campaign,
   }
   tiktokPixel.trackCheckoutStart(offer)

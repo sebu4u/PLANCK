@@ -13,6 +13,7 @@ import {
 } from "@/lib/learning-path-hub-cache"
 import { getInvataPreferredSubjectForUser, sortLearningPathChaptersForHub } from "@/lib/learning-path-hub-ssr"
 import { createClient } from "@/lib/supabase/server"
+import { getLearningPathKeySnapshot, lockedOfficialChapterIds } from "@/lib/learning-path-keys"
 
 export const dynamic = "force-dynamic"
 
@@ -38,10 +39,11 @@ export async function GET(_req: NextRequest) {
       return noStoreJson({ error: "Necesită autentificare." }, { status: 401 })
     }
 
-    const [personalizedChapters, preferredSubject, startedLastActivityByChapterId] = await Promise.all([
+    const [personalizedChapters, preferredSubject, startedLastActivityByChapterId, keySnapshot] = await Promise.all([
       getUserPersonalizedLearningPathHubChapters(user.id, supabase),
       getInvataPreferredSubjectForUser(supabase, user),
       getStartedLearningPathChapterLastActivityById(supabase, user.id),
+      getLearningPathKeySnapshot(supabase, user),
     ])
 
     const personalizedLessonsByChapter = personalizedChapters.length
@@ -52,17 +54,18 @@ export async function GET(_req: NextRequest) {
       : {}
 
     const publicChapterIdSet = new Set(publicCatalog.chapters.map((chapter) => chapter.id))
+    const catalogChapters = [...personalizedChapters, ...publicCatalog.chapters]
+    const lockedChapterIds = lockedOfficialChapterIds(catalogChapters, keySnapshot, true)
     const chapters = sortLearningPathChaptersForHub(
-      [...personalizedChapters, ...publicCatalog.chapters],
+      catalogChapters,
       preferredSubject,
       startedLastActivityByChapterId,
+      { lockedChapterIds, unlockedChapterIds: keySnapshot.unlockedChapterIds },
     )
     const lessonsByChapter = {
       ...publicCatalog.lessonsByChapter,
       ...personalizedLessonsByChapter,
     }
-
-    const lockedChapterIds: string[] = []
 
     const { visibleChapters, archivedChapters } = resolveLearningPathHubChapterSplit(chapters)
 
@@ -90,6 +93,9 @@ export async function GET(_req: NextRequest) {
       archivedChapters,
       lessonsByChapter,
       lockedChapterIds,
+      unlockedChapterIds: keySnapshot.unlockedChapterIds,
+      spareKeys: keySnapshot.spareKeys,
+      unlimitedKeys: keySnapshot.unlimitedKeys,
       lessonProgressByLessonId,
       preferredSubject,
       startedLastActivityByChapterId,

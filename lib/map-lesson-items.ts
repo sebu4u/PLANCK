@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js"
+import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js"
 import { ITEM_TYPE_LABEL } from "@/components/invata/learning-path-item-body"
 import { appendFizicaMapItemQuery } from "@/lib/fizica-map-item-navigation"
 import type { GuestLearningPathProgressMap } from "@/lib/guest-learning-path-cookie"
@@ -7,6 +7,7 @@ import {
   parseInteractiveItemContent,
 } from "@/lib/learning-path-interactive-items"
 import { getSubjectMapConfig } from "@/lib/subject-map/config"
+import { getLearningPathAccessForUser } from "@/lib/learning-path-access"
 import { appendSubjectMapItemQuery } from "@/lib/subject-map/navigation"
 import {
   getCompletedLearningPathItemIdsForUser,
@@ -31,6 +32,7 @@ export interface MapLessonItemEntry {
   itemType: LearningPathLessonType
   href: string
   isCompleted: boolean
+  locked: boolean
   preview: MapLessonItemPreview
 }
 
@@ -312,6 +314,7 @@ export async function fetchMapLessonItems(options: {
   routeSlug: string
   chapterSlug: string
   userId?: string | null
+  user?: User | null
   progressClient?: SupabaseClient | null
   guestProgressMap?: GuestLearningPathProgressMap
 }): Promise<MapLessonItemsResult | null> {
@@ -346,12 +349,30 @@ export async function fetchMapLessonItems(options: {
 
   const items: MapLessonItemEntry[] = []
   let lessonTitle: string | null = null
+  const lockedByLessonId = new Map<string, boolean>()
 
   for (const assignment of assignments) {
     const context = itemContexts.get(assignment.learning_path_lesson_item_id)
     if (!context) continue
 
     if (!lessonTitle) lessonTitle = context.lesson.title
+
+    let locked = lockedByLessonId.get(context.lesson.id)
+    if (locked === undefined) {
+      const accessClient = options.progressClient ?? getSupabaseClient()
+      if (!accessClient) {
+        locked = true
+      } else {
+        const access = await getLearningPathAccessForUser(
+          accessClient,
+          options.user ?? null,
+          context.chapter,
+          context.lesson,
+        )
+        locked = access.mode !== "full"
+      }
+      lockedByLessonId.set(context.lesson.id, locked)
+    }
 
     const baseHref = getLearningPathItemHref(
       context.chapter,
@@ -373,6 +394,7 @@ export async function fetchMapLessonItems(options: {
       itemType: context.item.item_type,
       href,
       isCompleted: completedItemIds.has(context.item.id),
+      locked,
       preview: buildMapLessonItemPreview(context.item),
     })
   }

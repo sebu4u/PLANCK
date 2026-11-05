@@ -15,6 +15,10 @@ import {
   BACK_TO_SCHOOL_MONTHLY_RON,
   isBackToSchoolActive,
 } from "@/lib/back-to-school-discount"
+import {
+  BLACK_FRIDAY_MONTHLY_RON,
+  isBlackFridayActive,
+} from "@/lib/black-friday-discount"
 import { getCampaignPriceRon } from "@/lib/pricing-campaign"
 
 type BillingInterval = "year" | "month"
@@ -25,18 +29,21 @@ function planOptions() {
   const earlybird = isEarlybirdActive()
   const launch20 = isLaunch20Active()
   const back2school = isBackToSchoolActive()
+  const blackFriday = isBlackFridayActive()
 
   const monthly = {
     interval: "month" as const,
     label: "Lunar",
-    paidLabel: back2school
-      ? `Prima lună ${BACK_TO_SCHOOL_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON`
-      : launch20
-        ? `${monthlyRon} RON/lună cu −20% (în loc de ${PREMIUM_MONTHLY_RON})`
-        : `Plătit ${monthlyRon} RON lunar`,
+    paidLabel: blackFriday
+      ? `Prima lună ${BLACK_FRIDAY_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON`
+      : back2school
+        ? `Prima lună ${BACK_TO_SCHOOL_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON`
+        : launch20
+          ? `${monthlyRon} RON/lună cu −20% (în loc de ${PREMIUM_MONTHLY_RON})`
+          : `Plătit ${monthlyRon} RON lunar`,
     totalRon: monthlyRon,
     dailyRon: premiumDailyPrice(monthlyRon, 30),
-    badge: back2school ? "Back2School" : launch20 ? "−20%" : undefined,
+    badge: blackFriday ? "Black Friday" : back2school ? "Back2School" : launch20 ? "−20%" : undefined,
   }
 
   if (back2school) return [monthly]
@@ -84,7 +91,7 @@ export function PricingMobileExitSheet({
   onDismiss,
 }: PricingMobileExitSheetProps) {
   const [selectedInterval, setSelectedInterval] = useState<BillingInterval>(
-    isBackToSchoolActive() ? "month" : isEarlybirdActive() ? "year" : "month",
+    isBlackFridayActive() || isBackToSchoolActive() ? "month" : isEarlybirdActive() ? "year" : "month",
   )
 
   return (
@@ -120,9 +127,11 @@ export function PricingMobileExitSheet({
             Încă nu ești decis?
           </h2>
           <p className="mt-1 text-center text-sm text-gray-500">
-            {isBackToSchoolActive()
-              ? `Prima lună ${BACK_TO_SCHOOL_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON/lună`
-              : "Un singur abonament Premium — alege perioada"}
+            {isBlackFridayActive()
+              ? `Ofertă Black Friday: prima lună ${BLACK_FRIDAY_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON/lună`
+              : isBackToSchoolActive()
+                ? `Prima lună ${BACK_TO_SCHOOL_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON/lună`
+                : "Un singur abonament Premium — alege perioada"}
           </p>
 
           <div className="mt-5 flex flex-col gap-3">
@@ -196,6 +205,8 @@ export function PricingMobileExitSheet({
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Se deschide...
                   </span>
+                ) : isBlackFridayActive() ? (
+                  "Abonează-te acum"
                 ) : isBackToSchoolActive() ? (
                   "Ia oferta Back2School"
                 ) : (

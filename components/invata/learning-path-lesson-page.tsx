@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Loader2 } from "lucide-react"
+import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Loader2, Lock } from "lucide-react"
 import {
   getLearningPathLessonHref,
   getLearningPathRouteSegments,
@@ -13,21 +13,15 @@ import {
   type LearningPathLesson,
   type LearningPathLessonItem,
 } from "@/lib/supabase-learning-paths"
-import { FREE_PLAN_LEARNING_PATH_ITEM_LIMIT } from "@/lib/learning-path-free-plan"
 import { withLessonItemReturn } from "@/lib/learning-path-item-return"
 import { ITEM_TYPE_LABEL, getLessonItemDisplayIcon } from "@/components/invata/learning-path-item-body"
 import { LockedLevelStickyCard } from "@/components/invata/locked-level-sticky-card"
 import { LearningPathTrail } from "@/components/invata/learning-path-trail"
 import { prefetchLearningPathItem } from "@/lib/learning-path-item-client-cache"
-import { FreePlanComparisonOverlay } from "@/components/invata/free-plan-comparison-overlay"
+import { markLearningPathUnlocksChanged } from "@/lib/learning-path-key-events"
 import { FizicaLessonIrisTransition } from "@/components/invata/fizica-lesson-iris-transition"
 import { LearningPathUpNextSection } from "@/components/invata/learning-path-up-next-section"
 import { cn } from "@/lib/utils"
-
-const PREMIUM_CONTINUE_BUTTON_STYLE = {
-  backgroundImage: "linear-gradient(to right, #c4b5fd 0%, #f472b6 52%, #fbbf24 100%)",
-  boxShadow: "0 3px 0 #c084fc",
-} as CSSProperties
 
 function scrollLearningPathItemIntoView(itemId: string, behavior: ScrollBehavior = "smooth") {
   document.getElementById(`learning-path-item-node-${itemId}`)?.scrollIntoView({ block: "center", behavior })
@@ -45,11 +39,6 @@ function getLevelContinueGlow(from: string, to: string): string {
   return `radial-gradient(ellipse 85% 75% at 50% 100%, ${hexToRgba(to, 0.72)} 0%, ${hexToRgba(from, 0.42)} 34%, ${hexToRgba(from, 0.22)} 52%, ${hexToRgba(from, 0.1)} 68%, transparent 88%)`
 }
 
-interface FreeAccessState {
-  itemsSolved: number
-  itemsRemaining: number
-}
-
 interface LearningPathLessonPageProps {
   chapter: LearningPathChapter
   lesson: LearningPathLesson
@@ -57,7 +46,8 @@ interface LearningPathLessonPageProps {
   nextLesson?: LearningPathLesson | null
   initialSelectedItemId?: string | null
   completedItemIds?: string[]
-  freeAccess?: FreeAccessState | null
+  /** `open` can start an item. `locked` shows the list only. `auth` asks the guest to sign in. */
+  itemGate?: "open" | "locked" | "auth"
 }
 
 const NODE_ROW_OFFSETS = ["ml-[6%]", "ml-[26%]", "ml-[12%]", "ml-[32%]", "ml-[18%]"]
@@ -125,13 +115,13 @@ export function LearningPathLessonPage({
   nextLesson = null,
   initialSelectedItemId = null,
   completedItemIds = [],
-  freeAccess = null,
+  itemGate = "open",
 }: LearningPathLessonPageProps) {
   const router = useRouter()
   const [selectedItemId, setSelectedItemId] = useState<string | null>(initialSelectedItemId ?? items[0]?.id ?? null)
   const [isOpeningItem, setIsOpeningItem] = useState(false)
   const [isIrisActive, setIsIrisActive] = useState(false)
-  const [premiumComparisonOpen, setPremiumComparisonOpen] = useState(false)
+  const [gateMessage, setGateMessage] = useState<string | null>(null)
   const [isOpeningNextLesson, setIsOpeningNextLesson] = useState(false)
   const [isSelectedItemInViewport, setIsSelectedItemInViewport] = useState(false)
   const [progressScrollDirection, setProgressScrollDirection] = useState<"up" | "down" | null>(null)
@@ -166,13 +156,74 @@ export function LearningPathLessonPage({
   const nextLessonDescription =
     nextLesson?.description?.trim() || "Continuă parcursul cu următoarea lecție."
 
+  const beginIrisTo = (href: string) => {
+    pendingItemHrefRef.current = href
+    router.prefetch(href)
+    setIsIrisActive(true)
+  }
+
+  const handleUnlockPath = async () => {
+    if (isOpeningItem || isIrisActive) return
+    setIsOpeningItem(true)
+    setGateMessage(null)
+    try {
+      const response = await fetch("/api/learning-path/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ chapterId: chapter.id, includeStart: true }),
+      })
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string
+        firstItemHref?: string | null
+      }
+      if (!response.ok) {
+        setIsOpeningItem(false)
+        if (response.status === 401) {
+          router.push("/register")
+          return
+        }
+        setGateMessage(
+          response.status === 403
+            ? "Nu ai nicio cheie liberă. Termină un traseu 100% ca să primești una."
+            : data.error || "Nu am putut debloca traseul.",
+        )
+        return
+      }
+
+      markLearningPathUnlocksChanged()
+      const unlockedHref =
+        typeof data.firstItemHref === "string" && data.firstItemHref.trim()
+          ? data.firstItemHref.trim()
+          : items[0]
+            ? `${lessonBaseHref}/1`
+            : null
+      if (!unlockedHref) {
+        setIsOpeningItem(false)
+        setGateMessage("Traseul e deblocat, dar nu are încă itemi.")
+        router.refresh()
+        return
+      }
+      beginIrisTo(withLessonItemReturn(unlockedHref))
+    } catch {
+      setIsOpeningItem(false)
+      setGateMessage("Conexiunea a eșuat. Încearcă din nou.")
+    }
+  }
+
   const handleOpenItem = () => {
+    if (itemGate === "auth") {
+      router.push("/register")
+      return
+    }
+    if (itemGate === "locked") {
+      void handleUnlockPath()
+      return
+    }
     if (!selectedItemHref || isOpeningItem || isIrisActive) return
 
     setIsOpeningItem(true)
-    pendingItemHrefRef.current = selectedItemHref
-    router.prefetch(selectedItemHref)
-    setIsIrisActive(true)
+    beginIrisTo(selectedItemHref)
   }
 
   const handleIrisComplete = useCallback(() => {
@@ -259,8 +310,8 @@ export function LearningPathLessonPage({
   }, [updateProgressScrollDirection, items.length, completedItemIds.join(",")])
 
   useEffect(() => {
-    let delayTimer: ReturnType<typeof setTimeout> | undefined
-    let exitTimer: ReturnType<typeof setTimeout> | undefined
+    let delayTimer: number | undefined
+    let exitTimer: number | undefined
 
     const hideProgressButton = () => {
       if (!progressButtonMountedRef.current) return
@@ -446,11 +497,17 @@ export function LearningPathLessonPage({
                                     }
                                   >
                                     <ItemIcon className="h-8 w-8" />
-                                    <span
-                                      className={`absolute -right-1 -top-1 h-4 w-4 rounded-full border-2 ${
-                                        isSelected ? "border-white bg-emerald-300" : "border-white bg-[#f59e0b]"
-                                      }`}
-                                    />
+                                    {itemGate !== "open" ? (
+                                      <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border border-[#e7e0f0] bg-white text-[#7c3aed]">
+                                        <Lock className="h-3 w-3" aria-hidden />
+                                      </span>
+                                    ) : (
+                                      <span
+                                        className={`absolute -right-1 -top-1 h-4 w-4 rounded-full border-2 ${
+                                          isSelected ? "border-white bg-emerald-300" : "border-white bg-[#f59e0b]"
+                                        }`}
+                                      />
+                                    )}
                                   </span>
 
                                   <span className="min-w-0">
@@ -541,6 +598,11 @@ export function LearningPathLessonPage({
                                     >
                                       <ItemIcon className="h-8 w-8" />
                                     </span>
+                                    {itemGate !== "open" ? (
+                                      <span className="absolute -right-0.5 -top-0.5 z-[2] flex h-6 w-6 items-center justify-center rounded-full border border-[#e7e0f0] bg-white text-[#7c3aed] shadow-sm">
+                                        <Lock className="h-3.5 w-3.5" aria-hidden />
+                                      </span>
+                                    ) : null}
                                   </span>
 
                                   <span className="min-w-0">
@@ -650,38 +712,23 @@ export function LearningPathLessonPage({
                               key={selectedItem.id}
                               className="animate-learning-path-card-pop w-full rounded-[28px] border-[2px] border-[#e5e5e5] bg-white px-5 py-4 shadow-[0_12px_28px_rgba(82,44,111,0.08)]"
                             >
-                      {freeAccess ? (
-                        <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7c3aed]">
-                          {Math.min(freeAccess.itemsSolved, FREE_PLAN_LEARNING_PATH_ITEM_LIMIT)} / {FREE_PLAN_LEARNING_PATH_ITEM_LIMIT} itemi gratuiți
-                        </p>
+                      {gateMessage ? (
+                        <p className="mb-2 text-center text-sm font-medium text-[#7c3aed]">{gateMessage}</p>
                       ) : null}
                       <p className="text-center text-xl font-bold text-[#111111]">
                         {selectedItem.title || ITEM_TYPE_LABEL[selectedItem.item_type]}
                       </p>
                       {(() => {
-                        const isSelectedCompleted = completedItemIdSet.has(selectedItem.id)
-                        const showPremiumGate =
-                          !!freeAccess &&
-                          freeAccess.itemsRemaining <= 0 &&
-                          !isSelectedCompleted
-                        const buttonLabel = showPremiumGate
-                          ? "Începe cu Premium"
-                          : isSelectedNextItem
-                            ? "Continuă"
-                            : "Sari către"
-
-                        if (showPremiumGate) {
-                          return (
-                            <button
-                              type="button"
-                              onClick={() => setPremiumComparisonOpen(true)}
-                              className="mt-3 inline-flex w-full items-center justify-center rounded-full px-3 py-3.5 text-sm font-semibold text-[#1e293b] transition-[transform,box-shadow] hover:translate-y-0.5 active:translate-y-0.5"
-                              style={PREMIUM_CONTINUE_BUTTON_STYLE}
-                            >
-                              {buttonLabel}
-                            </button>
-                          )
-                        }
+                        const buttonLabel =
+                          itemGate === "auth"
+                            ? "Intră în cont"
+                            : itemGate === "locked"
+                              ? isOpeningItem
+                                ? "Se deblochează…"
+                                : "Deblochează traseul"
+                              : isSelectedNextItem
+                                ? "Continuă"
+                                : "Sari către"
 
                         return (
                           <button
@@ -725,9 +772,6 @@ export function LearningPathLessonPage({
           )}
         </section>
       </div>
-      {premiumComparisonOpen ? (
-        <FreePlanComparisonOverlay onClose={() => setPremiumComparisonOpen(false)} />
-      ) : null}
       <FizicaLessonIrisTransition active={isIrisActive} onComplete={handleIrisComplete} />
     </div>
   )

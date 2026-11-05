@@ -12,16 +12,48 @@ function preferredInvataSubjectRank(
   return getInvataSubjectForChapter(chapter) === preferredSubject ? 0 : 1
 }
 
+export interface LearningPathHubSortOptions {
+  lockedChapterIds?: Iterable<string>
+  /** Chapters the user spent a key on. They stay above every subject group. */
+  unlockedChapterIds?: Iterable<string>
+  pinnedChapterId?: string | null
+}
+
 /**
- * Hub chapter order: started / in-progress paths first (most recent activity),
- * then the selected/preferred subject, then personalized chapters, then `order_index`.
+ * Hub chapter order: the path just unlocked from the dashboard picker first,
+ * then every path the user has unlocked (any subject), then remaining unlocked
+ * paths before locked ones. Inside each group: started paths (most recent
+ * activity), then the preferred subject, then personalized chapters, then
+ * `order_index`.
  */
 export function sortLearningPathChaptersForHub(
   chapters: LearningPathHubChapter[],
   preferredSubject: InvataSubjectId | null = null,
   startedLastActivityByChapterId: Record<string, number> = {},
+  options?: LearningPathHubSortOptions,
 ): LearningPathHubChapter[] {
+  const locked = new Set(options?.lockedChapterIds ?? [])
+  const unlocked = new Set(options?.unlockedChapterIds ?? [])
+  const pinnedChapterId = options?.pinnedChapterId ?? null
+
   return [...chapters].sort((a, b) => {
+    if (pinnedChapterId) {
+      if (a.id === pinnedChapterId && b.id !== pinnedChapterId) return -1
+      if (b.id === pinnedChapterId && a.id !== pinnedChapterId) return 1
+    }
+
+    if (unlocked.size > 0) {
+      const aUnlocked = unlocked.has(a.id)
+      const bUnlocked = unlocked.has(b.id)
+      if (aUnlocked !== bUnlocked) return aUnlocked ? -1 : 1
+    }
+
+    if (locked.size > 0) {
+      const aLocked = locked.has(a.id)
+      const bLocked = locked.has(b.id)
+      if (aLocked !== bLocked) return aLocked ? 1 : -1
+    }
+
     const aStartedAt = startedLastActivityByChapterId[a.id] ?? 0
     const bStartedAt = startedLastActivityByChapterId[b.id] ?? 0
     const aStarted = aStartedAt > 0

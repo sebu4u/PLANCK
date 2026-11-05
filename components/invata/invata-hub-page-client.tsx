@@ -1,6 +1,7 @@
 "use client"
 
 import { useLayoutEffect, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import { InvataHubMain } from "@/components/invata/invata-hub-main"
 import { InvataPersonalizedCourseEntry } from "@/components/invata/invata-personalized-course-entry"
 import { InvataAdminLearningPathsLink } from "@/components/invata/invata-admin-learning-paths-link"
@@ -13,6 +14,7 @@ import {
 } from "@/components/invata/learning-paths-list"
 import {
   DEFAULT_INVATA_HUB_TAB,
+  isInvataHubTab,
   readStoredInvataHubTab,
   writeStoredInvataHubTab,
   type InvataHubTab,
@@ -34,6 +36,9 @@ interface InvataHubPageClientProps {
   archivedChapters: LearningPathHubChapter[]
   lessonsByChapter: Record<string, LearningPathHubLesson[]>
   lockedChapterIds: string[]
+  unlockedChapterIds?: string[]
+  spareKeys?: number | null
+  unlimitedKeys?: boolean
   lessonProgressByLessonId: LessonProgressByLessonId
   preferredSubject?: InvataSubjectId | null
   startedLastActivityByChapterId?: Record<string, number>
@@ -53,6 +58,9 @@ function HubLearningPaths({
       archivedChapters={props.archivedChapters}
       lessonsByChapter={props.lessonsByChapter}
       lockedChapterIds={props.lockedChapterIds}
+      unlockedChapterIds={props.unlockedChapterIds}
+      spareKeys={props.spareKeys}
+      unlimitedKeys={props.unlimitedKeys}
       completedLessonIds={[]}
       lessonProgressByLessonId={props.lessonProgressByLessonId}
       preferredSubject={props.preferredSubject}
@@ -64,11 +72,20 @@ function HubLearningPaths({
 }
 
 function useInvataHubTab() {
-  const [tab, setTab] = useState<InvataHubTab>(DEFAULT_INVATA_HUB_TAB)
+  const searchParams = useSearchParams()
+  const tabParam = searchParams.get("tab")
+  const [tab, setTab] = useState<InvataHubTab>(
+    isInvataHubTab(tabParam) ? tabParam : DEFAULT_INVATA_HUB_TAB,
+  )
 
   useLayoutEffect(() => {
+    if (isInvataHubTab(tabParam)) {
+      setTab(tabParam)
+      writeStoredInvataHubTab(tabParam)
+      return
+    }
     setTab(readStoredInvataHubTab())
-  }, [])
+  }, [tabParam])
 
   const selectTab = (next: InvataHubTab) => {
     setTab(next)

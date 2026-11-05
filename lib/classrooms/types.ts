@@ -75,6 +75,7 @@ export interface ClassroomAssignmentListItem {
   time_limit_minutes: number | null
   shuffle_options: boolean
   allow_catalog_sync: boolean
+  learning_path_chapter_id?: string | null
   submitted_count?: number
   student_count?: number
   partial_count?: number
@@ -114,6 +115,7 @@ export interface AssignmentProblem {
   grila_options: string[] | null
   grila_correct_index: number | null
   image_url: string | null
+  catalog_href?: string | null
 }
 
 export interface AssignmentSubmission {

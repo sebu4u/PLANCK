@@ -4,8 +4,7 @@ import { useEffect, useState } from "react"
 import { useAuth } from "@/components/auth-provider"
 import { useSubscriptionPlan } from "@/hooks/use-subscription-plan"
 import { supabase } from "@/lib/supabaseClient"
-import { estimateGradeFromElo } from "@/lib/parent/grade-estimate"
-import { getFreePlanItemsRemainingForUser } from "@/lib/learning-path-free-plan"
+import { useDashboardCurrentGrade } from "@/hooks/use-dashboard-current-grade"
 import type { LearningPathChapter } from "@/lib/supabase-learning-paths"
 import { PROBLEMS_BG_AVATAR_SRC } from "@/lib/planck-catalog-avatar"
 import { cn } from "@/lib/utils"
@@ -13,8 +12,11 @@ import { ExerseazaRecommendedProblems } from "@/components/exerseaza/exerseaza-r
 import { InvataPersonalizedCourseEntry } from "@/components/invata/invata-personalized-course-entry"
 import { StudentGradeGoalCard } from "@/components/dashboard/free-mobile/student-grade-goal-card"
 import { StudentCurrentPathCard } from "@/components/dashboard/free-mobile/student-current-path-card"
+import { DiagnosticNextStepCard } from "@/components/diagnostic/diagnostic-next-step-card"
+import type { DiagnosticRoadmap } from "@/lib/diagnostic/roadmap"
+import { DiagnosticStartCard } from "@/components/diagnostic/diagnostic-start-card"
 import { StudentLeaderboardCard } from "@/components/dashboard/free-mobile/student-leaderboard-card"
-import { normalizePracticeSubject } from "@/lib/practice-subject"
+import { practiceSubjectFromProfile } from "@/lib/practice-subject"
 
 interface FreeMobileDashboardProps {
   primaryChapter: LearningPathChapter | null
@@ -25,6 +27,9 @@ interface FreeMobileDashboardProps {
   currentLessonTitle?: string | null
   rank: string
   problemsSolvedTotal: number
+  hideDiagnosticStart?: boolean
+  studyRoadmap?: DiagnosticRoadmap | null
+  studyRoadmapReady?: boolean
 }
 
 export function FreeMobileDashboard({
@@ -36,11 +41,14 @@ export function FreeMobileDashboard({
   currentLessonTitle,
   rank,
   problemsSolvedTotal,
+  hideDiagnosticStart = false,
+  studyRoadmap = null,
+  studyRoadmapReady = false,
 }: FreeMobileDashboardProps) {
   const { user, profile, userElo } = useAuth()
   const { isFree } = useSubscriptionPlan()
   const [targetGrade, setTargetGrade] = useState<number | null>(null)
-  const [freeItemsRemaining, setFreeItemsRemaining] = useState<number | null>(null)
+  const [spareKeys, setSpareKeys] = useState<number | null>(null)
 
   useEffect(() => {
     if (!user?.id) return
@@ -57,11 +65,17 @@ export function FreeMobileDashboard({
       })
 
     if (isFree) {
-      getFreePlanItemsRemainingForUser(supabase, user.id).then((remaining) => {
-        if (isMounted) setFreeItemsRemaining(remaining)
-      })
+      void fetch("/api/learning-path/keys", { credentials: "same-origin" })
+        .then(async (response) => (response.ok ? response.json() : null))
+        .then((data: { spareKeys?: number | null; unlimitedKeys?: boolean } | null) => {
+          if (!isMounted) return
+          setSpareKeys(data && !data.unlimitedKeys && typeof data.spareKeys === "number" ? data.spareKeys : null)
+        })
+        .catch(() => {
+          if (isMounted) setSpareKeys(null)
+        })
     } else {
-      setFreeItemsRemaining(null)
+      setSpareKeys(null)
     }
 
     return () => {
@@ -70,6 +84,7 @@ export function FreeMobileDashboard({
   }, [user?.id, isFree])
 
   const elo = userElo ?? 500
+  const currentGrade = useDashboardCurrentGrade(elo)
   const studentName = profile?.nickname || profile?.name || "Tu"
   const hasActivity = hasStarted || problemsSolvedTotal > 0
 
@@ -89,15 +104,18 @@ export function FreeMobileDashboard({
           resumeHref={resumeHref}
           lessonProgress={lessonProgress}
           currentLessonTitle={currentLessonTitle}
-          freeItemsRemaining={freeItemsRemaining}
+          spareKeys={spareKeys}
         />
       ) : null}
 
-      <ExerseazaRecommendedProblems subject={normalizePracticeSubject(profile?.preferred_materie)} />
+      <DiagnosticNextStepCard bare roadmapReady={studyRoadmapReady} preloadedRoadmap={studyRoadmap} />
+      <DiagnosticStartCard variant="inline" hidden={hideDiagnosticStart} />
+
+      <ExerseazaRecommendedProblems subject={practiceSubjectFromProfile(profile)} />
 
       {hasActivity ? (
         <>
-          <StudentGradeGoalCard currentGrade={estimateGradeFromElo(elo)} targetGrade={targetGrade} />
+          <StudentGradeGoalCard currentGrade={currentGrade} targetGrade={targetGrade} />
           <StudentLeaderboardCard studentName={studentName} elo={elo} rank={rank} />
           <InvataPersonalizedCourseEntry />
         </>

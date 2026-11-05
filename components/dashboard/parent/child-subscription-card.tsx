@@ -190,7 +190,7 @@ export function ChildSubscriptionCard({
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-[#374151]">
-              {campaign === "back2school" ? (
+              {campaign === "back2school" || campaign === "blackfriday" ? (
                 <span className="mr-1.5 text-sm text-[#9ca3af] line-through tabular-nums">
                   {PREMIUM_MONTHLY_RON} RON
                 </span>
@@ -209,12 +209,17 @@ export function ChildSubscriptionCard({
                   Back2School
                 </span>
               ) : null}
+              {campaign === "blackfriday" ? (
+                <span className="ml-2 rounded-full bg-[#FFE566] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#7A6000]">
+                  Black Friday
+                </span>
+              ) : null}
               {campaign === "launch20" ? (
                 <span className="ml-2 rounded-full bg-[#dcfce7] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#166534]">
                   −20%
                 </span>
               ) : null}
-              {campaign === "back2school"
+              {campaign === "back2school" || campaign === "blackfriday"
                 ? `, prima lună, apoi ${PREMIUM_MONTHLY_RON} RON/lună, doar pentru `
                 : ", doar pentru "}
               {child.name}

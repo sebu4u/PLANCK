@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { unstable_cache } from "next/cache"
 import { supabase } from "@/lib/supabaseClient"
 import { fetchQuizQuestionById } from "@/lib/supabase-quiz"
-import { getLearningPathAccess, type LearningPathAccess } from "@/lib/learning-path-access"
+import { getLearningPathAccess } from "@/lib/learning-path-access"
 import { createClient } from "@/lib/supabase/server"
 import {
   applyCodingProblemPremiumGating,
@@ -29,15 +29,6 @@ import {
 import { MATH_PROBLEMS_SOLVE_COLUMNS } from "@/data/math-problems"
 import { mathProblemRowToProblem } from "@/lib/math-problem-to-learning-path-problem"
 import { getLessonBySlug } from "@/lib/supabase-physics"
-import { cookies } from "next/headers"
-import { FREE_PLAN_LEARNING_PATH_ITEM_LIMIT } from "@/lib/learning-path-free-plan"
-import { getCachedOnboardingCustomLessonIds } from "@/lib/learning-path-hub-cache"
-import {
-  GUEST_LEARNING_PATH_PROGRESS_COOKIE,
-  countGuestCompletedLearningPathItems,
-  getGuestCompletedItemIdsForLesson,
-  parseGuestLearningPathProgress,
-} from "@/lib/guest-learning-path-cookie"
 import type { FizicaMapItemContext } from "@/lib/fizica-map-item-navigation"
 import {
   resolveFizicaMapItemNavigation,
@@ -85,14 +76,13 @@ export interface LearningPathItemPayload {
   subjectMapLessonTotalElo?: number
   /** Hidden onboarding chapter (see `ONBOARDING_CUSTOM_LESSON_CHAPTER_SLUG`): plain single lesson, own completion+offer flow. */
   isOnboardingLesson?: boolean
-  /** Free-plan quota exhausted: item loads, paywall overlays content. */
-  showFreePlanPaywall?: boolean
 }
 
 export type LearningPathItemLoadResult =
   | { status: "not_found" }
   | { status: "invalid_index" }
   | { status: "locked"; chapter: LearningPathChapter; lesson: LearningPathLesson }
+  | { status: "key_locked"; chapter: LearningPathChapter; lesson: LearningPathLesson }
   | { status: "ok"; payload: LearningPathItemPayload }
 
 type StaticLearningPathItemPayload = Omit<
@@ -241,29 +231,13 @@ async function applySessionCodingProblemGating(
 }
 
 async function getProgressState(
-  access: LearningPathAccess,
-  lessonId: string,
   items: LearningPathLessonItem[],
-  currentItemId: string
+  currentItemId: string,
 ) {
   const supabaseForProgress = await createClient()
   const {
     data: { user: progressUser },
   } = await supabaseForProgress.auth.getUser()
-
-  let guestProgressMap = parseGuestLearningPathProgress(undefined)
-  if (access.mode === "free-preview" && !progressUser) {
-    const cookieStore = await cookies()
-    guestProgressMap = parseGuestLearningPathProgress(
-      cookieStore.get(GUEST_LEARNING_PATH_PROGRESS_COOKIE)?.value
-    )
-  }
-  const onboardingLessonIdsForGuestQuota =
-    access.mode === "free-preview" && !progressUser ? await getCachedOnboardingCustomLessonIds() : []
-  const guestGlobalSolved =
-    access.mode === "free-preview" && !progressUser
-      ? countGuestCompletedLearningPathItems(guestProgressMap, onboardingLessonIdsForGuestQuota)
-      : 0
 
   let completedItemIdsForLesson: string[] = []
   let initialCurrentItemCompleted = false
@@ -271,47 +245,16 @@ async function getProgressState(
     completedItemIdsForLesson = await getCompletedLearningPathItemIdsForUser(
       supabaseForProgress,
       progressUser.id,
-      items.map((i) => i.id)
+      items.map((i) => i.id),
     )
     initialCurrentItemCompleted = completedItemIdsForLesson.includes(currentItemId)
-  } else if (access.mode === "free-preview") {
-    completedItemIdsForLesson = getGuestCompletedItemIdsForLesson(guestProgressMap, lessonId)
-    initialCurrentItemCompleted = completedItemIdsForLesson.includes(currentItemId)
   }
-
-  const itemsRemainingForFreePreview =
-    access.mode === "free-preview"
-      ? progressUser
-        ? access.itemsRemaining
-        : Math.max(0, FREE_PLAN_LEARNING_PATH_ITEM_LIMIT - guestGlobalSolved)
-      : 0
 
   return {
     completedItemIdsForLesson,
     initialCurrentItemCompleted,
-    itemsRemainingForFreePreview,
     progressUser,
-    guestProgressMap,
   }
-}
-
-function isBlockedByFreePlan(
-  access: LearningPathAccess,
-  initialCurrentItemCompleted: boolean,
-  itemsRemainingForFreePreview: number
-): boolean {
-  if (access.mode !== "free-preview") return false
-
-  const isCurrentItemCompleted = initialCurrentItemCompleted
-  if (isCurrentItemCompleted) return false
-
-  // The global quota (`FREE_PLAN_LEARNING_PATH_ITEM_LIMIT`) is the only thing that should
-  // ever trigger the "no more free items" paywall. Previously this also blocked whenever the
-  // opened item wasn't strictly the first incomplete one in the lesson ("skip-ahead"), which
-  // showed the "lecțiile gratuite s-au terminat" card even while the user still had quota left
-  // (e.g. after selecting a different node on the lesson map, or via direct navigation) —
-  // that's misleading and unrelated to the actual remaining quota, so it must not gate access.
-  return itemsRemainingForFreePreview <= 0
 }
 
 function isPersonalizedLearningPathChapter(chapter: LearningPathChapter): boolean {
@@ -534,7 +477,7 @@ export async function loadLearningPathItemPayload(
   }
 
   const staticPayload = await applySessionCodingProblemGating(staticResult.payload)
-  const access = await getLearningPathAccess(staticPayload.chapter)
+  const access = await getLearningPathAccess(staticPayload.chapter, staticPayload.lesson)
   if (access.mode === "locked") {
     return {
       status: "locked",
@@ -542,24 +485,17 @@ export async function loadLearningPathItemPayload(
       lesson: staticPayload.lesson,
     }
   }
+  if (access.mode === "browse") {
+    return {
+      status: "key_locked",
+      chapter: staticPayload.chapter,
+      lesson: staticPayload.lesson,
+    }
+  }
 
-  const {
-    completedItemIdsForLesson,
-    initialCurrentItemCompleted,
-    itemsRemainingForFreePreview,
-    progressUser,
-    guestProgressMap,
-  } = await getProgressState(
-    access,
-    staticPayload.lesson.id,
+  const { completedItemIdsForLesson, initialCurrentItemCompleted, progressUser } = await getProgressState(
     staticPayload.items,
     staticPayload.item.id,
-  )
-
-  const blockedByFreePlan = isBlockedByFreePlan(
-    access,
-    initialCurrentItemCompleted,
-    itemsRemainingForFreePreview,
   )
 
   let completedItemIdsForFizicaAssignment: string[] | undefined
@@ -573,16 +509,6 @@ export async function loadLearningPathItemPayload(
         progressUser.id,
         mapAssignmentItemIds,
       )
-    } else if (access.mode === "free-preview") {
-      const scopedIds = new Set(mapAssignmentItemIds)
-      const completed = new Set<string>()
-      for (const ids of Object.values(guestProgressMap)) {
-        if (!Array.isArray(ids)) continue
-        for (const id of ids) {
-          if (typeof id === "string" && scopedIds.has(id)) completed.add(id)
-        }
-      }
-      completedItemIdsForFizicaAssignment = Array.from(completed)
     } else {
       completedItemIdsForFizicaAssignment = []
     }
@@ -596,7 +522,6 @@ export async function loadLearningPathItemPayload(
       completedItemIdsForLesson,
       completedItemIdsForFizicaAssignment,
       completedItemIdsForSubjectMapAssignment: completedItemIdsForFizicaAssignment,
-      showFreePlanPaywall: blockedByFreePlan,
     },
   }
 }

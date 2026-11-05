@@ -44,7 +44,7 @@ export type TikTokCheckoutOffer = {
   interval: PremiumBillingInterval
   value: number
   contentName: string
-  campaign?: 'earlybird' | 'back2school'
+  campaign?: 'earlybird' | 'back2school' | 'blackfriday'
 }
 
 async function sha256Hex(value: string): Promise<string> {
@@ -73,8 +73,9 @@ function normalizePhone(phone: string): string | null {
   return e164
 }
 
-function premiumName(interval: PremiumBillingInterval, campaign?: 'earlybird' | 'back2school'): string {
+function premiumName(interval: PremiumBillingInterval, campaign?: 'earlybird' | 'back2school' | 'blackfriday'): string {
   if (campaign === 'earlybird' && interval === 'year') return 'Planck Premium anual earlybird'
+  if (campaign === 'blackfriday' && interval === 'month') return 'Planck Premium lunar Black Friday'
   if (campaign === 'back2school' && interval === 'month') return 'Planck Premium lunar Back2School'
   if (interval === 'week') return 'Planck Premium săptămânal'
   if (interval === 'year') return 'Planck Premium anual'
@@ -101,7 +102,7 @@ function namedContent(
 
 export function premiumCheckoutValue(
   interval: PremiumBillingInterval,
-  campaign?: 'earlybird' | 'back2school',
+  campaign?: 'earlybird' | 'back2school' | 'blackfriday',
 ): number {
   if (campaign === 'earlybird' && interval === 'year') return EARLYBIRD_YEARLY_RON
   return getCampaignPriceRon(interval)
@@ -109,7 +110,7 @@ export function premiumCheckoutValue(
 
 export function premiumCommerceParams(
   interval: PremiumBillingInterval,
-  options?: { value?: number; campaign?: 'earlybird' | 'back2school' },
+  options?: { value?: number; campaign?: 'earlybird' | 'back2school' | 'blackfriday' },
 ): TikTokCommerceParams {
   const value = options?.value ?? premiumCheckoutValue(interval, options?.campaign)
   const campaignSuffix =
@@ -117,7 +118,9 @@ export function premiumCommerceParams(
       ? '_earlybird'
       : options?.campaign === 'back2school'
         ? '_back2school'
-        : ''
+        : options?.campaign === 'blackfriday'
+          ? '_blackfriday'
+          : ''
   return {
     contents: [
       {

@@ -9,7 +9,9 @@ import {
   type ComponentType,
 } from "react"
 import Link from "next/link"
-import { BookOpen, ChevronDown, Loader2, Lock, Trash2 } from "lucide-react"
+import { useSearchParams } from "next/navigation"
+import { motion } from "framer-motion"
+import { BookOpen, ChevronDown, Loader2, Trash2 } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { getLearningPathLessonHref } from "@/lib/learning-path-routes"
 import { cn } from "@/lib/utils"
@@ -26,6 +28,7 @@ import {
   type InvataSubjectId,
 } from "@/lib/invata-config"
 import { sortLearningPathChaptersForHub } from "@/lib/learning-path-hub-order"
+import { markLearningPathUnlocksChanged } from "@/lib/learning-path-key-events"
 import { getLearningPathDisplayTags } from "@/lib/learning-path-tags"
 import { LessonHubSquareCardProgressBar } from "@/components/invata/lesson-item-progress-bar"
 import { LearningPathSegmentedProgress } from "@/components/invata/learning-path-segmented-progress"
@@ -49,6 +52,9 @@ interface LearningPathsListProps {
   archivedChapters?: LearningPathHubChapter[]
   lessonsByChapter: Record<string, LearningPathHubLesson[]>
   lockedChapterIds?: string[]
+  unlockedChapterIds?: string[]
+  spareKeys?: number | null
+  unlimitedKeys?: boolean
   completedLessonIds?: string[]
   lessonProgressByLessonId?: LessonProgressByLessonId
   preferredSubject?: InvataSubjectId | null
@@ -69,6 +75,9 @@ type HubSessionResponse = {
   archivedChapters?: LearningPathHubChapter[]
   lessonsByChapter?: Record<string, LearningPathHubLesson[]>
   lockedChapterIds?: string[]
+  unlockedChapterIds?: string[]
+  spareKeys?: number | null
+  unlimitedKeys?: boolean
   lessonProgressByLessonId?: LessonProgressByLessonId
   preferredSubject?: InvataSubjectId | null
   startedLastActivityByChapterId?: Record<string, number>
@@ -240,6 +249,9 @@ interface InvataChapterSectionProps {
   chapterIndex: number
   chapterLessons: LearningPathHubLesson[]
   isLocked: boolean
+  unlockPending: boolean
+  unlockNotice: { message: string; href?: string; hrefLabel?: string } | null
+  onUnlock: (chapterId: string) => void
   completedLessonIds: string[]
   lessonProgressByLessonId: LessonProgressByLessonId
   shouldEnhanceDesktopScroller: boolean
@@ -247,11 +259,59 @@ interface InvataChapterSectionProps {
   onDeletePersonalizedChapter?: (chapter: LearningPathHubChapter) => void
 }
 
+function PathLockButton({
+  chapterId,
+  pending,
+  notice,
+  onUnlock,
+}: {
+  chapterId: string
+  pending: boolean
+  notice: { message: string; href?: string; hrefLabel?: string } | null
+  onUnlock: (chapterId: string) => void
+}) {
+  return (
+    <div className="relative shrink-0">
+      <motion.button
+        type="button"
+        onClick={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          onUnlock(chapterId)
+        }}
+        disabled={pending}
+        aria-label="Deblochează traseul"
+        animate={pending ? { rotate: -18, scale: 1.08 } : { rotate: 0, scale: 1 }}
+        transition={{ type: "spring", stiffness: 420, damping: 22 }}
+        className="inline-flex h-12 w-12 items-center justify-center disabled:opacity-70"
+      >
+        <img src="/lock.png" alt="" className="h-12 w-12 scale-125 object-contain" draggable={false} />
+      </motion.button>
+      {notice ? (
+        <div
+          className="absolute right-0 top-12 z-30 w-64 rounded-2xl border border-[#ece6f5] bg-white p-3 text-left shadow-[0_16px_40px_rgba(17,17,17,0.12)]"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <p className="text-sm leading-snug text-[#3f3a4a]">{notice.message}</p>
+          {notice.href ? (
+            <Link href={notice.href} className="mt-2 inline-flex text-sm font-semibold text-[#7c3aed]">
+              {notice.hrefLabel ?? "Continuă"}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 function InvataChapterSection({
   chapter,
   chapterIndex,
   chapterLessons,
   isLocked,
+  unlockPending,
+  unlockNotice,
+  onUnlock,
   completedLessonIds,
   lessonProgressByLessonId,
   shouldEnhanceDesktopScroller,
@@ -289,12 +349,6 @@ function InvataChapterSection({
               <p className="mt-1 text-sm text-[#707070]">{chapter.description}</p>
             ) : null}
             <LearningPathDisplayTags tags={chapter.tags} />
-            {isLocked ? (
-              <span className="mt-3 inline-flex items-center gap-1 rounded-full border border-[#ebdef9] bg-[#f6f0ff] px-3 py-1 text-xs font-semibold text-[#7c3aed]">
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                Disponibil cu Plus+
-              </span>
-            ) : null}
             {canDeletePersonalizedChapter ? (
               <button
                 type="button"
@@ -311,29 +365,28 @@ function InvataChapterSection({
               </button>
             ) : null}
           </div>
-          {chapter.icon_url ? (
-            <div
-              className="relative shrink-0"
-              style={{ zIndex: INVATA_HUB_CHAPTER_IMAGE_Z }}
-            >
-              <InvataDeferredImage
-                src={chapter.icon_url}
-                enabled={imagesEnabled}
-                alt=""
-                className={cn("h-20 w-20 object-contain", isLocked && "opacity-60 grayscale")}
-              />
-            </div>
-          ) : (
-            <div
-              className={cn(
-                "relative flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-[#f1f1f1] text-[#5f5f5f]",
-                isLocked && "opacity-60 grayscale"
-              )}
-              style={{ zIndex: INVATA_HUB_CHAPTER_IMAGE_Z }}
-            >
-              <BookOpen className="h-10 w-10" aria-hidden="true" />
-            </div>
-          )}
+          <div className="flex shrink-0 items-start gap-2">
+            {chapter.icon_url ? (
+              <div
+                className="relative shrink-0"
+                style={{ zIndex: INVATA_HUB_CHAPTER_IMAGE_Z }}
+              >
+                <InvataDeferredImage
+                  src={chapter.icon_url}
+                  enabled={imagesEnabled}
+                  alt=""
+                  className="h-20 w-20 object-contain"
+                />
+              </div>
+            ) : (
+              <div
+                className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-[#f1f1f1] text-[#5f5f5f]"
+                style={{ zIndex: INVATA_HUB_CHAPTER_IMAGE_Z }}
+              >
+                <BookOpen className="h-10 w-10" aria-hidden="true" />
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -345,15 +398,13 @@ function InvataChapterSection({
               enabled={imagesEnabled}
               alt={chapter.title}
               className={cn(
-                "h-24 w-24 shrink-0 rounded-xl object-contain sm:h-28 sm:w-28",
-                isLocked && "opacity-60 grayscale"
+                "h-24 w-24 shrink-0 rounded-xl object-contain sm:h-28 sm:w-28"
               )}
             />
           ) : (
             <div
               className={cn(
-                "flex h-24 w-24 shrink-0 items-center justify-center rounded-xl bg-[#f1f1f1] text-[#5f5f5f] sm:h-28 sm:w-28",
-                isLocked && "opacity-60 grayscale"
+                "flex h-24 w-24 shrink-0 items-center justify-center rounded-xl bg-[#f1f1f1] text-[#5f5f5f] sm:h-28 sm:w-28"
               )}
             >
               <BookOpen className="h-12 w-12 sm:h-14 sm:w-14" />
@@ -398,10 +449,12 @@ function InvataChapterSection({
             </button>
           ) : null}
           {isLocked ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#ebdef9] bg-[#f6f0ff] px-3 py-1 text-xs font-semibold text-[#7c3aed]">
-              <Lock className="h-3 w-3" aria-hidden="true" />
-              Disponibil cu Plus+
-            </span>
+            <PathLockButton
+              chapterId={chapter.id}
+              pending={unlockPending}
+              notice={unlockNotice}
+              onUnlock={onUnlock}
+            />
           ) : null}
         </div>
       </div>
@@ -412,7 +465,7 @@ function InvataChapterSection({
           lessons={chapterLessons}
           lessonProgressByLessonId={lessonProgressByLessonId}
           loadImages={imagesEnabled}
-          isLocked={isLocked}
+          isLocked={false}
         />
       </div>
 
@@ -429,26 +482,9 @@ function InvataChapterSection({
                 const isLessonStarted =
                   lessonProgress.completed > 0 || completedLessonIds.includes(lesson.id)
                 const cardContent = (
-                  <div
-                    className={
-                      isLocked
-                        ? "relative flex w-[168px] shrink-0 cursor-not-allowed flex-col items-center opacity-60 grayscale sm:w-[190px]"
-                        : "relative flex w-[168px] shrink-0 cursor-pointer flex-col items-center sm:w-[190px]"
-                    }
-                  >
-                    <div
-                      className={
-                        isLocked
-                          ? "relative flex h-[142px] w-[142px] items-center justify-center overflow-hidden rounded-2xl border-[3px] border-[#e6e6e6] border-b-[7px] bg-white p-3 sm:h-[162px] sm:w-[162px]"
-                          : "relative flex h-[142px] w-[142px] items-center justify-center overflow-hidden rounded-2xl border-[3px] border-[#e6e6e6] border-b-[7px] bg-white p-3 transition-[transform,border-color,border-bottom-width] duration-200 hover:translate-y-1 hover:border-[#cfcfcf] hover:border-b-[4px] sm:h-[162px] sm:w-[162px]"
-                      }
-                    >
-                      {isLocked ? (
-                        <div className="absolute inset-0 z-[1] flex items-center justify-center rounded-2xl bg-white/60">
-                          <Lock className="h-6 w-6 text-[#8a8a8a]" aria-hidden="true" />
-                        </div>
-                      ) : null}
-                      {!isLocked && isLessonStarted ? (
+                  <div className="relative flex w-[168px] shrink-0 cursor-pointer flex-col items-center sm:w-[190px]">
+                    <div className="relative flex h-[142px] w-[142px] items-center justify-center overflow-hidden rounded-2xl border-[3px] border-[#e6e6e6] border-b-[7px] bg-white p-3 transition-[transform,border-color,border-bottom-width] duration-200 hover:translate-y-1 hover:border-[#cfcfcf] hover:border-b-[4px] sm:h-[162px] sm:w-[162px]">
+                      {isLessonStarted ? (
                         <LessonHubSquareCardProgressBar
                           completed={lessonProgress.completed}
                           total={lessonProgress.total}
@@ -478,14 +514,6 @@ function InvataChapterSection({
                     </p>
                   </div>
                 )
-
-                if (isLocked) {
-                  return (
-                    <div key={lesson.id} aria-disabled="true" className="block shrink-0">
-                      {cardContent}
-                    </div>
-                  )
-                }
 
                 return (
                   <Link
@@ -523,10 +551,18 @@ function InvataArchivedLearningPathsSection({
   chapters,
   lessonsByChapter,
   completedLessonIds,
+  lockedChapterIds,
+  unlockPendingId,
+  unlockNotice,
+  onUnlock,
 }: {
   chapters: LearningPathHubChapter[]
   lessonsByChapter: Record<string, LearningPathHubLesson[]>
   completedLessonIds: string[]
+  lockedChapterIds: Set<string>
+  unlockPendingId: string | null
+  unlockNotice: { chapterId: string; message: string; href?: string; hrefLabel?: string } | null
+  onUnlock: (chapterId: string) => void
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
@@ -619,6 +655,16 @@ function InvataArchivedLearningPathsSection({
                     <p className="mt-3 line-clamp-3 text-center text-sm font-medium leading-snug text-[#1f1f1f]">
                       {chapter.title}
                     </p>
+                    {lockedChapterIds.has(chapter.id) ? (
+                      <div className="absolute right-0 top-0 z-20 hidden sm:block">
+                        <PathLockButton
+                          chapterId={chapter.id}
+                          pending={unlockPendingId === chapter.id}
+                          notice={unlockNotice?.chapterId === chapter.id ? unlockNotice : null}
+                          onUnlock={onUnlock}
+                        />
+                      </div>
+                    ) : null}
                   </>
                 )
 
@@ -652,6 +698,9 @@ export function LearningPathsList({
   archivedChapters = [],
   lessonsByChapter,
   lockedChapterIds = [],
+  unlockedChapterIds = [],
+  spareKeys: spareKeysProp = 0,
+  unlimitedKeys: unlimitedKeysProp = false,
   completedLessonIds = [],
   lessonProgressByLessonId = {},
   preferredSubject = null,
@@ -660,6 +709,7 @@ export function LearningPathsList({
   showChapterIndicator = false,
 }: LearningPathsListProps) {
   const { loading: authLoading, user } = useAuth()
+  const searchParams = useSearchParams()
   const setInvataHubChapters = useSetInvataHubChapters()
   const shouldEnhanceDesktopScroller = useShouldEnhanceDesktopScroller()
   const shouldLoadDesktopChapterIndicator = useShouldLoadDesktopChapterIndicator()
@@ -669,6 +719,16 @@ export function LearningPathsList({
   const [hubArchivedChapters, setHubArchivedChapters] = useState(archivedChapters)
   const [hubLessonsByChapter, setHubLessonsByChapter] = useState(lessonsByChapter)
   const [hubLockedChapterIds, setHubLockedChapterIds] = useState(lockedChapterIds)
+  const [hubUnlockedChapterIds, setHubUnlockedChapterIds] = useState(unlockedChapterIds)
+  const [spareKeys, setSpareKeys] = useState<number | null>(spareKeysProp)
+  const [unlimitedKeys, setUnlimitedKeys] = useState(unlimitedKeysProp)
+  const [unlockPendingId, setUnlockPendingId] = useState<string | null>(null)
+  const [unlockNotice, setUnlockNotice] = useState<{
+    chapterId: string
+    message: string
+    href?: string
+    hrefLabel?: string
+  } | null>(null)
   const [hubPreferredSubject, setHubPreferredSubject] = useState(preferredSubject)
   const [hubStartedLastActivityByChapterId, setHubStartedLastActivityByChapterId] = useState(
     startedLastActivityByChapterId,
@@ -697,6 +757,9 @@ export function LearningPathsList({
     setHubArchivedChapters(archivedChapters)
     setHubLessonsByChapter(lessonsByChapter)
     setHubLockedChapterIds(lockedChapterIds)
+    setHubUnlockedChapterIds(unlockedChapterIds)
+    setSpareKeys(spareKeysProp)
+    setUnlimitedKeys(unlimitedKeysProp)
     setHubPreferredSubject(preferredSubject)
     setHubStartedLastActivityByChapterId(startedLastActivityByChapterId)
     setHubSessionReadyUserId(null)
@@ -710,7 +773,10 @@ export function LearningPathsList({
     lessonProgressByLessonId,
     lessonsByChapter,
     lockedChapterIds,
+    unlockedChapterIds,
     preferredSubject,
+    spareKeysProp,
+    unlimitedKeysProp,
     startedLastActivityByChapterId,
     user,
   ])
@@ -741,6 +807,9 @@ export function LearningPathsList({
           setHubLessonsByChapter(data.lessonsByChapter)
         }
         if (Array.isArray(data.lockedChapterIds)) setHubLockedChapterIds(data.lockedChapterIds)
+        if (Array.isArray(data.unlockedChapterIds)) setHubUnlockedChapterIds(data.unlockedChapterIds)
+        if ("spareKeys" in data) setSpareKeys(data.spareKeys ?? null)
+        if (typeof data.unlimitedKeys === "boolean") setUnlimitedKeys(data.unlimitedKeys)
         if (data.preferredSubject !== undefined) setHubPreferredSubject(data.preferredSubject)
         if (data.startedLastActivityByChapterId && typeof data.startedLastActivityByChapterId === "object") {
           setHubStartedLastActivityByChapterId(data.startedLastActivityByChapterId)
@@ -788,16 +857,98 @@ export function LearningPathsList({
   ])
 
   const subjectForSort = subjectFilter === "all" ? hubPreferredSubject : subjectFilter
+  const deblocatSlug = searchParams.get("deblocat")
+  const pinnedChapterId = useMemo(() => {
+    if (!deblocatSlug) return null
+    const needle = deblocatSlug.toLowerCase()
+    return (
+      [...hubChapters, ...hubArchivedChapters].find(
+        (chapter) => (chapter.slug ?? "").toLowerCase() === needle,
+      )?.id ?? null
+    )
+  }, [deblocatSlug, hubArchivedChapters, hubChapters])
+  const hubSortOptions = useMemo(
+    () => ({
+      lockedChapterIds: hubLockedChapterIds,
+      unlockedChapterIds: hubUnlockedChapterIds,
+      pinnedChapterId,
+    }),
+    [hubLockedChapterIds, hubUnlockedChapterIds, pinnedChapterId],
+  )
+  const hubUnlockedChapterIdSet = useMemo(
+    () => new Set(hubUnlockedChapterIds),
+    [hubUnlockedChapterIds],
+  )
+
+  const requestUnlock = useCallback(
+    async (chapterId: string) => {
+      if (unlockPendingId) return
+      if (!user) {
+        setUnlockNotice({
+          chapterId,
+          message: "Intră în cont ca să folosești o cheie.",
+          href: "/register",
+          hrefLabel: "Creează cont",
+        })
+        return
+      }
+      if (!unlimitedKeys && (spareKeys ?? 0) <= 0) {
+        setUnlockNotice({
+          chapterId,
+          message: "Termină un traseu 100% ca să primești o cheie.",
+          href: "/pricing",
+          hrefLabel: "Vezi Premium",
+        })
+        return
+      }
+
+      setUnlockPendingId(chapterId)
+      setUnlockNotice(null)
+      try {
+        const response = await fetch("/api/learning-path/unlock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ chapterId }),
+        })
+        const data = (await response.json().catch(() => ({}))) as {
+          error?: string
+          spareKeys?: number | null
+          unlimitedKeys?: boolean
+        }
+        if (!response.ok) {
+          setUnlockNotice({
+            chapterId,
+            message: data.error || "Nu am putut debloca traseul.",
+            href: response.status === 403 ? "/pricing" : undefined,
+            hrefLabel: response.status === 403 ? "Vezi Premium" : undefined,
+          })
+          return
+        }
+        setHubLockedChapterIds((current) => current.filter((id) => id !== chapterId))
+        setHubUnlockedChapterIds((current) => (current.includes(chapterId) ? current : [...current, chapterId]))
+        markLearningPathUnlocksChanged()
+        if ("spareKeys" in data) setSpareKeys(data.spareKeys ?? null)
+        if (typeof data.unlimitedKeys === "boolean") setUnlimitedKeys(data.unlimitedKeys)
+      } catch {
+        setUnlockNotice({ chapterId, message: "Conexiunea a eșuat. Încearcă din nou." })
+      } finally {
+        setUnlockPendingId(null)
+      }
+    },
+    [spareKeys, unlimitedKeys, unlockPendingId, user],
+  )
 
   const visibleChapters = useMemo(() => {
     const filtered = hubChapters.filter(
       (chapter) =>
         !deletedChapterIds.has(chapter.id) &&
         !isHiddenGeneratingChapter(chapter) &&
-        chapterMatchesInvataSubjectFilter(chapter, subjectFilter),
+        (chapterMatchesInvataSubjectFilter(chapter, subjectFilter) ||
+          hubUnlockedChapterIdSet.has(chapter.id)),
     )
-    return sortLearningPathChaptersForHub(filtered, subjectForSort, startedLastActivityForSort)
-  }, [deletedChapterIds, hubChapters, startedLastActivityForSort, subjectFilter, subjectForSort])
+    return sortLearningPathChaptersForHub(filtered, subjectForSort, startedLastActivityForSort, hubSortOptions)
+  }, [deletedChapterIds, hubChapters, hubSortOptions, hubUnlockedChapterIdSet, startedLastActivityForSort, subjectFilter, subjectForSort])
   const visibleArchivedChapters = useMemo(() => {
     const filtered =
       hubArchivedChapters.length === 0
@@ -806,10 +957,11 @@ export function LearningPathsList({
             (chapter) =>
               !deletedChapterIds.has(chapter.id) &&
               !isHiddenGeneratingChapter(chapter) &&
-              chapterMatchesInvataSubjectFilter(chapter, subjectFilter),
+              (chapterMatchesInvataSubjectFilter(chapter, subjectFilter) ||
+                hubUnlockedChapterIdSet.has(chapter.id)),
           )
-    return sortLearningPathChaptersForHub(filtered, subjectForSort, startedLastActivityForSort)
-  }, [deletedChapterIds, hubArchivedChapters, startedLastActivityForSort, subjectFilter, subjectForSort])
+    return sortLearningPathChaptersForHub(filtered, subjectForSort, startedLastActivityForSort, hubSortOptions)
+  }, [deletedChapterIds, hubArchivedChapters, hubSortOptions, hubUnlockedChapterIdSet, startedLastActivityForSort, subjectFilter, subjectForSort])
 
   useEffect(() => {
     setInvataHubChapters?.(visibleChapters)
@@ -981,6 +1133,9 @@ export function LearningPathsList({
             chapterIndex={chapterIndex}
             chapterLessons={hubLessonsByChapter[chapter.id] || []}
             isLocked={lockedChapterIdSet.has(chapter.id)}
+            unlockPending={unlockPendingId === chapter.id}
+            unlockNotice={unlockNotice?.chapterId === chapter.id ? unlockNotice : null}
+            onUnlock={(chapterId) => void requestUnlock(chapterId)}
             completedLessonIds={hydratedCompletedLessonIds}
             lessonProgressByLessonId={hydratedLessonProgressByLessonId}
             shouldEnhanceDesktopScroller={shouldEnhanceDesktopScroller}
@@ -994,6 +1149,10 @@ export function LearningPathsList({
         chapters={visibleArchivedChapters}
         lessonsByChapter={hubLessonsByChapter}
         completedLessonIds={hydratedCompletedLessonIds}
+        lockedChapterIds={lockedChapterIdSet}
+        unlockPendingId={unlockPendingId}
+        unlockNotice={unlockNotice}
+        onUnlock={(chapterId) => void requestUnlock(chapterId)}
       />
     </div>
   )

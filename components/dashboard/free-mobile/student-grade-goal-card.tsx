@@ -30,6 +30,8 @@ interface StudentGradeGoalCardProps {
   targetGrade: number | null
   /** Narrow layout for desktop sidebars (e.g. /exerseaza). */
   compact?: boolean
+  /** Stretch the chart to the height of its parent. */
+  fill?: boolean
   className?: string
 }
 
@@ -153,6 +155,7 @@ export function StudentGradeGoalCard({
   currentGrade,
   targetGrade,
   compact = false,
+  fill = false,
   className,
 }: StudentGradeGoalCardProps) {
   const resolvedTarget = resolveDisplayedTargetGrade(currentGrade, targetGrade)
@@ -389,7 +392,10 @@ export function StudentGradeGoalCard({
     : 0
 
   return (
-    <section ref={rootRef} className={cn(compact ? "px-0" : "px-1", className)}>
+    <section
+      ref={rootRef}
+      className={cn(fill && "flex h-full min-h-0 flex-col", compact ? "px-0" : "px-1", className)}
+    >
       <div className={cn("flex flex-wrap items-start justify-between", compact ? "gap-2" : "gap-4")}>
         <div>
           <p
@@ -430,7 +436,7 @@ export function StudentGradeGoalCard({
         </div>
       </div>
 
-      <div className="relative mt-3">
+      <div className={cn("relative mt-3", fill && "flex min-h-0 flex-1 flex-col")}>
         <span className="sr-only">Ține apăsat pe grafic pentru nota din acel punct.</span>
 
         {selected ? (
@@ -496,7 +502,10 @@ export function StudentGradeGoalCard({
         <svg
           ref={svgRef}
           viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-          className={cn("w-full select-none", compact ? "h-[188px]" : "h-[210px]")}
+          className={cn(
+            "w-full select-none",
+            fill ? "h-full min-h-0 flex-1" : compact ? "h-[188px]" : "h-[210px]",
+          )}
           style={{ touchAction: scrubbing ? "none" : "pan-y", WebkitTouchCallout: "none" }}
           role="img"
           aria-label="Proiecție notă estimată până la examen"

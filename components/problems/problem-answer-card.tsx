@@ -75,14 +75,14 @@ function MobileAnswerActionsPanel({
   return (
     <div
       className={cn(
-        "overflow-hidden transition-[max-height,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        "overflow-hidden transition-[max-height,opacity] duration-250 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         maximised ? "max-h-72 opacity-100" : "max-h-0 opacity-0",
       )}
       aria-hidden={!maximised}
     >
       <div
         className={cn(
-          "origin-bottom pt-3 will-change-transform transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none",
+          "origin-bottom pt-3 will-change-transform transition-transform duration-250 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none",
           maximised ? "translate-y-0" : "translate-y-3",
         )}
       >

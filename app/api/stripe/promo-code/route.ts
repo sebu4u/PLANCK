@@ -1,53 +1,71 @@
 import { NextRequest, NextResponse } from "next/server"
 
-import { createServerClientWithToken } from "@/lib/supabaseServer"
-import { getStripeClient } from "@/lib/stripe"
-import { parseAccessToken } from "@/lib/subscription-plan-server"
+import { getAccessTokenFromRequest } from "@/lib/admin-check"
+import { isJwtExpired } from "@/lib/auth-validate"
+import {
+  BLACK_FRIDAY_AMOUNT_OFF_RON,
+  isBlackFridayActive,
+} from "@/lib/black-friday-discount"
+import {
+  blackFridayErikCodeFromInput,
+  blackFridayErikPromotionCodeId,
+} from "@/lib/black-friday-erik-code"
+import { logger } from "@/lib/logger"
 import { getPrizeByCodeForUser } from "@/lib/prize-wheel/server"
 import { getShopCouponByCodeForUser } from "@/lib/shop/server"
-import { logger } from "@/lib/logger"
+import { getStripeClient } from "@/lib/stripe"
+import { createServerClientWithToken } from "@/lib/supabaseServer"
 
 export const runtime = "nodejs"
 
-type PromoCodeBody = {
-  code?: string
-}
-
-const MIN_CODE_LENGTH = 3
-const MAX_CODE_LENGTH = 64
-
 export async function POST(req: NextRequest) {
+  const accessToken = getAccessTokenFromRequest(req.headers.get("authorization"))
+  if (!accessToken) {
+    return NextResponse.json({ error: "Necesită autentificare." }, { status: 401 })
+  }
+  if (isJwtExpired(accessToken)) {
+    return NextResponse.json({ error: "Sesiune expirată." }, { status: 401 })
+  }
+
+  const supabaseUser = createServerClientWithToken(accessToken)
+  const {
+    data: { user },
+    error: userError,
+  } = await supabaseUser.auth.getUser()
+  if (userError || !user) {
+    return NextResponse.json({ error: "Sesiune invalidă." }, { status: 401 })
+  }
+
+  let body: { code?: string }
   try {
-    const accessToken = parseAccessToken(req)
-    if (!accessToken) {
-      return NextResponse.json({ error: "Necesită autentificare." }, { status: 401 })
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: "Codul nu este valid sau a expirat." }, { status: 400 })
+  }
+
+  const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : ""
+  if (!code) {
+    return NextResponse.json({ error: "Codul nu este valid sau a expirat." }, { status: 400 })
+  }
+
+  const erikCode = blackFridayErikCodeFromInput(code)
+  if (erikCode) {
+    if (!isBlackFridayActive()) {
+      return NextResponse.json({ error: "Codul nu este valid sau a expirat." }, { status: 400 })
     }
+    return NextResponse.json({
+      promotion_code_id: blackFridayErikPromotionCodeId(erikCode),
+      code: erikCode,
+      percent_off: null,
+      amount_off: BLACK_FRIDAY_AMOUNT_OFF_RON * 100,
+      currency: "ron",
+      source: "black_friday",
+      interval: "month",
+    })
+  }
 
-    const supabase = createServerClientWithToken(accessToken)
-    const { data: userData, error: userErr } = await supabase.auth.getUser()
-    if (userErr || !userData?.user) {
-      return NextResponse.json({ error: "Sesiune invalidă." }, { status: 401 })
-    }
-
-    let body: PromoCodeBody
-    try {
-      body = await req.json()
-    } catch {
-      return NextResponse.json({ error: "Payload invalid." }, { status: 400 })
-    }
-
-    const rawCode = typeof body?.code === "string" ? body.code.trim() : ""
-    if (rawCode.length < MIN_CODE_LENGTH || rawCode.length > MAX_CODE_LENGTH) {
-      return NextResponse.json(
-        { error: "Codul nu este valid sau a expirat." },
-        { status: 404 }
-      )
-    }
-
-    const stripe = getStripeClient()
-    const normalizedCode = rawCode.toUpperCase()
-
-    const wheelPrize = await getPrizeByCodeForUser(userData.user.id, normalizedCode)
+  try {
+    const wheelPrize = await getPrizeByCodeForUser(user.id, code)
     if (wheelPrize) {
       return NextResponse.json({
         promotion_code_id: `wheel:${wheelPrize.id}`,
@@ -62,7 +80,7 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    const shopCoupon = await getShopCouponByCodeForUser(userData.user.id, normalizedCode)
+    const shopCoupon = await getShopCouponByCodeForUser(user.id, code)
     if (shopCoupon) {
       return NextResponse.json({
         promotion_code_id: `shop:${shopCoupon.id}`,
@@ -75,42 +93,40 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    const list = await stripe.promotionCodes.list({
-      code: normalizedCode,
+    const stripe = getStripeClient()
+    const listed = await stripe.promotionCodes.list({
+      code,
       active: true,
       limit: 1,
       expand: ["data.promotion.coupon"],
     })
-
-    const promotionCode = list.data[0]
-    const coupon = promotionCode?.promotion?.coupon
-
-    if (!promotionCode || !coupon || typeof coupon === "string" || coupon.valid === false) {
-      return NextResponse.json(
-        { error: "Codul nu este valid sau a expirat." },
-        { status: 404 }
-      )
+    const promotionCode = listed.data[0]
+    let coupon = promotionCode?.promotion?.coupon
+    if (typeof coupon === "string") {
+      coupon = await stripe.coupons.retrieve(coupon)
     }
-
-    if (
-      typeof promotionCode.max_redemptions === "number" &&
-      promotionCode.times_redeemed >= promotionCode.max_redemptions
-    ) {
-      return NextResponse.json(
-        { error: "Codul nu este valid sau a expirat." },
-        { status: 404 }
+    const isRedeemable =
+      promotionCode?.active &&
+      typeof coupon !== "string" &&
+      coupon?.valid !== false &&
+      !(
+        typeof promotionCode.max_redemptions === "number" &&
+        promotionCode.times_redeemed >= promotionCode.max_redemptions
       )
+    if (!promotionCode || !isRedeemable || typeof coupon === "string" || !coupon) {
+      return NextResponse.json({ error: "Codul nu este valid sau a expirat." }, { status: 400 })
     }
 
     return NextResponse.json({
       promotion_code_id: promotionCode.id,
       code: promotionCode.code,
-      percent_off: coupon.percent_off ?? null,
-      amount_off: coupon.amount_off ?? null,
-      currency: coupon.currency ?? null,
+      percent_off: coupon.percent_off,
+      amount_off: coupon.amount_off,
+      currency: coupon.currency,
+      source: "creator",
     })
-  } catch (error: unknown) {
-    logger.error("[stripe/promo-code] Error:", error)
-    return NextResponse.json({ error: "Eroare internă." }, { status: 500 })
+  } catch (error) {
+    logger.warn("[stripe/promo-code] Lookup failed:", error)
+    return NextResponse.json({ error: "Nu am putut valida codul. Încearcă din nou." }, { status: 500 })
   }
 }

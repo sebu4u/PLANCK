@@ -25,7 +25,7 @@ export default function ProblemOrbButton({ onOpenSidebar, className, style }: Pr
       aria-label="Deschide asistent AI"
       style={style}
       className={cn(
-        "fixed right-4 z-[91] flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl bg-[#252525] shadow-2xl transition-[transform,box-shadow,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none",
+        "fixed right-4 z-[91] flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl bg-[#252525] shadow-2xl transition-[transform,box-shadow,background-color] duration-250 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none",
         "hover:bg-[#2a2a2a] hover:shadow-[0_12px_32px_-8px_rgba(11,13,16,0.45)]",
         "active:scale-[0.96]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0d10]/20 focus-visible:ring-offset-2",

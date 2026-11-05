@@ -1,208 +1,141 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js"
-import { isAdmin } from "@/lib/admin-check"
-import { FREE_PLAN_LEARNING_PATH_ITEM_LIMIT } from "@/lib/learning-path-free-plan"
-import { getCachedOnboardingCustomLessonIds } from "@/lib/learning-path-hub-cache"
+import { getLatestSubmittedDiagnostic } from "@/lib/diagnostic/load"
 import { ONBOARDING_CUSTOM_LESSON_CHAPTER_SLUG } from "@/lib/onboarding-custom-lesson"
 import { createClient } from "@/lib/supabase/server"
 import {
-  PLAN_PROPERTY_PRIORITY,
-  isPaidPlan,
-  resolvePlanFromCandidates,
-} from "@/lib/subscription-plan"
+  getHomeworkChapterIds,
+  getLearningPathActor,
+  isKeyGatedChapter,
+  isLearningPathChapterUnlocked,
+} from "@/lib/learning-path-keys"
 
-export type LearningPathAccessMode = "full" | "free-preview" | "locked"
+export type LearningPathAccessMode = "full" | "browse" | "locked"
 
 export interface LearningPathAccess {
   mode: LearningPathAccessMode
-  itemsSolved: number
-  itemsRemaining: number
   userId: string | null
   isAdmin: boolean
   isDev: boolean
+  /** Guest on an official path: the lesson list is visible, opening an item requires an account. */
+  needsAuth: boolean
 }
 
 interface ChapterLike {
+  id?: string | null
   slug: string | null
   generated_by_user_id?: string | null
   is_personalized?: boolean | null
 }
 
-/**
- * Traseele oficiale (nu personalizate) sunt toate încercabile pe planul free,
- * cu cota globală de `FREE_PLAN_LEARNING_PATH_ITEM_LIMIT` itemi.
- */
-function isOfficialFreePreviewChapter(chapter: ChapterLike | null | undefined): boolean {
-  return Boolean(chapter) && chapter?.is_personalized !== true
+interface LessonLike {
+  id?: string | null
+}
+
+function accessResult(
+  mode: LearningPathAccessMode,
+  userId: string | null,
+  flags: { isAdmin?: boolean; isDev?: boolean; needsAuth?: boolean } = {},
+): LearningPathAccess {
+  return {
+    mode,
+    userId,
+    isAdmin: flags.isAdmin === true,
+    isDev: flags.isDev === true,
+    needsAuth: flags.needsAuth === true,
+  }
 }
 
 /**
- * Determina nivelul de acces al userului curent pentru un capitol learning-path.
+ * Access for one learning-path chapter.
  *
- * - `full`: admini, dev (`profiles.is_dev`), planuri platite (plus/premium), useri cu `plus_months_remaining > 0`.
- * - `free-preview`: utilizatori fără cont sau cu plan free, pe orice traseu oficial;
- *   pot parcurge secvențial până la limita globală de itemi.
- * - `locked`: trasee personalizate ale altor useri (sau fără capitol) — afișează preview-ul placeholder.
+ * - `full`: items open. Admin, dev, onboarding, the owner's personalized path,
+ *   a chapter assigned as homework, a path the user has unlocked, or the
+ *   specific lesson the user's study plan assigned (the rest of that path stays locked).
+ * - `browse`: the lesson and its item list are visible, but items do not open.
+ *   Official paths stay here until a key (or an unlimited paid unlock) is spent.
+ * - `locked`: someone else's personalized path. Placeholder only.
+ *
+ * A paid plan does not skip the lock. It only lets the user unlock any official path.
  */
-export async function getLearningPathAccess(chapter?: ChapterLike | null): Promise<LearningPathAccess> {
+export async function getLearningPathAccess(
+  chapter?: ChapterLike | null,
+  lesson?: LessonLike | null,
+): Promise<LearningPathAccess> {
   const supabase = await createClient()
-
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
-  return getLearningPathAccessForUser(supabase, user, chapter)
+  return getLearningPathAccessForUser(supabase, user, chapter, lesson)
 }
 
 export async function getLearningPathAccessForUser(
   supabase: SupabaseClient,
   user: User | null,
   chapter?: ChapterLike | null,
+  lesson?: LessonLike | null,
 ): Promise<LearningPathAccess> {
-  // Hidden onboarding chapter (see `ONBOARDING_CUSTOM_LESSON_CHAPTER_SLUG`): always fully
-  // unlocked, for guests and account holders alike, and never subject to the free-plan
-  // 10-item quota — it must never show the free-plan paywall mid-lesson.
   if (chapter?.slug === ONBOARDING_CUSTOM_LESSON_CHAPTER_SLUG) {
-    return {
-      mode: "full",
-      itemsSolved: 0,
-      itemsRemaining: FREE_PLAN_LEARNING_PATH_ITEM_LIMIT,
-      userId: user?.id ?? null,
-      isAdmin: false,
-      isDev: false,
-    }
+    return accessResult("full", user?.id ?? null)
   }
 
   if (!user) {
-    if (isOfficialFreePreviewChapter(chapter)) {
-      return {
-        mode: "free-preview",
-        itemsSolved: 0,
-        itemsRemaining: FREE_PLAN_LEARNING_PATH_ITEM_LIMIT,
-        userId: null,
-        isAdmin: false,
-        isDev: false,
-      }
+    if (isKeyGatedChapter(chapter)) {
+      return accessResult("browse", null, { needsAuth: true })
     }
-    return {
-      mode: "locked",
-      itemsSolved: 0,
-      itemsRemaining: 0,
-      userId: null,
-      isAdmin: false,
-      isDev: false,
-    }
+    return accessResult("locked", null)
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("is_admin, is_dev, plan, plus_months_remaining")
-    .eq("user_id", user.id)
-    .maybeSingle()
+  const actor = await getLearningPathActor(supabase, user)
 
-  const userIsAdmin = profile?.is_admin === true || isAdmin(user)
-  const userIsDev = profile?.is_dev === true
-
-  if (userIsAdmin) {
-    return {
-      mode: "full",
-      itemsSolved: 0,
-      itemsRemaining: FREE_PLAN_LEARNING_PATH_ITEM_LIMIT,
-      userId: user.id,
-      isAdmin: true,
-      isDev: userIsDev,
-    }
+  if (actor.isAdmin) {
+    return accessResult("full", user.id, { isAdmin: true, isDev: actor.isDev })
   }
 
-  if (userIsDev) {
-    return {
-      mode: "full",
-      itemsSolved: 0,
-      itemsRemaining: FREE_PLAN_LEARNING_PATH_ITEM_LIMIT,
-      userId: user.id,
-      isAdmin: false,
-      isDev: true,
-    }
+  if (actor.isDev) {
+    return accessResult("full", user.id, { isDev: true })
   }
 
   if (chapter?.is_personalized === true && chapter.generated_by_user_id === user.id) {
-    return {
-      mode: "full",
-      itemsSolved: 0,
-      itemsRemaining: FREE_PLAN_LEARNING_PATH_ITEM_LIMIT,
-      userId: user.id,
-      isAdmin: false,
-      isDev: false,
+    return accessResult("full", user.id)
+  }
+
+  if (chapter?.id) {
+    const homeworkChapterIds = await getHomeworkChapterIds(supabase, user.id, ["published"])
+    if (homeworkChapterIds.includes(chapter.id)) {
+      return accessResult("full", user.id)
     }
   }
 
-  const appMetadata = (user.app_metadata as Record<string, unknown>) ?? {}
-  const candidates: unknown[] = [profile?.plan]
-
-  PLAN_PROPERTY_PRIORITY.forEach((prop) => {
-    candidates.push(appMetadata[prop])
-  })
-
-  const resolvedPlan = resolvePlanFromCandidates(candidates)
-  const plusMonthsRemaining = Number(profile?.plus_months_remaining ?? 0)
-
-  if (isPaidPlan(resolvedPlan) || plusMonthsRemaining > 0) {
-    return {
-      mode: "full",
-      itemsSolved: 0,
-      itemsRemaining: FREE_PLAN_LEARNING_PATH_ITEM_LIMIT,
-      userId: user.id,
-      isAdmin: false,
-      isDev: false,
-    }
+  if (!isKeyGatedChapter(chapter)) {
+    return accessResult("locked", user.id)
   }
 
-  if (!isOfficialFreePreviewChapter(chapter)) {
-    return {
-      mode: "locked",
-      itemsSolved: 0,
-      itemsRemaining: 0,
-      userId: user.id,
-      isAdmin: false,
-      isDev: false,
-    }
+  if (chapter?.id && (await isLearningPathChapterUnlocked(supabase, user.id, chapter.id))) {
+    return accessResult("full", user.id)
   }
 
-  // Onboarding-lesson item completions must never eat into the free-plan quota available
-  // for the rest of the catalog (that chapter is always "full" access, see above).
-  const onboardingLessonIds = await getCachedOnboardingCustomLessonIds()
-  let progressCountQuery = supabase
-    .from("user_learning_path_item_progress")
-    .select("item_id, learning_path_lesson_items!inner(lesson_id)", { count: "exact", head: true })
-    .eq("user_id", user.id)
-
-  if (onboardingLessonIds.length > 0) {
-    progressCountQuery = progressCountQuery.not(
-      "learning_path_lesson_items.lesson_id",
-      "in",
-      `(${onboardingLessonIds.join(",")})`
-    )
+  if (lesson?.id && (await isStudyPlanLesson(supabase, user.id, lesson.id))) {
+    return accessResult("full", user.id)
   }
 
-  const { count } = await progressCountQuery
+  return accessResult("browse", user.id)
+}
 
-  const itemsSolved = Number(count ?? 0)
-  const itemsRemaining = Math.max(0, FREE_PLAN_LEARNING_PATH_ITEM_LIMIT - itemsSolved)
-
-  return {
-    mode: "free-preview",
-    itemsSolved,
-    itemsRemaining,
-    userId: user.id,
-    isAdmin: false,
-    isDev: false,
-  }
+/** Lecțiile puse în ultimul plan de studiu se parcurg fără cheie de traseu. */
+async function isStudyPlanLesson(
+  supabase: SupabaseClient,
+  userId: string,
+  lessonId: string,
+): Promise<boolean> {
+  const attempt = await getLatestSubmittedDiagnostic(supabase, userId)
+  if (!attempt) return false
+  return attempt.studyPlan.some((step) => step.lessonId === lessonId)
 }
 
 /**
- * Adminii și utilizatorii cu plan Plus/Premium văd itemii reali din
- * `learning_path_lesson_items` și preview-ul complet; ceilalți văd itemi placeholder.
- *
- * Wrapper backwards-compatible peste `getLearningPathAccess`.
+ * True when the viewer can open learning-path items without a per-path unlock
+ * (admin or dev). Paid plans still unlock path by path.
  */
 export async function canViewLearningPathContent(): Promise<boolean> {
   const access = await getLearningPathAccess(null)

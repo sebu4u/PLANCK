@@ -252,7 +252,7 @@ export function StudentAssignmentProblems({
                     <TeacherOnlyPhotosControl attachmentCount={teacherAttachmentCount} />
                     <div className="flex flex-wrap items-center gap-3">
                       <Button asChild variant="outline" type="button">
-                        <Link href={`/probleme/${problem.id}`}>Deschide în catalog</Link>
+                        <Link href={problem.catalog_href || `/probleme/${problem.id}`}>Deschide în catalog</Link>
                       </Button>
                       <Button type="submit">Sincronizează statusul</Button>
                       {existing ? (

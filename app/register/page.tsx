@@ -10,8 +10,11 @@ import { useAuth } from "@/components/auth-provider"
 import type { OAuthPopupResult } from "@/lib/oauth-popup"
 import { OnboardingLessonOfferPhase } from "@/components/invata/onboarding-lesson-offer-phase"
 import { OnboardingAccountStep } from "@/components/onboarding/onboarding-account-step"
-import { OnboardingGradeSliderStep } from "@/components/onboarding/onboarding-grade-slider-step"
-import { OnboardingSimulationCard } from "@/components/onboarding/OnboardingSimulationCard"
+import { OnboardingSubjectCards } from "@/components/onboarding/onboarding-subject-cards"
+import {
+  OnboardingGoalCards,
+  OnboardingGradeCards,
+} from "@/components/onboarding/onboarding-grade-goal-cards"
 import { StudentTestimonialsStep } from "@/components/onboarding/student-testimonials-step"
 import { LoadingVideoOverlay } from "@/components/loading-video-overlay"
 import { signUpWithEmailPassword } from "@/lib/onboarding-email-signup"
@@ -23,17 +26,13 @@ import { useOnboardingFunnel } from "@/hooks/use-onboarding-funnel"
 import { supabase } from "@/lib/supabaseClient"
 import {
   clampSelfGrade,
-  clampTargetGrade,
-  defaultTargetGrade,
 } from "@/lib/student-onboarding-plan"
-import { formatGrade } from "@/lib/parent/grade-estimate"
 import { getPostOnboardingDiscountStorageKey } from "@/hooks/use-post-onboarding-discount-window"
 import {
   getPostOnboardingLearningPathItemHref,
 } from "@/lib/supabase-learning-paths"
 import { parseLearningPathItemHref } from "@/lib/learning-path-routes"
 import { prefetchLearningPathItem } from "@/lib/learning-path-item-client-cache"
-import { getPostOnboardingLearningPathCtaLabel } from "@/lib/practice-subject"
 import { playOnboardingSelectSound } from "@/lib/onboarding-sounds"
 import {
   canAccessStudentOnboarding,
@@ -45,7 +44,6 @@ import {
   GUEST_DEMO_ONBOARDING_PARAM,
   CAMPAIGN_1LEU_ONBOARDING_PARAM,
   CAMPAIGN_1LEU_SUBJECT_OPTIONS,
-  ONBOARDING_SUBJECT_OPTIONS,
   type OnboardingSubjectId,
   type GuestDemoStatus,
   markGuestDemoStarted,
@@ -60,6 +58,7 @@ import {
 type SubjectOption = OnboardingSubjectId
 type GradeOption = "9" | "10" | "11" | "12"
 type DailyTimeOption = "15" | "30" | "60"
+type LearningGoal = "clasa" | "bac"
 type RegisterStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | "name" | "lesson_choice" | "offer"
 type OnboardingDestination = "dashboard" | "lesson"
 type PremiumOfferResume = "name" | "dashboard"
@@ -73,6 +72,7 @@ type OnboardingState = {
   selfGrade: number | null
   targetGrade: number | null
   dailyTime: DailyTimeOption | null
+  learningGoal: LearningGoal | null
   displayName: string
   awaitingPostAuth: boolean
   guestDemo: GuestDemoStatus | null
@@ -81,11 +81,8 @@ type OnboardingState = {
   offerSeen: boolean
 }
 
-const PROGRESS_STEPS = 8
 const ACCOUNT_STEP = 9
 const LEGACY_SPLASH_STEP = 10
-const DEFAULT_SELF_GRADE = 7
-
 const REGISTER_ONBOARDING_STORAGE_KEY = "planck_register_onboarding"
 const ONBOARDING_AFTER_OAUTH_KEY = "planck_onboarding_after_oauth"
 
@@ -96,6 +93,7 @@ const defaultOnboardingState: OnboardingState = {
   selfGrade: null,
   targetGrade: null,
   dailyTime: null,
+  learningGoal: null,
   displayName: "",
   awaitingPostAuth: false,
   guestDemo: null,
@@ -124,13 +122,6 @@ const subjectHeadlines: Record<SubjectOption, string> = {
   informatica: "Excelent, construim logică de programator.",
   biologie: "Super, explorăm lumea vie împreună.",
   chimie: "Super, facem chimia mai clară împreună.",
-}
-
-const gradeHeadlines: Record<GradeOption, string> = {
-  "9": "Clasa a IX-a, punem fundația corectă.",
-  "10": "Clasa a X-a, consolidăm ideile-cheie rapid.",
-  "11": "Clasa a XI-a, trecem la nivel avansat.",
-  "12": "Clasa a XII-a, focus pe examen.",
 }
 
 const timeHeadlines: Record<DailyTimeOption, string> = {
@@ -173,6 +164,9 @@ const sanitizeGrade = (value: unknown): GradeOption | null =>
 
 const sanitizeDailyTime = (value: unknown): DailyTimeOption | null =>
   value === "15" || value === "30" || value === "60" ? value : null
+
+const sanitizeLearningGoal = (value: unknown): LearningGoal | null =>
+  value === "clasa" || value === "bac" ? value : null
 
 const sanitizeGuestDemo = (value: unknown): GuestDemoStatus | null =>
   value === "started" || value === "completed" ? value : null
@@ -309,6 +303,23 @@ function StepHeadingWithIcon({
   )
 }
 
+function ChoiceStepHeading({ children }: { children: string }) {
+  return (
+    <div className="mb-5 flex items-center justify-center gap-3 sm:mb-6 sm:gap-4">
+      <Image
+        src="/streak-icon.png"
+        alt=""
+        width={64}
+        height={64}
+        className="h-11 w-11 flex-shrink-0 rounded-lg object-contain sm:h-14 sm:w-14"
+      />
+      <h1 className="text-[1.35rem] font-bold leading-tight tracking-tight text-[#111111] sm:text-[2rem]">
+        {children}
+      </h1>
+    </div>
+  )
+}
+
 function RegisterPageContent() {
   const [hydrated, setHydrated] = useState(false)
   const [welcomePhase, setWelcomePhase] = useState<"intro" | "final">("intro")
@@ -343,7 +354,10 @@ function RegisterPageContent() {
   const { markCompleted } = useOnboardingFunnel({
     flow: "student",
     step: onboardingState.step,
-    stepName: STUDENT_STEP_NAMES[String(onboardingState.step)] ?? String(onboardingState.step),
+    stepName:
+      onboardingState.campaignSignup === "1leu" && onboardingState.step === 2
+        ? "subject"
+        : (STUDENT_STEP_NAMES[String(onboardingState.step)] ?? String(onboardingState.step)),
     extra: {
       subject: onboardingState.subject,
       grade: onboardingState.grade,
@@ -376,6 +390,7 @@ function RegisterPageContent() {
           selfGrade: sanitizeGradeValue(decoded.selfGrade),
           targetGrade: sanitizeGradeValue(decoded.targetGrade),
           dailyTime: sanitizeDailyTime(decoded.dailyTime),
+          learningGoal: sanitizeLearningGoal(decoded.learningGoal),
           displayName: sanitizeDisplayName(decoded.displayName),
           awaitingPostAuth: Boolean(decoded.awaitingPostAuth),
           guestDemo: sanitizeGuestDemo(decoded.guestDemo) ?? getGuestDemoStatus(),
@@ -465,6 +480,8 @@ function RegisterPageContent() {
       }
     }
 
+    if (parsedState.step === 5) parsedState.step = 6
+    if (parsedState.step === 8) parsedState.step = ACCOUNT_STEP
     setOnboardingState(parsedState)
     setDisplayName(parsedState.displayName || profile?.name || profile?.nickname || "")
     setHydrated(true)
@@ -548,7 +565,6 @@ function RegisterPageContent() {
       onboardingState.step === 5 ||
       onboardingState.step === 6 ||
       onboardingState.step === 7 ||
-      onboardingState.step === 8 ||
       onboardingState.step === ACCOUNT_STEP ||
       onboardingState.step === "name" ||
       onboardingState.step === "lesson_choice" ||
@@ -672,6 +688,8 @@ function RegisterPageContent() {
   const showBottomCta =
     isNumericStep(onboardingState.step) && onboardingState.step >= 1 && onboardingState.step <= 8
   const isTestimonialsStep = onboardingState.step === 7
+  const isCardChoiceStep =
+    onboardingState.step === 2 || onboardingState.step === 3 || onboardingState.step === 4
   const isOAuthOnboardingFlow =
     Boolean(user && needsOnboarding) &&
     !onboardingState.awaitingPostAuth &&
@@ -683,16 +701,15 @@ function RegisterPageContent() {
     onboardingState.step === ACCOUNT_STEP
       ? 100
       : isNumericStep(onboardingState.step) && onboardingState.step <= 8
-        ? ((onboardingState.step - 1) / PROGRESS_STEPS) * 100
+        ? (({ 1: 0, 2: 1, 3: 2, 4: 3, 6: 4, 7: 5 }[onboardingState.step] ?? 0) / 6) * 100
         : 0
 
-  const continueLabel = onboardingState.step === 8 ? "Salveaza-ti progresul" : "Continua"
+  const continueLabel = onboardingState.step === 7 ? "Salveaza-ti progresul" : "Continua"
 
   const isContinueDisabled =
-    (onboardingState.step === 2 && !onboardingState.subject) ||
-    (onboardingState.step === 3 && !onboardingState.grade) ||
-    (onboardingState.step === 4 && onboardingState.selfGrade == null) ||
-    (onboardingState.step === 5 && onboardingState.targetGrade == null) ||
+    (onboardingState.step === 2 && (is1LeuSignup ? !onboardingState.subject : !onboardingState.grade)) ||
+    (onboardingState.step === 3 && !onboardingState.subject) ||
+    (onboardingState.step === 4 && !onboardingState.learningGoal) ||
     (onboardingState.step === 6 && !onboardingState.dailyTime)
 
   const setStep = (step: RegisterStep) =>
@@ -717,7 +734,11 @@ function RegisterPageContent() {
     if (!isNumericStep(onboardingState.step)) return
     if (onboardingState.step <= 1) return
     if (onboardingState.step === ACCOUNT_STEP) {
-      setStep(8)
+      setStep(7)
+      return
+    }
+    if (onboardingState.step === 6) {
+      setStep(4)
       return
     }
     setStep((onboardingState.step - 1) as RegisterStep)
@@ -729,6 +750,44 @@ function RegisterPageContent() {
         setStep(2)
         break
       case 2:
+        if (is1LeuSignup) {
+          if (!onboardingState.subject) {
+            toast({
+              title: "Alege o opțiune",
+              description: "Selectează o materie ca să continuăm.",
+              variant: "destructive",
+            })
+            return
+          }
+          tiktokPixel.trackCustomizeProduct({
+            contents: [
+              {
+                content_id: onboardingState.subject,
+                content_type: "product",
+                content_name: subjectHeadlines[onboardingState.subject],
+              },
+            ],
+            value: 0,
+            currency: "RON",
+          })
+          if (skips1LeuDemoPath(onboardingState.subject)) {
+            void completeStudentOnboarding("dashboard")
+            break
+          }
+          setStep("lesson_choice")
+          break
+        }
+        if (!onboardingState.grade) {
+          toast({
+            title: "Alege clasa",
+            description: "Avem nevoie de clasă pentru a adapta parcursul.",
+            variant: "destructive",
+          })
+          return
+        }
+        setStep(3)
+        break
+      case 3:
         if (!onboardingState.subject) {
           toast({
             title: "Alege o opțiune",
@@ -748,54 +807,20 @@ function RegisterPageContent() {
           value: 0,
           currency: "RON",
         })
-        if (is1LeuSignup) {
-          if (skips1LeuDemoPath(onboardingState.subject)) {
-            void completeStudentOnboarding("dashboard")
-            break
-          }
-          setStep("lesson_choice")
-          break
-        }
-        setStep(3)
-        break
-      case 3:
-        if (!onboardingState.grade) {
-          toast({
-            title: "Alege clasa",
-            description: "Avem nevoie de clasă pentru a adapta parcursul.",
-            variant: "destructive",
-          })
-          return
-        }
         setStep(4)
         break
       case 4:
-        if (onboardingState.selfGrade == null) {
+        if (!onboardingState.learningGoal) {
           toast({
-            title: "Alege nota",
-            description: "Spune-ne ce notă crezi că iei acum.",
+            title: "Alege motivul",
+            description: "Spune-ne dacă înveți pentru clasă sau pentru bac.",
             variant: "destructive",
           })
           return
         }
-        setOnboardingState((prev) => ({
-          ...prev,
-          step: 5,
-          targetGrade:
-            prev.targetGrade != null
-              ? clampTargetGrade(prev.selfGrade ?? DEFAULT_SELF_GRADE, prev.targetGrade)
-              : defaultTargetGrade(prev.selfGrade ?? DEFAULT_SELF_GRADE),
-        }))
+        setStep(6)
         break
       case 5:
-        if (onboardingState.targetGrade == null || onboardingState.selfGrade == null) {
-          toast({
-            title: "Alege nota țintă",
-            description: "Setează nota la care vrei să ajungi.",
-            variant: "destructive",
-          })
-          return
-        }
         setStep(6)
         break
       case 6:
@@ -814,7 +839,7 @@ function RegisterPageContent() {
         setStep(7)
         break
       case 7:
-        setStep(8)
+        setStep(ACCOUNT_STEP)
         break
       case 8:
         setStep(ACCOUNT_STEP)
@@ -840,24 +865,11 @@ function RegisterPageContent() {
     }))
   }
 
-  const handleSelfGradeChange = (selfGrade: number) => {
+  const handleLearningGoalSelect = (learningGoal: LearningGoal) => {
+    playOnboardingSelectSound()
     setOnboardingState((prev) => ({
       ...prev,
-      selfGrade,
-      targetGrade:
-        prev.targetGrade != null
-          ? clampTargetGrade(selfGrade, prev.targetGrade)
-          : defaultTargetGrade(selfGrade),
-    }))
-  }
-
-  const handleTargetGradeChange = (targetGrade: number) => {
-    setOnboardingState((prev) => ({
-      ...prev,
-      targetGrade:
-        prev.selfGrade != null
-          ? clampTargetGrade(prev.selfGrade, targetGrade)
-          : clampTargetGrade(DEFAULT_SELF_GRADE, targetGrade),
+      learningGoal,
     }))
   }
 
@@ -1036,6 +1048,7 @@ function RegisterPageContent() {
       selfGrade: onboardingState.selfGrade,
       targetGrade: onboardingState.targetGrade,
       dailyTime: onboardingState.dailyTime,
+      learningGoal: onboardingState.learningGoal,
     })
 
     if (error) {
@@ -1133,7 +1146,9 @@ function RegisterPageContent() {
         description:
           onboardingState.campaignSignup === "1leu"
             ? "Te ducem la roată. Poți învârti de acolo."
-            : "Te ducem pe dashboard. Poți începe de acolo.",
+            : onboardingState.subject === "fizica"
+              ? "Te ducem la testul de început. Poți începe de acolo."
+              : "Te ducem pe dashboard. Poți începe de acolo.",
         variant: "destructive",
       })
       leavingToLessonRef.current = false
@@ -1154,7 +1169,13 @@ function RegisterPageContent() {
     await identifyPixels()
     trackRegistration()
     consumePostOnboardingRedirect()
-    router.push(onboardingState.campaignSignup === "1leu" ? "/castiga" : "/dashboard")
+    router.push(
+      onboardingState.campaignSignup === "1leu"
+        ? "/castiga"
+        : onboardingState.subject === "fizica"
+          ? "/test-initial"
+          : "/dashboard",
+    )
   }
 
   const handlePremiumOfferDecline = () => {
@@ -1211,9 +1232,7 @@ function RegisterPageContent() {
       })
       return
     }
-    await completeStudentOnboarding(
-      onboardingState.guestDemo === "completed" ? "dashboard" : "lesson",
-    )
+    await completeStudentOnboarding("dashboard")
   }
 
   const renderStepContent = () => {
@@ -1250,100 +1269,49 @@ function RegisterPageContent() {
           </div>
         )
 
-      case 2: {
-        const subjectOptions = is1LeuSignup ? CAMPAIGN_1LEU_SUBJECT_OPTIONS : ONBOARDING_SUBJECT_OPTIONS
-        return (
-          <div className="mx-auto w-full max-w-[520px]">
-            <StepHeadingWithIcon popFromLeft={!!onboardingState.subject}>
-              {onboardingState.subject ? subjectHeadlines[onboardingState.subject] : "Ce te-a adus aici?"}
-            </StepHeadingWithIcon>
-            <div className="space-y-3">
-              {subjectOptions.map((option, idx) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={`${choiceButtonClassName} opacity-0 ${
-                    onboardingState.subject === option.id
-                      ? "border-[#8043f0] bg-[#f4eeff] text-[#5f2fc3]"
-                      : "border-[#ececef] bg-[#f8f8fb] text-[#101216] hover:bg-[#f2f2f6]"
-                  }`}
-                  style={{ animation: STEP_BUTTON_ANIM, animationDelay: `${220 + idx * 70}ms` }}
-                  onClick={() => handleSubjectSelect(option.id)}
-                >
-                  {option.label}
-                </button>
-              ))}
+      case 2:
+        if (is1LeuSignup) {
+          return (
+            <div className="mx-auto w-full max-w-[760px]">
+              <ChoiceStepHeading>Ce materie vrei să înveți?</ChoiceStepHeading>
+              <OnboardingSubjectCards
+                selected={onboardingState.subject}
+                onSelect={handleSubjectSelect}
+              />
             </div>
+          )
+        }
+        return (
+          <div className="mx-auto w-full max-w-[920px]">
+            <ChoiceStepHeading>În ce clasă ești?</ChoiceStepHeading>
+            <OnboardingGradeCards selected={onboardingState.grade} onSelect={handleGradeSelect} />
           </div>
         )
-      }
 
       case 3:
         return (
-          <div className="mx-auto w-full max-w-[520px]">
-            <StepHeadingWithIcon
-              popFromLeft={!!onboardingState.grade}
-              subtitle="Îți adaptăm conținutul la programa ta."
-            >
-              {onboardingState.grade ? gradeHeadlines[onboardingState.grade] : "În ce clasă ești?"}
-            </StepHeadingWithIcon>
-            <div className="space-y-3">
-              {(["9", "10", "11", "12"] as GradeOption[]).map((grade, idx) => (
-                <button
-                  key={grade}
-                  type="button"
-                  className={`${choiceButtonClassName} opacity-0 ${
-                    onboardingState.grade === grade
-                      ? "border-[#8043f0] bg-[#f4eeff] text-[#5f2fc3]"
-                      : "border-[#ececef] bg-[#f8f8fb] text-[#101216] hover:bg-[#f2f2f6]"
-                  }`}
-                  style={{ animation: STEP_BUTTON_ANIM, animationDelay: `${280 + idx * 70}ms` }}
-                  onClick={() => handleGradeSelect(grade)}
-                >
-                  Clasa a {grade}-a
-                </button>
-              ))}
-            </div>
+          <div className="mx-auto w-full max-w-[760px]">
+            <ChoiceStepHeading>Ce materie vrei să înveți?</ChoiceStepHeading>
+            <OnboardingSubjectCards
+              selected={onboardingState.subject}
+              onSelect={handleSubjectSelect}
+            />
           </div>
         )
 
-      case 4: {
-        const selfGrade = onboardingState.selfGrade ?? DEFAULT_SELF_GRADE
+      case 4:
         return (
-          <OnboardingGradeSliderStep
-            mode="self"
-            value={selfGrade}
-            onChange={handleSelfGradeChange}
-            headline={
-              onboardingState.selfGrade != null
-                ? `Acum ești pe la ${formatGrade(selfGrade)}.`
-                : "Unde te situezi acum?"
-            }
-            subtitle="Fii sincer — de aici construim planul tău."
-            popFromLeft={onboardingState.selfGrade != null}
-          />
+          <div className="mx-auto w-full max-w-[760px]">
+            <ChoiceStepHeading>De ce vrei să înveți?</ChoiceStepHeading>
+            <OnboardingGoalCards
+              selected={onboardingState.learningGoal}
+              onSelect={handleLearningGoalSelect}
+            />
+          </div>
         )
-      }
 
-      case 5: {
-        const selfGrade = onboardingState.selfGrade ?? DEFAULT_SELF_GRADE
-        const targetGrade = onboardingState.targetGrade ?? defaultTargetGrade(selfGrade)
-        return (
-          <OnboardingGradeSliderStep
-            mode="target"
-            value={targetGrade}
-            selfGrade={selfGrade}
-            onChange={handleTargetGradeChange}
-            headline={
-              onboardingState.targetGrade != null
-                ? `Ținta ta: ${formatGrade(targetGrade)}.`
-                : "La ce notă vrei să ajungi?"
-            }
-            subtitle="Minimum cu 2 puncte peste nota ta actuală."
-            popFromLeft={onboardingState.targetGrade != null}
-          />
-        )
-      }
+      case 5:
+        return null
 
       case 6:
         return (
@@ -1398,44 +1366,20 @@ function RegisterPageContent() {
       case 7:
         return <StudentTestimonialsStep />
 
-      case 8: {
-        const selectedGrade = onboardingState.grade ?? "9"
-        const simulationSubject =
-          onboardingState.subject === "matematica" ||
-          onboardingState.subject === "fizica" ||
-          onboardingState.subject === "informatica" ||
-          onboardingState.subject === "biologie"
-            ? onboardingState.subject
-            : "fizica"
-
-        return (
-          <div className="mx-auto w-full max-w-[600px]">
-            <StepHeadingWithIcon
-              className="mb-4 sm:mb-8"
-              subtitle="Experimentează interactiv o parte din ce te așteaptă."
-            >
-              Un preview pentru tine
-            </StepHeadingWithIcon>
-
-            <div
-              className="opacity-0"
-              style={{ animation: STEP_BUTTON_ANIM, animationDelay: "280ms" }}
-            >
-              <OnboardingSimulationCard subject={simulationSubject} grade={selectedGrade} />
-            </div>
-          </div>
-        )
-      }
-
       case 9: {
-        const selfGrade = onboardingState.selfGrade ?? DEFAULT_SELF_GRADE
-        const targetGrade = onboardingState.targetGrade ?? defaultTargetGrade(selfGrade)
-
         return (
           <OnboardingAccountStep
-            selfGrade={selfGrade}
-            targetGrade={targetGrade}
+            selfGrade={onboardingState.selfGrade ?? undefined}
+            targetGrade={onboardingState.targetGrade ?? undefined}
             dailyTime={onboardingState.dailyTime}
+            title={
+              !is1LeuSignup && onboardingState.selfGrade == null ? "Ești gata să începi" : undefined
+            }
+            subtitle={
+              !is1LeuSignup && onboardingState.selfGrade == null
+                ? "Creează un cont ca să-ți păstrăm clasa, materia și ritmul."
+                : undefined
+            }
             oauthLoading={oauthLoading}
             onGoogleStart={is1LeuSignup ? undefined : handleGoogleOAuthStart}
             onGoogleResult={is1LeuSignup ? undefined : handleGoogleOAuthResult}
@@ -1480,12 +1424,8 @@ function RegisterPageContent() {
                       <Loader2 className="h-4 w-4 animate-spin" />
                       {is1LeuSignup ? "Continuă" : "Salvăm..."}
                     </span>
-                  ) : is1LeuSignup ? (
-                    "Continuă"
-                  ) : onboardingState.guestDemo === "completed" ? (
-                    "Continuă"
                   ) : (
-                    getPostOnboardingLearningPathCtaLabel(onboardingState.subject)
+                    "Continuă"
                   )}
                 </button>
               </form>
@@ -1716,7 +1656,9 @@ function RegisterPageContent() {
         <main
           className={`flex min-h-0 flex-1 justify-center px-4 sm:px-6 ${
             isTestimonialsStep
-              ? "items-center overflow-y-auto overflow-x-hidden pb-28 pt-0 sm:items-center sm:overflow-visible sm:py-8"
+              ? "items-center overflow-y-auto overflow-x-hidden pb-28 pt-2 sm:overflow-visible sm:pb-28 sm:pt-4"
+              : isCardChoiceStep
+                ? "items-center overflow-y-auto overflow-x-hidden pb-28 pt-0 sm:overflow-visible sm:pb-24 sm:pt-0"
               : showBottomCta
                 ? "items-center overflow-y-auto overflow-x-hidden pb-28 pt-3 sm:items-center sm:overflow-visible sm:pb-28 sm:pt-8"
                 : "items-center overflow-y-auto overflow-x-hidden py-4 sm:overflow-visible sm:py-8"
@@ -1725,7 +1667,7 @@ function RegisterPageContent() {
           <div
             className={
               isTestimonialsStep
-                ? "flex w-full flex-1 flex-col justify-center lg:min-h-0 lg:flex-none lg:justify-start"
+                ? "flex w-full flex-1 flex-col items-center justify-center"
                 : "flex w-full flex-col justify-center sm:block"
             }
           >

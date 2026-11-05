@@ -43,7 +43,6 @@ const CLASS_CARD_COPY: Record<(typeof CATALOG_CLASS_OPTIONS)[number], { title: s
   "a 9-a": { title: "Clasa a IX-a", subtitle: "Mecanica si optica de baza" },
   "a 10-a": { title: "Clasa a X-a", subtitle: "Termodinamica si electricitate" },
   "a 11-a": { title: "Clasa a XI-a", subtitle: "Oscilatii, unde si optica avansata" },
-  "a 12-a": { title: "Clasa a XII-a", subtitle: "Fizica moderna si nucleara" },
 }
 
 const VALID_PROGRESS: FilterState["progress"][] = ["Toate", "Nerezolvate", "Rezolvate"]

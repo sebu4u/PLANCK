@@ -147,11 +147,15 @@ export function useRegisterLearningPathFixedBottomBar(
   renderBarRef.current = renderBar
 
   useLayoutEffect(() => {
-    if (!registerFixedBottomBar || !clearFixedBottomBar) return
-    const registrationId = registrationIdRef.current!
-    registerFixedBottomBar(registrationId, renderBarRef.current())
-    return () => clearFixedBottomBar(registrationId)
-    // renderBar is read from ref; deps list drives when content meaningfully changes
+    if (!registerFixedBottomBar) return
+    registerFixedBottomBar(registrationIdRef.current!, renderBarRef.current())
+    // renderBar is read from ref; deps list drives when content meaningfully changes.
+    // Cleanup is separate so an update does not unmount the bar (that replayed its enter animation).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [registerFixedBottomBar, clearFixedBottomBar, ...deps])
+  }, [registerFixedBottomBar, ...deps])
+
+  useLayoutEffect(() => {
+    const registrationId = registrationIdRef.current!
+    return () => clearFixedBottomBar?.(registrationId)
+  }, [clearFixedBottomBar])
 }

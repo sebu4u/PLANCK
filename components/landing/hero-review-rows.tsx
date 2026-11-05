@@ -163,9 +163,9 @@ export function LandingHeroReviewRowsDesktop() {
   )
 }
 
-/** Two centered marquee rows (4 cards each) for the homepage, directly under the hero. */
+/** One centered marquee row for the homepage, directly under the hero. */
 export function HomepageHeroTestimonials() {
-  const [row1, row2] = LANDING_HERO_REVIEW_ROWS
+  const [row1] = LANDING_HERO_REVIEW_ROWS
 
   return (
     <section
@@ -175,7 +175,6 @@ export function HomepageHeroTestimonials() {
       <div className="relative mx-auto w-full max-w-[1116px]">
         <div className="flex flex-col gap-3">
           <MarqueeRow reviews={row1} direction="right" duration="36s" />
-          <MarqueeRow reviews={row2} direction="left" duration="48s" />
         </div>
 
         <div

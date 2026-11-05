@@ -1580,7 +1580,7 @@ export function FizicaLearningMap({
 
       <div
         className={cn(
-          "relative min-w-0 flex-1 lg:ml-[300px] h-full transition-[margin] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]",
+          "relative min-w-0 flex-1 lg:ml-[300px] h-full transition-[margin] duration-500 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)]",
           embedRightPanelOnDesktop && "lg:mr-[25vw]",
         )}
       >
@@ -1710,7 +1710,7 @@ export function FizicaLearningMap({
           onExitAnimationComplete={finalizeChatClose}
           starterQuestionChips={FIZICA_INSIGHT_STARTER_CHIPS}
           disableEntranceAnimations
-          panelSlideTransitionClass="transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          panelSlideTransitionClass="transition-transform duration-500 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)]"
         />
       ) : null}
 
@@ -1720,7 +1720,7 @@ export function FizicaLearningMap({
           onClose={closeItemsSidebar}
           onExitAnimationComplete={finalizeItemsSidebarClose}
           embedOnDesktop={embedItemsSidebarOnDesktop}
-          panelSlideTransitionClass="transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          panelSlideTransitionClass="transition-transform duration-500 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)]"
           subject="fizica"
           mapLessonId={itemsSidebarLesson?.fizicaLessonId ?? null}
           lessonTitle={itemsSidebarLesson?.title ?? ""}

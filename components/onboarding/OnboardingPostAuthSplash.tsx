@@ -313,7 +313,7 @@ export function OnboardingPostAuthSplash({
         </div>
 
         <div
-          className={`pb-2 pt-4 transition-all duration-[400ms] sm:pb-4 ${
+          className={`pb-2 pt-4 transition-all [transition-duration:400ms] sm:pb-4 ${
             showContinue ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
           }`}
         >

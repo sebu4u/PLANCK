@@ -41,7 +41,7 @@ Heavy work is detached (`after()` from `next/server`); the request returns `202`
 ## Validation
 
 - `next.config.mjs` ignores TypeScript build errors; run `pnpm exec tsc --noEmit --pretty false` and inspect changed-file errors.
-- Build with `pnpm exec next build` (Turbopack is the bundler; no custom webpack). Renaming `middleware.ts` → `proxy.ts` is a future Next 16 migration; leave as is for now.
+- Build with `pnpm exec next build` (Turbopack is the bundler; no custom webpack). Session refresh lives in `proxy.ts` (`export async function proxy`); do not reintroduce `middleware.ts`.
 - `pnpm lint` / `next lint` may be stale under Next 16. If it fails on tooling/config rather than real issues, say so and don't block — but investigate real lint errors.
 - Run `git diff --check` before committing.
 - If `.next` has stale generated route types after deleting routes, remove `.next` and re-run validation.

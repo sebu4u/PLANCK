@@ -2,7 +2,9 @@
 
 import Link from "next/link"
 import { ChevronRight, Lock } from "lucide-react"
-import { CURSURI_LOCKED_UNLOCK_LABEL, CURSURI_SUBJECTS } from "@/lib/cursuri-subjects"
+import { CURSURI_SUBJECTS } from "@/lib/cursuri-subjects"
+
+const LOCKED_LESSON_LABEL = "În curând"
 import { cn } from "@/lib/utils"
 
 interface InvataHubLectiiPanelProps {
@@ -38,7 +40,7 @@ export function InvataHubLectiiPanel({ className, compact = false }: InvataHubLe
                 <div
                   className={cn(rowClassName, "cursor-not-allowed opacity-55")}
                   aria-disabled="true"
-                  title={`Se deblochează pe ${CURSURI_LOCKED_UNLOCK_LABEL}`}
+                  title={LOCKED_LESSON_LABEL}
                 >
                   <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-[#111111]">
                     <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
@@ -48,7 +50,7 @@ export function InvataHubLectiiPanel({ className, compact = false }: InvataHubLe
                       {subject.label}
                     </span>
                     <span className="mt-0.5 block text-sm text-[#8a8a8a]">
-                      {CURSURI_LOCKED_UNLOCK_LABEL}
+                      {LOCKED_LESSON_LABEL}
                     </span>
                   </span>
                   <Lock className="h-4 w-4 shrink-0 text-[#c0c0c0]" aria-hidden />

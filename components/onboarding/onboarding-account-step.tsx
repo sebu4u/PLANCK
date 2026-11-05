@@ -1,10 +1,7 @@
 "use client"
 
 import { Loader2 } from "lucide-react"
-import {
-  AnimatedWords,
-  ONBOARDING_STEP_ENTER_ANIM,
-} from "@/components/onboarding/animated-words"
+import { ONBOARDING_STEP_ENTER_ANIM } from "@/components/onboarding/animated-words"
 import { OnboardingEmailSignupForm } from "@/components/onboarding/onboarding-email-signup-form"
 import { LiveStats } from "@/components/live-stats"
 import { GoogleSignInButton } from "@/components/google-sign-in-button"
@@ -74,30 +71,20 @@ export function OnboardingAccountStep({
   const emailOnly = variant === "email-only"
 
   return (
-    <div className="mx-auto w-full max-w-[480px]">
-      <div
-        className="mb-4 flex justify-center sm:mb-5"
-        style={{ animation: ONBOARDING_STEP_ENTER_ANIM, animationDelay: "80ms" }}
-      >
+    <div
+      className="mx-auto w-full max-w-[480px] opacity-0"
+      style={{ animation: ONBOARDING_STEP_ENTER_ANIM }}
+    >
+      <div className="mb-4 flex justify-center sm:mb-5">
         <LiveStats variant="light" centerOnMobile instant />
       </div>
 
-      <div
-        className="rounded-3xl border border-[#ececf1] bg-white px-6 py-8 opacity-0 shadow-[0_30px_70px_-40px_rgba(18,20,28,0.5)]"
-        style={{ animation: ONBOARDING_STEP_ENTER_ANIM, animationDelay: "160ms" }}
-      >
+      <div className="rounded-3xl border border-[#ececf1] bg-white px-6 py-8 shadow-[0_30px_70px_-40px_rgba(18,20,28,0.5)]">
         <div className="mb-6 text-center">
-          <AnimatedWords
-            as="h1"
-            text={copy.title}
-            className="text-[22px] font-semibold leading-tight text-[#0f1115] sm:text-[28px]"
-            startDelay={200}
-          />
-          <AnimatedWords
-            text={copy.subtitle}
-            className="mt-3 text-sm leading-relaxed text-[#666a73] sm:text-[15px]"
-            startDelay={340}
-          />
+          <h1 className="text-[22px] font-semibold leading-tight text-[#0f1115] sm:text-[28px]">
+            {copy.title}
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-[#666a73] sm:text-[15px]">{copy.subtitle}</p>
         </div>
 
         <div className="space-y-4 pb-1">
@@ -140,7 +127,6 @@ export function OnboardingAccountStep({
           type="button"
           onClick={onGoHome}
           className="mt-6 w-full bg-transparent py-2 text-center text-sm font-medium text-[#5c5f68] underline-offset-4 transition-colors hover:text-[#1a1c21] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8043f0] focus-visible:ring-offset-2"
-          style={{ animation: ONBOARDING_STEP_ENTER_ANIM, animationDelay: "440ms" }}
         >
           Înapoi pe homepage
         </button>
@@ -149,7 +135,6 @@ export function OnboardingAccountStep({
           type="button"
           onClick={onTryWithoutAccount}
           className="mt-6 w-full bg-transparent py-2 text-center text-sm font-medium text-[#5c5f68] underline-offset-4 transition-colors hover:text-[#1a1c21] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8043f0] focus-visible:ring-offset-2"
-          style={{ animation: ONBOARDING_STEP_ENTER_ANIM, animationDelay: "440ms" }}
         >
           Sau încearcă fără cont
         </button>

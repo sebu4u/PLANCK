@@ -3,7 +3,8 @@
 import Image from "next/image"
 import Link from "next/link"
 import { FunnelCtaLink } from "@/components/funnel-cta-link"
-import { type CSSProperties } from "react"
+import { type CSSProperties, useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import { ArrowRight, Award, ShieldCheck, Star } from "lucide-react"
 import { LiveStats } from "@/components/live-stats"
 import { HomePageNavbar } from "@/components/homepage-navbar"
@@ -13,6 +14,95 @@ import {
   HOME_HERO_SUBTITLE_MOBILE,
 } from "@/lib/platform-marketing"
 import { GUARDIAN_ONBOARDING_PATH } from "@/lib/onboarding"
+
+function BlackFridayPromoBanner() {
+    const [compact, setCompact] = useState(false)
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
+
+    useEffect(() => {
+        let rafId = 0
+        const update = () => {
+            const next = window.scrollY > 40
+            setCompact((prev) => (prev === next ? prev : next))
+        }
+        const onScroll = () => {
+            if (rafId) return
+            rafId = requestAnimationFrame(() => {
+                rafId = 0
+                update()
+            })
+        }
+        update()
+        window.addEventListener("scroll", onScroll, { passive: true })
+        return () => {
+            window.removeEventListener("scroll", onScroll)
+            if (rafId) cancelAnimationFrame(rafId)
+        }
+    }, [])
+
+    const card = (
+        <Link
+            href="/pricing"
+            aria-label="Black Friday: prima lună de Premium la 35 RON. Vezi prețurile."
+            className={`relative mx-auto block w-full origin-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#3a3a44] via-[#16161c] to-black shadow-[0_10px_30px_rgba(15,23,42,0.18)] transition-[height,max-width,transform] duration-300 ease-out ${
+                compact ? "h-[58px] max-w-2xl scale-[0.94] sm:h-[62px]" : "h-[72px] max-w-3xl scale-100 sm:h-[80px]"
+            }`}
+        >
+            <div className="pointer-events-none absolute inset-0" aria-hidden>
+                <span className="absolute left-[58%] top-[22%] h-1 w-1 rounded-full bg-[#c4b5fd] sm:left-[62%]" />
+                <span className="absolute left-[68%] top-[72%] h-1.5 w-1.5 rounded-full bg-[#a78bfa]/80" />
+                <span className="absolute left-[74%] top-[18%] h-0.5 w-0.5 rounded-full bg-violet-200" />
+                <span className="absolute left-[64%] top-[48%] hidden h-px w-2.5 rotate-[24deg] bg-[#a78bfa] sm:block" />
+                <span className="absolute right-[28%] top-[28%] h-3 w-3 rounded-full border border-[#c4b5fd]/70 sm:right-[32%]">
+                    <span className="absolute -inset-x-1 top-1/2 h-px -translate-y-1/2 bg-[#c4b5fd]/80" />
+                </span>
+                <span className="absolute right-[22%] top-[68%] h-1.5 w-1.5 rounded-full bg-[#a78bfa] shadow-[0_0_10px_#a78bfa]" />
+            </div>
+
+            <div className="relative z-10 flex h-full max-w-[70%] flex-col justify-center px-4 sm:px-5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#c4b5fd] sm:text-[11px]">
+                    Black Friday · 6–13 noiembrie
+                </p>
+                <p className="mt-0.5 text-sm font-bold leading-snug text-white sm:text-base">
+                    Prima lună de Premium la doar{" "}
+                    <span className="text-[#ddd6fe]">35 RON</span>
+                </p>
+            </div>
+
+            <img
+                src="/images/exerseaza/pregatiri-icon.png"
+                alt=""
+                className="pointer-events-none absolute top-0 right-0 h-[142.86%] w-auto max-w-none select-none"
+            />
+        </Link>
+    )
+
+    const slotClass = compact ? "h-[58px] sm:h-[62px]" : "h-[72px] sm:h-[80px]"
+
+    if (!mounted) {
+        return <div className="h-[72px] sm:h-[80px]" aria-hidden />
+    }
+
+    return (
+        <>
+            <div className={`transition-[height] duration-300 ease-out ${slotClass}`} aria-hidden />
+            {createPortal(
+                <div
+                    className={`fixed inset-x-0 z-50 px-4 transition-[top] duration-300 ease-out sm:px-6 lg:px-8 ${
+                        compact ? "top-[4.25rem] sm:top-[4.75rem]" : "top-[6.15rem]"
+                    }`}
+                >
+                    {card}
+                </div>,
+                document.body
+            )}
+        </>
+    )
+}
 
 export function HomePageHeroRedesign() {
     return (
@@ -24,8 +114,10 @@ export function HomePageHeroRedesign() {
                 <HomePageNavbar variant="light" />
             </div>
 
-            <div className="relative z-10 flex flex-col px-6 pb-12 pt-12 sm:pt-14 lg:px-8 lg:pb-16 lg:pt-20">
-                <div className="flex flex-col translate-y-[3px]">
+            <div className="relative z-10 flex flex-col px-4 pb-12 pt-2 sm:px-6 sm:pt-4 lg:px-8 lg:pb-16">
+                <BlackFridayPromoBanner />
+
+                <div className="mt-8 flex flex-col translate-y-[3px] sm:mt-10 lg:mt-12">
                     <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start lg:gap-x-16">
                         <div className="max-lg:contents lg:flex lg:flex-col lg:gap-6">
                             <div className="order-1 mx-auto flex w-full max-w-2xl flex-col text-left lg:mx-0 lg:max-w-2xl">

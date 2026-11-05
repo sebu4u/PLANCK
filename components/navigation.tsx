@@ -10,7 +10,8 @@ import {
 } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
-import { Menu, Home, BookOpen, Calculator, Rocket, Search as SearchIcon, Loader2, ArrowUpRight, ArrowRight, ArrowLeft, Github, Chrome, Trophy, Users, NotebookPen, Library, KeyRound, User, Sparkles, MessageSquare, LogOut, UserPlus, ShoppingBag } from "lucide-react"
+import { Menu, Home, BookOpen, Calculator, Rocket, Search as SearchIcon, Loader2, ArrowUpRight, ArrowRight, ArrowLeft, Github, Chrome, Trophy, Users, NotebookPen, Library, KeyRound, User, Sparkles, MessageSquare, LogOut, UserPlus, ShoppingBag, Code, ChevronDown, Route, Brain, Layers, Atom, Sigma, ListChecks, type LucideIcon } from "lucide-react"
+import { AnimatePresence, motion } from "framer-motion"
 import { BlogNotificationsDropdown } from "@/components/blog/blog-notifications-dropdown"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/components/auth-provider"
@@ -24,7 +25,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { NavbarTestBatteries } from "@/components/navbar-test-batteries"
+import { NavbarKeysStreak } from "@/components/navbar-keys-streak"
+
 import { NavbarEloDisplay } from "@/components/navbar-elo-display"
 import { MobileBottomNav } from "@/components/mobile-bottom-nav"
 import { GoogleSignInButton } from "@/components/google-sign-in-button"
@@ -52,7 +54,7 @@ import {
 } from "@/lib/mobile-app-nav"
 import { isInformaticaProblemDetailRoute, isPlanckCodeShellRoute } from "@/lib/planckcode-shell-routes"
 import { PracticeSubjectSwitcher } from "@/components/exerseaza/practice-subject-switcher"
-import { isStudentDashboardRoute, normalizePracticeSubject, type PracticeSubjectId } from "@/lib/practice-subject"
+import { isStudentDashboardRoute, practiceSubjectFromProfile, type PracticeSubjectId } from "@/lib/practice-subject"
 import { getPregatireBackTarget } from "@/lib/pregatire/back-target"
 import { PRESS_SHRINK_CLASS } from "@/lib/press-shrink"
 
@@ -72,8 +74,183 @@ const GUEST_REGISTER_CTA_CLASS =
 const GUEST_REGISTER_GLOW_STYLE = { "--start-glow-tint": "rgba(221, 211, 255, 0.84)" } as CSSProperties
 const NAV_DROPDOWN_ICON_CLASS = "h-4 w-4 shrink-0 stroke-[1.75] text-current opacity-70"
 
+type DesktopNavCard = {
+  href: string
+  label: string
+  description: string
+  icon: LucideIcon
+}
+
+const INVATA_NAV_ITEMS: DesktopNavCard[] = [
+  {
+    href: "/invata?tab=trasee",
+    label: "Trasee",
+    description: "Parcurge materia pas cu pas, de la clasa a IX-a până la a XII-a.",
+    icon: Route,
+  },
+  {
+    href: "/invata?tab=lectii",
+    label: "Lecții",
+    description: "Explicații scurte, pe capitole, ca să înțelegi înainte să exersezi.",
+    icon: BookOpen,
+  },
+  {
+    href: "/space",
+    label: "Memorator",
+    description: "Formule și concepte esențiale, mereu la îndemână.",
+    icon: Brain,
+  },
+  {
+    href: "/invata/flashcard-uri",
+    label: "Flashcards",
+    description: "Repetă ideile grele cu carduri scurte, generate din lecții.",
+    icon: Layers,
+  },
+]
+
+const EXERSEAZA_NAV_ITEMS: DesktopNavCard[] = [
+  {
+    href: "/probleme",
+    label: "Probleme de Fizică",
+    description: "Enunțuri rezolvate, de la mecanică până la electricitate.",
+    icon: Atom,
+  },
+  {
+    href: "/informatica/probleme",
+    label: "Probleme de Info",
+    description: "Exerciții de programare, direct în editorul de cod.",
+    icon: Code,
+  },
+  {
+    href: "/matematica/probleme",
+    label: "Probleme de Mate",
+    description: "Algebră, analiză și geometrie, cu rezolvări pas cu pas.",
+    icon: Sigma,
+  },
+  {
+    href: "/grile",
+    label: "Grile",
+    description: "Teste grilă scurte, ca să verifici ce ai reținut.",
+    icon: ListChecks,
+  },
+]
+
+const NAV_MENU_SPRING = { type: "spring" as const, stiffness: 460, damping: 32, mass: 0.7 }
+
+function desktopNavItemClass(active: boolean, useLightNav: boolean, navPrimaryText: string, padding = "px-3") {
+  return `relative h-full ${padding} py-0 text-sm flex items-center gap-1 transition-all duration-300 rounded-lg whitespace-nowrap after:absolute after:bottom-0 after:left-0 after:right-0 after:block after:h-[2px] after:content-[''] after:rounded-none ${navPrimaryText} font-semibold ${active ? (useLightNav ? "after:bg-gray-900" : "after:bg-white") : `after:bg-transparent ${useLightNav ? "hover:after:bg-gray-400" : "hover:after:bg-gray-500"}`} ${useLightNav ? "hover:text-gray-700" : "hover:text-gray-300"}`
+}
+
+function DesktopNavHoverLink({
+  href,
+  label,
+  icon: Icon,
+  active,
+  items,
+  useLightNav,
+  navPrimaryText,
+  padding,
+  menuId,
+  open,
+  onOpen,
+  onClose,
+}: {
+  href: string
+  label: string
+  icon: LucideIcon
+  active: boolean
+  items: DesktopNavCard[]
+  useLightNav: boolean
+  navPrimaryText: string
+  padding?: string
+  menuId: "invata" | "exerseaza"
+  open: boolean
+  onOpen: (menuId: "invata" | "exerseaza") => void
+  onClose: (menuId: "invata" | "exerseaza") => void
+}) {
+  const closeTimer = useRef<number | null>(null)
+
+  const show = () => {
+    if (closeTimer.current != null) window.clearTimeout(closeTimer.current)
+    onOpen(menuId)
+  }
+
+  const hide = () => {
+    if (closeTimer.current != null) window.clearTimeout(closeTimer.current)
+    closeTimer.current = window.setTimeout(() => onClose(menuId), 90)
+  }
+
+  return (
+    <div className="relative flex h-full items-stretch" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+      <Link
+        href={href}
+        className={desktopNavItemClass(active, useLightNav, navPrimaryText, padding)}
+        aria-haspopup="true"
+        aria-expanded={open}
+      >
+        <Icon size={16} />
+        {label}
+        <motion.span
+          className="inline-flex opacity-60"
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={NAV_MENU_SPRING}
+        >
+          <ChevronDown size={14} aria-hidden />
+        </motion.span>
+      </Link>
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            key="menu"
+            className="absolute left-0 top-full z-[600] origin-top-left pt-2"
+            initial={{ opacity: 0, y: -10, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            transition={NAV_MENU_SPRING}
+          >
+            <div className="grid w-[760px] grid-cols-4 gap-2 rounded-2xl border border-gray-200 bg-[#f3f4f6] p-2 shadow-[0_16px_40px_rgba(15,23,42,0.12)]">
+              {items.map((item, index) => {
+                const ItemIcon = item.icon
+                return (
+                  <motion.div
+                    key={item.href}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ ...NAV_MENU_SPRING, delay: index * 0.035 }}
+                  >
+                    <Link
+                      href={item.href}
+                      className="group/card flex h-full min-h-[158px] flex-col rounded-xl border border-gray-200 bg-white p-3.5 text-left shadow-sm transition-colors hover:border-gray-300"
+                    >
+                      <span className="text-[15px] font-semibold leading-tight text-gray-950">{item.label}</span>
+                      <span className="mt-1.5 text-xs leading-snug text-gray-500">{item.description}</span>
+                      <span className="mt-auto flex items-end justify-between pt-4">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-700">
+                          <ItemIcon className="h-4 w-4" aria-hidden />
+                        </span>
+                        <ArrowRight className="h-4 w-4 text-gray-400 transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-gray-700" aria-hidden />
+                      </span>
+                    </Link>
+                  </motion.div>
+                )
+              })}
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  )
+}
+
 export function Navigation() {
   const [isScrolled, setIsScrolled] = useState(false)
+  const [openDesktopMenu, setOpenDesktopMenu] = useState<"invata" | "exerseaza" | null>(null)
+  const openDesktopNavMenu = useCallback((menuId: "invata" | "exerseaza") => {
+    setOpenDesktopMenu(menuId)
+  }, [])
+  const closeDesktopNavMenu = useCallback((menuId: "invata" | "exerseaza") => {
+    setOpenDesktopMenu((current) => (current === menuId ? null : current))
+  }, [])
   const [isMobile, setIsMobile] = useState(false)
   const [isNavbarHidden, setIsNavbarHidden] = useState(false)
   const lastScrollY = useRef(0)
@@ -654,7 +831,7 @@ export function Navigation() {
       ? "matematica"
       : isInformaticaProblemsCatalog
         ? "informatica"
-        : normalizePracticeSubject(profile?.preferred_materie)
+        : practiceSubjectFromProfile(profile)
 
   useEffect(() => {
     if (showMobileAppShell) {
@@ -730,7 +907,7 @@ export function Navigation() {
                       <ArrowLeft className="h-7 w-7" strokeWidth={2.25} />
                     </Link>
                     <div className="flex shrink-0 items-center gap-2">
-                      <NavbarTestBatteries useLightNav variant="pill" />
+                      <NavbarKeysStreak />
                       {blogNotificationsBell}
                     </div>
                   </>
@@ -744,7 +921,7 @@ export function Navigation() {
                       <ArrowLeft className="h-7 w-7" strokeWidth={2.25} />
                     </Link>
                     <div className="flex shrink-0 items-center gap-2">
-                      <NavbarTestBatteries useLightNav variant="pill" />
+                      <NavbarKeysStreak />
                       {blogNotificationsBell}
                     </div>
                   </>
@@ -759,7 +936,7 @@ export function Navigation() {
                     </Link>
                     <div className="flex shrink-0 items-center gap-2">
                       <NavbarEloDisplay userElo={userElo} useLightNav />
-                      <NavbarTestBatteries useLightNav variant="pill" />
+                      <NavbarKeysStreak />
                       {blogNotificationsBell}
                     </div>
                   </>
@@ -818,7 +995,7 @@ export function Navigation() {
                       {user ? (
                         <>
                           <NavbarEloDisplay userElo={userElo} useLightNav />
-                          <NavbarTestBatteries useLightNav variant="pill" />
+                          <NavbarKeysStreak />
                         </>
                       ) : (
                         <Link
@@ -1050,20 +1227,41 @@ export function Navigation() {
                   </div>
                 ) : (
                   <div className={`self-stretch flex items-stretch gap-1 animate-fade-in-delay-1 ${isTransparent ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]' : ''}`}>
-                    <Link
+                    <DesktopNavHoverLink
                       href="/invata"
-                      className={`relative h-full pl-2.5 pr-1.5 py-0 text-sm flex items-center gap-1 transition-all duration-300 rounded-lg whitespace-nowrap after:absolute after:bottom-0 after:left-0 after:right-0 after:block after:h-[2px] after:content-[''] after:rounded-none ${navPrimaryText} font-semibold ${pathname?.startsWith('/invata') ? (useLightNav ? 'after:bg-gray-900' : 'after:bg-white') : `after:bg-transparent ${useLightNav ? 'hover:after:bg-gray-400' : 'hover:after:bg-gray-500'}`} ${useLightNav ? 'hover:text-gray-700' : 'hover:text-gray-300'}`}
-                    >
-                      <BookOpen size={16} />
-                      Învață
-                    </Link>
+                      label="Învață"
+                      icon={BookOpen}
+                      active={Boolean(pathname?.startsWith("/invata") || pathname === "/space")}
+                      items={INVATA_NAV_ITEMS}
+                      useLightNav={useLightNav}
+                      navPrimaryText={navPrimaryText}
+                      padding="pl-2.5 pr-1.5"
+                      menuId="invata"
+                      open={openDesktopMenu === "invata"}
+                      onOpen={openDesktopNavMenu}
+                      onClose={closeDesktopNavMenu}
+                    />
+
+                    <DesktopNavHoverLink
+                      href="/exerseaza"
+                      label="Exersează"
+                      icon={Calculator}
+                      active={isExerseazaActive}
+                      items={EXERSEAZA_NAV_ITEMS}
+                      useLightNav={useLightNav}
+                      navPrimaryText={navPrimaryText}
+                      menuId="exerseaza"
+                      open={openDesktopMenu === "exerseaza"}
+                      onOpen={openDesktopNavMenu}
+                      onClose={closeDesktopNavMenu}
+                    />
 
                     <Link
-                      href="/exerseaza"
-                      className={`relative h-full px-3 py-0 text-sm flex items-center gap-1 transition-all duration-300 rounded-lg whitespace-nowrap after:absolute after:bottom-0 after:left-0 after:right-0 after:block after:h-[2px] after:content-[''] after:rounded-none ${navPrimaryText} font-semibold ${isExerseazaActive ? (useLightNav ? 'after:bg-gray-900' : 'after:bg-white') : `after:bg-transparent ${useLightNav ? 'hover:after:bg-gray-400' : 'hover:after:bg-gray-500'}`} ${useLightNav ? 'hover:text-gray-700' : 'hover:text-gray-300'}`}
+                      href="/planckcode/ide"
+                      className={desktopNavItemClass(isPlanckCodeRoute, useLightNav, navPrimaryText)}
                     >
-                      <Calculator size={16} />
-                      Exersează
+                      <Code size={16} />
+                      Code
                     </Link>
 
                     <Link
@@ -1109,7 +1307,7 @@ export function Navigation() {
                   )}
                 </div>
 
-                {user ? <NavbarTestBatteries useLightNav={useLightNav} /> : null}
+                {user ? <NavbarKeysStreak /> : null}
 
                 {blogNotificationsBell}
 

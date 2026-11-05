@@ -72,6 +72,10 @@ interface InformaticaCatalogCardProps {
   isLocked?: boolean
   showDevEdit?: boolean
   variant?: "grid" | "list"
+  assignmentActions?: {
+    selected: boolean
+    onAdd: () => void
+  }
 }
 
 export function InformaticaCatalogCard({
@@ -80,6 +84,7 @@ export function InformaticaCatalogCard({
   isLocked = false,
   showDevEdit = false,
   variant = "grid",
+  assignmentActions,
 }: InformaticaCatalogCardProps) {
   const router = useRouter()
   const preview = normalizePreview(problem.statement_markdown ?? problem.title)
@@ -236,6 +241,16 @@ export function InformaticaCatalogCard({
           Încearcă problema
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
         </Link>
+        {assignmentActions ? (
+          <button
+            type="button"
+            onClick={assignmentActions.onAdd}
+            disabled={assignmentActions.selected}
+            className="inline-flex items-center justify-center rounded-full border border-[#0b0c0f]/15 bg-white px-4 py-2 text-sm font-semibold text-[#111827] disabled:opacity-60"
+          >
+            {assignmentActions.selected ? "Adăugată" : "Adaugă în temă"}
+          </button>
+        ) : null}
 
         {showDevEdit && (
           <Link

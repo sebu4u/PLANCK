@@ -9,11 +9,11 @@ The PLANCK site had a CPU optimization pass (see `cpu-usage-optimization` branch
 
 ## Middleware
 
-- `middleware.ts` refreshes the SSR cookie session. It skips work when there is no `*-auth-token` cookie.
+- `proxy.ts` refreshes the SSR cookie session. It skips work when there is no `*-auth-token` cookie.
 - When a session cookie exists it calls `supabase.auth.getSession()` (local JWT + refresh only if expired). Do **not** switch this back to `getUser()` — that adds an Auth HTTP roundtrip on every navigation and this middleware does not authorize routes.
 - Handlers that need a verified user still call `getUser()` themselves.
-- The `config.matcher` excludes routes that authenticate via forwarded JWT (so they don't need a cookie refresh) and public read-only routes. The exclusion list lives in `middleware.ts` itself.
-- **`api/user/marketing-emails` is intentionally NOT excluded.** It uses the cookie client (`@/lib/supabase/server`) whose `setAll` depends on the middleware session refresh; removing it from the matcher breaks it. There is a code comment in `middleware.ts` flagging this.
+- The `config.matcher` excludes routes that authenticate via forwarded JWT (so they don't need a cookie refresh) and public read-only routes. The exclusion list lives in `proxy.ts` itself.
+- **`api/user/marketing-emails` is intentionally NOT excluded.** It uses the cookie client (`@/lib/supabase/server`) whose `setAll` depends on the middleware session refresh; removing it from the matcher breaks it. There is a code comment in `proxy.ts` flagging this.
 
 ## Long-running API routes
 
@@ -58,5 +58,5 @@ Existing routes with this: `app/api/insight/chat`, `app/api/invata/ask`, `app/ap
 ## See also
 
 - `AGENTS.md` — overall conventions.
-- `middleware.ts` — the matcher config and the `api/user/marketing-emails` exception comment.
+- `proxy.ts` — the matcher config and the `api/user/marketing-emails` exception comment.
 - `lib/sketch/realtime-sync.ts` — the 1s polling fallback example.

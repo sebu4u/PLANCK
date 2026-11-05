@@ -236,6 +236,18 @@ export function PollSection({
         }}
         eloAward={eloAward}
         flashcardBridge={flashcardBridge}
+        feedback={
+          verified && displayText.trim() ? (
+            hasLessonMarkers(displayText) ? (
+              <LessonRichContent content={displayText} theme="light" />
+            ) : (
+              <LatexRichText
+                content={displayText}
+                className="break-words [&_.katex]:text-[#333] [&_p]:mx-auto [&_p]:my-0"
+              />
+            )
+          ) : null
+        }
       />
     ),
     [barState, selectedId, nextItemHref, eloAward, displayText, isCorrect, verified, flashcardBridge]
@@ -271,14 +283,26 @@ export function PollSection({
       >
         <div className={cn("w-full max-w-3xl space-y-6", hasImage && "mx-auto my-auto")}>
           <div className="text-center text-lg font-bold leading-snug text-[#111111] md:text-xl md:leading-snug">
-            {hasLessonMarkers(displayText) ? (
-              <LessonRichContent content={displayText} theme="light" />
-            ) : (
-              <LatexRichText
-                content={displayText}
-                className="break-words [&_.katex]:text-[#111111] [&_p]:mx-auto"
-              />
-            )}
+            <div className="lg:hidden">
+              {hasLessonMarkers(question) ? (
+                <LessonRichContent content={question} theme="light" />
+              ) : (
+                <LatexRichText
+                  content={question}
+                  className="break-words [&_.katex]:text-[#111111] [&_p]:mx-auto"
+                />
+              )}
+            </div>
+            <div className="hidden lg:block">
+              {hasLessonMarkers(displayText) ? (
+                <LessonRichContent content={displayText} theme="light" />
+              ) : (
+                <LatexRichText
+                  content={displayText}
+                  className="break-words [&_.katex]:text-[#111111] [&_p]:mx-auto"
+                />
+              )}
+            </div>
           </div>
           {children}
         </div>

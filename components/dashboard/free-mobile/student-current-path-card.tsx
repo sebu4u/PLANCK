@@ -26,8 +26,8 @@ interface StudentCurrentPathCardProps {
   resumeHref: string
   lessonProgress?: { completed: number; total: number }
   currentLessonTitle?: string | null
-  /** Remaining items in the free-plan global quota; null while loading. */
-  freeItemsRemaining?: number | null
+  /** Spare path keys on the free plan. Null hides the chip (paid, or still loading). */
+  spareKeys?: number | null
 }
 
 interface DetailLessonRow {
@@ -46,7 +46,7 @@ export function StudentCurrentPathCard({
   resumeHref,
   lessonProgress,
   currentLessonTitle,
-  freeItemsRemaining,
+  spareKeys,
 }: StudentCurrentPathCardProps) {
   const router = useRouter()
   const [detailOpen, setDetailOpen] = useState(false)
@@ -148,11 +148,11 @@ export function StudentCurrentPathCard({
           <span>
             {progress.total > 0 ? `${progress.completed}/${progress.total} lecție` : "Lecție nouă"}
           </span>
-          {typeof freeItemsRemaining === "number" ? (
+          {typeof spareKeys === "number" ? (
             <>
               <span className="text-[#d0d0d0]">•</span>
               <span className="font-semibold" style={{ color: theme.accent }}>
-                {freeItemsRemaining} lecții gratuite rămase
+                {spareKeys === 1 ? "1 cheie liberă" : `${spareKeys} chei libere`}
               </span>
             </>
           ) : null}

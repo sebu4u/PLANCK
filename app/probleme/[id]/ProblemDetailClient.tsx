@@ -45,6 +45,7 @@ import { useSocialProofTrigger } from "@/hooks/engagement/use-social-proof-trigg
 import { ProblemsPwaInstallBanner } from "@/components/problems-pwa-install-banner"
 import { extractYouTubeVideoId, LazyYouTubePlayer } from "@/components/lazy-youtube-player"
 import { ReportIssueButton } from "@/components/content-reports/report-issue-button"
+import { AddToAssignmentButton } from "@/components/classrooms/teacher-assignment-tray"
 
 // Array cu 10 iconițe variate pentru probleme (același sistem ca în problem-card)
 const problemIcons = [
@@ -555,6 +556,9 @@ export default function ProblemDetailClient({
                   sourceId={problem.id}
                   sourceMeta={{ subject }}
                 />
+                {!isClassroomEmbed && subject === "physics" ? (
+                  <AddToAssignmentButton problemId={problem.id} title={problem.title} />
+                ) : null}
                 {isSolved && (
                   <span className="inline-flex items-center gap-2 rounded-full border border-emerald-600/30 bg-emerald-50 px-3 py-1 text-emerald-800">
                     <CheckCircle2 className="w-4 h-4" />
@@ -585,6 +589,9 @@ export default function ProblemDetailClient({
                       sourceId={problem.id}
                       sourceMeta={{ subject }}
                     />
+                    {!isClassroomEmbed && subject === "physics" ? (
+                      <AddToAssignmentButton problemId={problem.id} title={problem.title} />
+                    ) : null}
                   </div>
 
                   {problemTags.length > 0 && (

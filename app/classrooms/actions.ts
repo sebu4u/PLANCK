@@ -10,6 +10,7 @@ import {
 import { classroomCoverPublicPath, listClassroomCoverFilenames } from "@/lib/classrooms/cover-images"
 import {
   currentSchoolYear,
+  assignmentProblemSourceForSubject,
   isAssignmentKind,
   isAssignmentStatus,
   isClassroomGradeLevel,
@@ -45,6 +46,55 @@ function isWithinTolerance(userValue: number, correctValue: number): boolean {
 function getStringValue(formData: FormData, key: string): string {
   const value = formData.get(key)
   return typeof value === "string" ? value.trim() : ""
+}
+
+type AssignmentAnswerConfig = {
+  answer_type?: "grila" | "value" | null
+  grila_correct_index?: number | null
+  value_subpoints?: Array<{ correct_value?: number | null }> | null
+}
+
+async function loadAssignmentProblemConfig(
+  supabase: SupabaseClient,
+  problemId: string,
+  source: string,
+): Promise<AssignmentAnswerConfig | null> {
+  if (source === "informatica") return null
+
+  const table = source === "matematica" ? "math_problems" : "problems"
+  const columns = source === "matematica"
+    ? "answer_type, value_subpoints"
+    : "answer_type, grila_correct_index, value_subpoints"
+  const { data } = await supabase.from(table).select(columns).eq("id", problemId).maybeSingle()
+  if (!data || typeof data !== "object") return null
+  return data as AssignmentAnswerConfig
+}
+
+async function isProblemSolvedInCatalog(
+  supabase: SupabaseClient,
+  userId: string,
+  problemId: string,
+  source: string | null | undefined,
+): Promise<boolean> {
+  if (source === "informatica") {
+    const { data } = await supabase
+      .from("coding_problem_progress")
+      .select("best_score")
+      .eq("user_id", userId)
+      .eq("problem_id", problemId)
+      .maybeSingle()
+    return Number(data?.best_score ?? 0) >= 100
+  }
+
+  if (source === "matematica") return false
+
+  const { data } = await supabase
+    .from("solved_problems")
+    .select("problem_id")
+    .eq("user_id", userId)
+    .eq("problem_id", problemId)
+    .maybeSingle()
+  return Boolean(data)
 }
 
 function toSafeStorageName(fileName: string): string {
@@ -451,6 +501,7 @@ export async function createAssignmentAction(formData: FormData) {
     .getAll("problem_ids")
     .map((value) => (typeof value === "string" ? value : ""))
     .filter(Boolean)
+  const learningPathChapterId = getStringValue(formData, "learning_path_chapter_id")
 
   if (!classroomId) {
     redirect("/classrooms?error=missing_classroom")
@@ -458,8 +509,24 @@ export async function createAssignmentAction(formData: FormData) {
 
   await assertTeacherAccess(supabase, user.id, classroomId)
 
-  if (!title || selectedProblemIds.length === 0) {
+  if (learningPathChapterId && kind !== "homework") {
+    redirect(`/classrooms/${classroomId}/assignments?error=chapter_homework_only`)
+  }
+
+  if (!title || (selectedProblemIds.length === 0 && !learningPathChapterId)) {
     redirect(`/classrooms/${classroomId}/assignments?error=title_and_problems_required`)
+  }
+
+  if (learningPathChapterId) {
+    const { data: chapter } = await supabase
+      .from("learning_path_chapters")
+      .select("id, is_active, is_personalized, is_hidden")
+      .eq("id", learningPathChapterId)
+      .maybeSingle()
+
+    if (!chapter || chapter.is_active === false || chapter.is_personalized === true || chapter.is_hidden === true) {
+      redirect(`/classrooms/${classroomId}/assignments?error=chapter_not_available`)
+    }
   }
 
   const { data: assignment, error: assignmentError } = await supabase
@@ -477,6 +544,7 @@ export async function createAssignmentAction(formData: FormData) {
       time_limit_minutes: Number.isFinite(timeLimitMinutes) && timeLimitMinutes > 0 ? timeLimitMinutes : null,
       shuffle_options: kind === "test" ? shuffleOptions : false,
       allow_catalog_sync: kind === "test" ? false : allowCatalogSync,
+      learning_path_chapter_id: learningPathChapterId || null,
     })
     .select("id")
     .single()
@@ -486,12 +554,24 @@ export async function createAssignmentAction(formData: FormData) {
     redirect(`/classrooms/${classroomId}/assignments?error=assignment_create_failed`)
   }
 
-  const assignmentProblems = selectedProblemIds.map((problemId) => ({
-    assignment_id: assignment.id,
-    problem_id: problemId,
-  }))
+  const { data: classroomRow } = await supabase
+    .from("classrooms")
+    .select("subject")
+    .eq("id", classroomId)
+    .maybeSingle()
+  const problemSource = assignmentProblemSourceForSubject(classroomRow?.subject)
 
-  const { error: linkError } = await supabase.from("assignment_problems").insert(assignmentProblems)
+  const assignmentProblems = learningPathChapterId
+    ? []
+    : selectedProblemIds.map((problemId) => ({
+        assignment_id: assignment.id,
+        problem_id: problemId,
+        problem_source: problemSource,
+      }))
+
+  const { error: linkError } = assignmentProblems.length
+    ? await supabase.from("assignment_problems").insert(assignmentProblems)
+    : { error: null }
   if (linkError) {
     console.error("createAssignmentAction link error:", {
       code: linkError.code,
@@ -609,19 +689,16 @@ export async function submitAssignmentAnswerAction(formData: FormData) {
 
   const { data: relation } = await supabase
     .from("assignment_problems")
-    .select("problems!inner(answer_type, grila_correct_index, value_subpoints)")
+    .select("problem_source")
     .eq("assignment_id", assignmentId)
     .eq("problem_id", problemId)
     .maybeSingle()
 
-  const problemConfig =
-    relation && typeof relation.problems === "object" && relation.problems !== null
-      ? (relation.problems as {
-          answer_type?: "grila" | "value" | null
-          grila_correct_index?: number | null
-          value_subpoints?: Array<{ correct_value?: number | null }> | null
-        })
-      : null
+  const problemSource = relation?.problem_source === "matematica" || relation?.problem_source === "informatica"
+    ? relation.problem_source
+    : "fizica"
+
+  const problemConfig = await loadAssignmentProblemConfig(supabase, problemId, problemSource)
 
   const answerType = problemConfig?.answer_type ?? null
   let isCorrect = false
@@ -768,14 +845,16 @@ export async function syncCatalogSolvedProblemAction(formData: FormData) {
     redirect(`${redirectTo}?error=assignment_closed`)
   }
 
-  const { data: solvedProblem } = await supabase
-    .from("solved_problems")
-    .select("problem_id")
-    .eq("user_id", user.id)
+  const { data: relation } = await supabase
+    .from("assignment_problems")
+    .select("problem_source")
+    .eq("assignment_id", assignmentId)
     .eq("problem_id", problemId)
     .maybeSingle()
 
-  if (!solvedProblem) {
+  const solvedInCatalog = await isProblemSolvedInCatalog(supabase, user.id, problemId, relation?.problem_source)
+
+  if (!solvedInCatalog) {
     redirect(`${redirectTo}?error=solve_in_catalog_first`)
   }
 

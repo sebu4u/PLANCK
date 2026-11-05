@@ -30,7 +30,7 @@ import {
 import type { ExerseazaCounts, ExerseazaCountsBySubject } from "@/lib/exerseaza-counts"
 import {
   isPracticeSubjectId,
-  normalizePracticeSubject,
+  practiceSubjectFromProfile,
   type PracticeSubjectId,
 } from "@/lib/practice-subject"
 import { PRESS_SHRINK_CLASS } from "@/lib/press-shrink"
@@ -377,10 +377,9 @@ export function ExerseazaHub({
   const [activeTab, setActiveTab] = useState<ExerseazaDesktopTab>("biblioteca")
 
   useEffect(() => {
-    if (profile?.preferred_materie) {
-      setSubject(normalizePracticeSubject(profile.preferred_materie))
-    }
-  }, [profile?.preferred_materie])
+    if (!profile) return
+    setSubject(practiceSubjectFromProfile(profile))
+  }, [profile])
 
   useEffect(() => {
     const onSubjectChange = (event: Event) => {

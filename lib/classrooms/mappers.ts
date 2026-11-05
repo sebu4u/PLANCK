@@ -16,7 +16,7 @@ export const CLASSROOM_ROW_COLUMNS =
   "id, name, join_code, teacher_id, created_at, cover_image, archived_at, join_locked, subject, grade_level, section, school_year, school_id"
 
 export const ASSIGNMENT_ROW_COLUMNS =
-  "id, classroom_id, title, description, deadline, created_at, status, kind, late_policy, window_start, window_end, time_limit_minutes, shuffle_options, allow_catalog_sync, source_assignment_id"
+  "id, classroom_id, title, description, deadline, created_at, status, kind, late_policy, window_start, window_end, time_limit_minutes, shuffle_options, allow_catalog_sync, source_assignment_id, learning_path_chapter_id"
 
 export function mapClassroomCore(
   raw: Record<string, unknown>,

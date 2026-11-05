@@ -88,6 +88,10 @@ interface MatematicaCatalogCardProps {
   isLocked?: boolean
   isAdmin?: boolean
   onUpdated?: (problem: MathProblem) => void
+  assignmentActions?: {
+    selected: boolean
+    onAdd: () => void
+  }
 }
 
 export function MatematicaCatalogCard({
@@ -96,6 +100,7 @@ export function MatematicaCatalogCard({
   isLocked = false,
   isAdmin = false,
   onUpdated,
+  assignmentActions,
 }: MatematicaCatalogCardProps) {
   const router = useRouter()
   const preview = createStatementPreview(problem.statement?.trim() ? problem.statement : problem.title, 15)
@@ -326,6 +331,16 @@ export function MatematicaCatalogCard({
           Încearcă problema
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
         </Link>
+        {assignmentActions ? (
+          <button
+            type="button"
+            onClick={assignmentActions.onAdd}
+            disabled={assignmentActions.selected}
+            className="inline-flex items-center justify-center rounded-full border border-[#0b0c0f]/15 bg-white px-4 py-2 text-sm font-semibold text-[#111827] disabled:opacity-60"
+          >
+            {assignmentActions.selected ? "Adăugată" : "Adaugă în temă"}
+          </button>
+        ) : null}
 
         {solved && <span className="ml-auto text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Rezolvata</span>}
       </div>

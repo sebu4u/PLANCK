@@ -21,6 +21,7 @@ import { PlanckCodeFloatingShell } from "@/components/planckcode-floating-shell"
 import { SubjectChangeCelebrationProvider } from "@/components/exerseaza/subject-change-celebration-provider"
 import { ProductGuideProvider } from "@/components/product-guide/product-guide-provider"
 import { PlanckPassSeasonIntroProvider } from "@/components/planckpass/planckpass-season-intro-gate"
+import { TeacherAssignmentTrayProvider } from "@/components/classrooms/teacher-assignment-tray"
 
 import { DashboardStartGlowClickSound } from "@/components/dashboard-start-glow-click-sound"
 import { MobilePressShrink } from "@/components/mobile-press-shrink"
@@ -122,6 +123,7 @@ export default function RootLayout({
           <MobilePressShrink />
           <TopLoader />
           <AuthProvider>
+            <TeacherAssignmentTrayProvider>
             <ProductGuideProvider>
               <PlanckPassSeasonIntroProvider>
                 <SubjectChangeCelebrationProvider>
@@ -153,6 +155,7 @@ export default function RootLayout({
                 </SubjectChangeCelebrationProvider>
               </PlanckPassSeasonIntroProvider>
             </ProductGuideProvider>
+            </TeacherAssignmentTrayProvider>
           </AuthProvider>
         </ErrorBoundary>
         <Analytics />

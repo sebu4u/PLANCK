@@ -36,6 +36,7 @@ export interface SubjectCatalogLayoutProps {
   children: ReactNode
   topSlot?: ReactNode
   headerPrefix?: ReactNode
+  embedded?: boolean
 }
 
 export function SubjectCatalogLayout({
@@ -60,6 +61,7 @@ export function SubjectCatalogLayout({
   children,
   topSlot,
   headerPrefix,
+  embedded = false,
 }: SubjectCatalogLayoutProps) {
   const hasActiveFilters =
     Boolean(filters.search) ||
@@ -116,9 +118,16 @@ export function SubjectCatalogLayout({
         </Sheet>
       )}
 
-      <div className="flex h-full min-h-0 flex-row">
+      <div className={cn("flex min-h-0", embedded ? "min-h-[72vh] flex-col lg:flex-row" : "h-full flex-row")}>
         {catalogReady && (
-          <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[300px] flex-col bg-white lg:flex">
+          <aside
+            className={cn(
+              "hidden flex-col bg-white lg:flex",
+              embedded
+                ? "w-[300px] shrink-0 rounded-2xl border border-[#e8eaed]"
+                : "fixed bottom-0 left-0 top-16 z-30 w-[300px]",
+            )}
+          >
             <div
               className={cn("catalog-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5", sidebarScrolling && "is-scrolling")}
               onScroll={onSidebarScroll}
@@ -133,13 +142,22 @@ export function SubjectCatalogLayout({
                 config={sidebarConfig}
               />
             </div>
-            <CatalogDesktopSidebarDiscountOfferCard />
+            {embedded ? null : <CatalogDesktopSidebarDiscountOfferCard />}
           </aside>
         )}
 
-        <div className={cn("relative min-w-0 flex-1", catalogReady && "lg:ml-[300px]", "h-full")}>
-          <div className="absolute inset-[3px] top-0 overflow-hidden bg-[#f5f4f2] lg:rounded-xl">
-            <div className="catalog-problems-scroll h-full overflow-y-auto" data-problems-scroll onScroll={onProblemsScroll}>
+        <div className={cn("relative min-w-0 flex-1", catalogReady && !embedded && "lg:ml-[300px]", !embedded && "h-full")}>
+          <div
+            className={cn(
+              "bg-[#f5f4f2]",
+              embedded ? "min-h-[72vh] rounded-2xl border border-[#ece8e1]" : "absolute inset-[3px] top-0 overflow-hidden lg:rounded-xl",
+            )}
+          >
+            <div
+              className={cn("catalog-problems-scroll", embedded ? "overflow-visible" : "h-full overflow-y-auto")}
+              data-problems-scroll
+              onScroll={onProblemsScroll}
+            >
               {Children.toArray(topSlot)}
               <div
                 className={cn(

@@ -12,16 +12,12 @@ import {
   setCachedLearningPathItemPayload,
   type LearningPathItemFetchResult,
 } from "@/lib/learning-path-item-client-cache"
-import {
-  appendLearningPathItemReturnFromLocation,
-  getLearningPathItemReturnSourceFromLocation,
-  getLearningPathPaywallDismissHref,
-} from "@/lib/learning-path-item-return"
+import { appendLearningPathItemReturnFromLocation } from "@/lib/learning-path-item-return"
 import { appendFizicaMapItemQuery } from "@/lib/fizica-map-item-navigation"
 import { appendSubjectMapItemQuery } from "@/lib/subject-map/navigation"
 import type { SubjectMapAssignmentItemRoute } from "@/lib/subject-map/types"
 import { LearningPathItemView } from "@/components/invata/learning-path-item-view"
-import { FreePlanLearningPathItemsPaywall } from "@/components/invata/free-plan-learning-path-items-paywall"
+import { PathKeyEarnedDialog } from "@/components/invata/path-key-earned-dialog"
 import { FizicaLessonCompletionScreen } from "@/components/invata/fizica-lesson-completion-screen"
 import { LoadingVideoOverlay } from "@/components/loading-video-overlay"
 import { computeLearningPathLessonEloTotal } from "@/lib/learning-path-elo"
@@ -37,8 +33,6 @@ interface LearningPathItemExperienceProps {
 }
 
 type MapAssignmentItemRoute = SubjectMapAssignmentItemRoute
-
-const FREE_PLAN_PAYWALL_DELAY_MS = 1000
 
 function buildItemUrl(payload: LearningPathItemPayload): string {
   const base = `${payload.lessonBaseHref}/${payload.itemIndex}`
@@ -136,8 +130,6 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
   const { user } = useAuth()
   const [payload, setPayload] = useState(initialPayload)
   const [isNavigating, setIsNavigating] = useState(false)
-  const [freePlanPaywallDue, setFreePlanPaywallDue] = useState(initialPayload.showFreePlanPaywall ?? false)
-  const [freePlanPaywallVisible, setFreePlanPaywallVisible] = useState(false)
   const [slideDirection, setSlideDirection] = useState<LearningPathSlideDirection>("forward")
   const [showLessonCompletion, setShowLessonCompletion] = useState(false)
   const [completionExitHref, setCompletionExitHref] = useState<string | null>(null)
@@ -236,19 +228,6 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
     }
   }, [payload.itemIndex])
 
-  useEffect(() => {
-    if (!freePlanPaywallDue) {
-      setFreePlanPaywallVisible(false)
-      return
-    }
-
-    const timer = window.setTimeout(() => {
-      setFreePlanPaywallVisible(true)
-    }, FREE_PLAN_PAYWALL_DELAY_MS)
-
-    return () => window.clearTimeout(timer)
-  }, [freePlanPaywallDue, payload.item.id])
-
   const syncUrl = useCallback((next: LearningPathItemPayload, mode: "replace" | "push" = "replace") => {
     const url = buildItemUrl(next)
     if (mode === "push") {
@@ -325,7 +304,6 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
       )
       if (cached) {
         applyPayload(cached, { urlMode: options?.urlMode })
-        setFreePlanPaywallDue(cached.showFreePlanPaywall ?? false)
         isPopstateRef.current = false
         return
       }
@@ -341,7 +319,6 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
         )
         if (result.status === "ok") {
           applyPayload(result.payload, { urlMode: options?.urlMode })
-          setFreePlanPaywallDue(result.payload.showFreePlanPaywall ?? false)
           return
         }
         const fallbackUrl = buildItemUrl({
@@ -449,7 +426,6 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
     lastUserIdRef.current = user?.id ?? null
 
     clearLearningPathItemCache()
-    setFreePlanPaywallDue(false)
     void (async () => {
       const refreshed = await loadItem(
         payload.chapterSlug,
@@ -460,7 +436,6 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
       )
       if (refreshed.status === "ok") {
         applyPayload(refreshed.payload, { skipPrefetch: false })
-        setFreePlanPaywallDue(refreshed.payload.showFreePlanPaywall ?? false)
       }
     })()
   }, [applyPayload, loadItem, payload.chapterSlug, payload.fizicaMapContext, payload.subjectMapContext, payload.itemIndex, payload.lessonSlug, user?.id])
@@ -486,10 +461,7 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
       const targetIndex = Number.parseInt(parts[3] ?? "", 10)
       if (!Number.isFinite(targetIndex) || targetIndex < 1) return
 
-      if (targetIndex === payload.itemIndex) {
-        setFreePlanPaywallDue(false)
-        return
-      }
+      if (targetIndex === payload.itemIndex) return
 
       isPopstateRef.current = true
       void goToItemIndex(targetIndex, { urlMode: "replace" })
@@ -498,15 +470,6 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
     window.addEventListener("popstate", handlePopState)
     return () => window.removeEventListener("popstate", handlePopState)
   }, [goToItem, goToItemIndex, payload, payload.itemIndex])
-
-  const dismissFreePlanPaywall = useCallback(() => {
-    setFreePlanPaywallDue(false)
-    setFreePlanPaywallVisible(false)
-    const returnSource = getLearningPathItemReturnSourceFromLocation()
-    leaveLearningPath(getLearningPathPaywallDismissHref(payload.lessonBaseHref, returnSource), {
-      forceCompletion: true,
-    })
-  }, [leaveLearningPath, payload.lessonBaseHref])
 
   if (isLeavingToDashboard) {
     return <LoadingVideoOverlay zIndex={500} />
@@ -538,9 +501,7 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
           onContinue={dismissLessonCompletion}
         />
       ) : null}
-      {freePlanPaywallVisible ? (
-        <FreePlanLearningPathItemsPaywall onClose={dismissFreePlanPaywall} />
-      ) : null}
+      <PathKeyEarnedDialog />
     </>
   )
 }

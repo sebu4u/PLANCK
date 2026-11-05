@@ -65,7 +65,9 @@ export default async function ClassroomDetailLayout({
 
       <div className="min-h-[220px]">{children}</div>
 
-      {classroom.role === "teacher" && !classroom.archived_at ? <ClassroomAssignmentFab classroomId={id} /> : null}
+      {classroom.role === "teacher" && !classroom.archived_at ? (
+        <ClassroomAssignmentFab classroomId={id} subject={classroom.subject} />
+      ) : null}
     </div>
   )
 }

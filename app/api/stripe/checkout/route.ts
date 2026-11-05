@@ -32,6 +32,9 @@ import type { ShopCouponView } from "@/lib/shop/types"
 import { logger } from "@/lib/logger"
 import { ensureBackToSchoolStripeCoupon } from "@/lib/back-to-school-discount-coupon"
 import { isBackToSchoolActive } from "@/lib/back-to-school-discount"
+import { ensureBlackFridayStripeCoupon } from "@/lib/black-friday-discount-coupon"
+import { isBlackFridayActive } from "@/lib/black-friday-discount"
+import { blackFridayErikCodeFromPromotionId } from "@/lib/black-friday-erik-code"
 import { ensureEarlybirdStripeCoupon } from "@/lib/landing-earlybird-coupon"
 import { isEarlybirdActive } from "@/lib/landing-earlybird"
 import { ensureLaunch20StripeCoupon } from "@/lib/launch-20-discount-coupon"
@@ -188,9 +191,22 @@ export async function POST(req: NextRequest) {
         )
       }
     }
-    const interval = wantsOnboardingTrial
+    const requestedPromotionCodeId =
+      typeof body?.promotionCodeId === "string" ? body.promotionCodeId.trim() : ""
+    const erikCode = blackFridayErikCodeFromPromotionId(requestedPromotionCodeId)
+    if (erikCode && !isBlackFridayActive()) {
+      return NextResponse.json(
+        { error: `Codul ${erikCode} nu mai este valabil.` },
+        { status: 400 },
+      )
+    }
+
+    let interval = wantsOnboardingTrial
       ? "week"
       : shopCoupon?.interval ?? resolveIntervalForPrize(parsedInterval, wheelPrize)
+    if (erikCode && !wantsOnboardingTrial && !childId && !wheelPrize && !shopCoupon) {
+      interval = "month"
+    }
 
     const userType = normalizeUserType(profile?.user_type)
 
@@ -221,8 +237,6 @@ export async function POST(req: NextRequest) {
     // Re-validate the promotion code server-side; never trust the client value.
     // Wheel prizes take precedence and are applied as Stripe coupons, not shareable promo codes.
     let validPromotionCodeId: string | null = null
-    const requestedPromotionCodeId =
-      typeof body?.promotionCodeId === "string" ? body.promotionCodeId.trim() : ""
     if (
       !wantsOnboardingTrial &&
       !childId &&
@@ -237,6 +251,7 @@ export async function POST(req: NextRequest) {
     const hasPersonalDiscount =
       requestedPromotionCodeId.startsWith("wheel:") ||
       requestedPromotionCodeId.startsWith("shop:") ||
+      Boolean(erikCode) ||
       Boolean(wheelPrize) ||
       Boolean(shopCoupon)
     if (requestedPromotionCodeId && !hasPersonalDiscount && !wantsOnboardingTrial) {
@@ -269,18 +284,29 @@ export async function POST(req: NextRequest) {
     const canApplyCampaignCoupon =
       !wantsOnboardingTrial && !wheelPrize && !shopCoupon && !validPromotionCodeId
     const wantsEarlybird = interval === "year" && isEarlybirdActive()
-    const wantsBackToSchool = interval === "month" && isBackToSchoolActive()
+    const wantsBlackFriday = interval === "month" && isBlackFridayActive()
+    const wantsBackToSchool = interval === "month" && isBackToSchoolActive() && !wantsBlackFriday
     const wantsLaunch20 =
-      (interval === "week" || interval === "month") && isLaunch20Active()
+      (interval === "week" || interval === "month") && isLaunch20Active() && !wantsBlackFriday
     const campaignCouponId = canApplyCampaignCoupon
       ? wantsEarlybird
         ? await ensureEarlybirdStripeCoupon(stripe)
-        : wantsBackToSchool
-          ? await ensureBackToSchoolStripeCoupon(stripe)
-          : wantsLaunch20 && (interval === "week" || interval === "month")
-            ? await ensureLaunch20StripeCoupon(interval, stripe)
-            : null
+        : wantsBlackFriday
+          ? await ensureBlackFridayStripeCoupon(stripe)
+          : wantsBackToSchool
+            ? await ensureBackToSchoolStripeCoupon(stripe)
+            : wantsLaunch20 && (interval === "week" || interval === "month")
+              ? await ensureLaunch20StripeCoupon(interval, stripe)
+              : null
       : null
+
+    if (wantsBlackFriday && !campaignCouponId && canApplyCampaignCoupon) {
+      logger.error("[stripe/checkout] Black Friday coupon missing; refusing full-price checkout.")
+      return NextResponse.json(
+        { error: "Nu am putut aplica oferta Black Friday. Încearcă din nou." },
+        { status: 500 }
+      )
+    }
 
     if (wantsBackToSchool && !campaignCouponId && canApplyCampaignCoupon) {
       logger.error("[stripe/checkout] Back2School coupon missing; refusing full-price checkout.")
@@ -452,6 +478,8 @@ export async function POST(req: NextRequest) {
           }
         : prizeMetadata),
       ...(campaignCouponId && wantsEarlybird ? { campaign: "earlybird" } : {}),
+      ...(campaignCouponId && wantsBlackFriday ? { campaign: "blackfriday" } : {}),
+      ...(erikCode ? { promo_code: erikCode } : {}),
       ...(campaignCouponId && wantsBackToSchool ? { campaign: "back2school" } : {}),
       ...(campaignCouponId && wantsLaunch20 ? { campaign: "launch_20" } : {}),
       ...(wantsOnboardingTrial ? { campaign: "onboarding_trial" } : {}),
@@ -491,6 +519,22 @@ export async function POST(req: NextRequest) {
 
     if (!session.url) {
       return NextResponse.json({ error: "Nu am putut crea sesiunea Stripe." }, { status: 500 })
+    }
+
+    if (erikCode) {
+      const { error: codeUseError } = await supabaseAdmin
+        .from("black_friday_code_uses")
+        .upsert(
+          {
+            user_id: user.id,
+            code: erikCode,
+            stripe_checkout_session_id: session.id,
+          },
+          { onConflict: "user_id,code" },
+        )
+      if (codeUseError) {
+        logger.error("[stripe/checkout] Failed to record Black Friday code:", codeUseError.message)
+      }
     }
 
     return NextResponse.json({ url: session.url })

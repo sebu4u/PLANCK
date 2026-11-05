@@ -9,6 +9,8 @@ import { createPortal } from "react-dom"
 import { HomePageHeroRedesign } from "@/components/homepage-hero-redesign"
 import { HomePageScrollNavbar } from "@/components/homepage-scroll-navbar"
 import { HomePagePlatformVideoSection } from "@/components/homepage-platform-video-section"
+import { HomepagePickerSection } from "@/components/homepage-picker-section"
+import { HomepageLearnFeaturesSection } from "@/components/homepage-learn-features-section"
 import { HomePageSubjectsSection } from "@/components/homepage-subjects-section"
 import { HomePageLearningPathPreviewSection } from "@/components/homepage-learning-path-preview-section"
 import { HomePageMaiEficientSection } from "@/components/homepage-mai-eficient-section"
@@ -22,6 +24,9 @@ import { FAQSection } from "@/components/faq-section"
 const HOME_SECTION_IDS = [
   "home-hero",
   "home-platform",
+  "home-picker",
+  "home-bac-game",
+  "home-anywhere",
   "home-subjects",
   "home-courses",
   "home-mai-eficient",
@@ -163,6 +168,10 @@ export function HomePageContent() {
       <HomepageHeroTestimonials />
 
       <HomePagePlatformVideoSection />
+
+      <HomepagePickerSection />
+
+      <HomepageLearnFeaturesSection />
 
       <HomePageSubjectsSection />
 

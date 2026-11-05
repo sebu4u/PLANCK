@@ -33,29 +33,40 @@ import {
   type LearningPathChapter,
   type LearningPathLesson,
 } from "@/lib/supabase-learning-paths"
-import { DashboardPregatireCard } from "@/components/dashboard/cards/dashboard-pregatire-card"
+import { DashboardGradeChart } from "@/components/dashboard/cards/dashboard-grade-chart"
 import { DashboardLearningPathsCarousel } from "@/components/dashboard/cards/dashboard-learning-paths-carousel"
+import { DashboardStudyPlanColumn } from "@/components/dashboard/cards/dashboard-study-plan-column"
 import { FreeMobileDashboard } from "@/components/dashboard/free-mobile/free-mobile-dashboard"
 import { PlanckPassDesktopShell } from "@/components/dashboard/free-mobile/planckpass-desktop-shell"
 import { PlanckPassMobileShell } from "@/components/dashboard/free-mobile/planckpass-sheet"
 import { DashboardRankCard } from "@/components/dashboard/cards/dashboard-rank-card"
 import { WelcomeBackOverlay } from "@/components/dashboard/welcome-back-overlay"
-import { DashboardPremiumUpgradeCard } from "@/components/dashboard/dashboard-premium-upgrade-card"
 import { PrizeWheelDashboardOverlay } from "@/components/prize-wheel/prize-wheel-dashboard-overlay"
 import { DashboardUnusedPrizeNudge } from "@/components/prize-wheel/dashboard-unused-prize-nudge"
 import { DashboardOpenWheelNudge } from "@/components/prize-wheel/dashboard-open-wheel-nudge"
 import { PremiumUpgradeBanner } from "@/components/premium-upgrade-banner"
+import { DiagnosticStartCard } from "@/components/diagnostic/diagnostic-start-card"
+import { DiagnosticNextStepCard } from "@/components/diagnostic/diagnostic-next-step-card"
 import { FreePlanComparisonOverlay } from "@/components/invata/free-plan-comparison-overlay"
+import { FirstPathUnlockOverlay } from "@/components/dashboard/first-path-unlock-overlay"
+import type { FirstPathChoice } from "@/lib/learning-path-keys"
 import { MOBILE_BOTTOM_NAV_OFFSET_CLASS } from "@/lib/mobile-app-nav"
 import { useSocialProofTrigger } from "@/hooks/engagement/use-social-proof-trigger"
 import { PracticeSubjectSwitcher } from "@/components/exerseaza/practice-subject-switcher"
 import { useProductGuideBlocking } from "@/components/product-guide/product-guide-blocking"
 import { usePlanckPassIntro } from "@/components/planckpass/planckpass-season-intro-gate"
-import { getDashboardPrimaryLearningPathSlug, normalizePracticeSubject } from "@/lib/practice-subject"
+import { getDashboardPrimaryLearningPathSlug, practiceSubjectFromProfile } from "@/lib/practice-subject"
+import type { DiagnosticRoadmap } from "@/lib/diagnostic/roadmap"
 import {
   SUBJECT_CHANGE_CELEBRATION_COMPLETE_EVENT,
   type SubjectChangeCelebrationCompleteDetail,
 } from "@/lib/subject-change-celebration"
+import {
+  clearLearningPathUnlocksStaleToken,
+  PLANCK_PATH_KEYS_CHANGED_EVENT,
+  readLearningPathUnlockEpoch,
+  readLearningPathUnlocksStaleToken,
+} from "@/lib/learning-path-key-events"
 import {
   getPrizeWheelLiveRefreshDelay,
   getPrizeWheelOpenDismissedStorageKey,
@@ -64,11 +75,12 @@ import {
 
 export function DashboardAuth() {
   const router = useRouter()
-  const { user, loading: authLoading, profile, isStudent } = useAuth()
+  const { user, loading: authLoading, profile, isStudent, isAdmin, isDev, profileSyncedUserId } = useAuth()
   const { isPaid } = useSubscriptionPlan()
   const { setBlocked: setProductGuideBlocked } = useProductGuideBlocking()
   const { isOpen: showPlanckPassIntro, isPending: planckPassIntroPending } = usePlanckPassIntro()
-  const holdDashboardOverlays = showPlanckPassIntro || planckPassIntroPending
+  const [firstPathGate, setFirstPathGate] = useState<"loading" | "open" | "closed">("loading")
+  const holdDashboardOverlays = showPlanckPassIntro || planckPassIntroPending || firstPathGate !== "closed"
   const [loading, setLoading] = useState(true)
   const isInitialLoadRef = useRef(true)
   const isFetchingRef = useRef(false)
@@ -76,8 +88,11 @@ export function DashboardAuth() {
   const [showWelcomeBack, setShowWelcomeBack] = useState(false)
   const [welcomeCtaLoading, setWelcomeCtaLoading] = useState(false)
   const [premiumUpgradeOpen, setPremiumUpgradeOpen] = useState(false)
+  const [studyRoadmap, setStudyRoadmap] = useState<DiagnosticRoadmap | null | undefined>(undefined)
+  const hasStudyPlan = Boolean(studyRoadmap && studyRoadmap.nodes.length > 0)
   const [showPrizeWheel, setShowPrizeWheel] = useState(false)
   const [showOpenWheelNudge, setShowOpenWheelNudge] = useState(false)
+  const [firstPathChoices, setFirstPathChoices] = useState<FirstPathChoice[]>([])
   const [dashboardData, setDashboardData] = useState<{
     stats: UserStats
     recommendedLessons: RecommendedLesson[]
@@ -98,9 +113,10 @@ export function DashboardAuth() {
     dashboardStartHrefByChapter: Record<string, string>
     dashboardLevelByChapter: Record<string, number>
     dashboardHasStartedByChapter: Record<string, boolean>
-    dashboardLessonProgressByChapter: Record<string, { completed: number; total: number }>
-    dashboardCurrentLessonTitleByChapter: Record<string, string | null>
-  } | null>(null)
+  dashboardLessonProgressByChapter: Record<string, { completed: number; total: number }>
+  dashboardCurrentLessonTitleByChapter: Record<string, string | null>
+  dashboardUnlockedChapterIds: string[]
+} | null>(null)
 
   useSocialProofTrigger({
     enabled:
@@ -114,46 +130,105 @@ export function DashboardAuth() {
   })
 
   useEffect(() => {
+    if (authLoading) return
+    if (!user || !isStudent) {
+      setFirstPathGate("closed")
+      return
+    }
+
+    let cancelled = false
+    setFirstPathGate("loading")
+    void fetch("/api/learning-path/keys", { credentials: "same-origin" })
+      .then(async (response) => {
+        if (!response.ok) return null
+        return (await response.json()) as { needsFirstPathPick?: boolean; paths?: FirstPathChoice[] }
+      })
+      .then((data) => {
+        if (cancelled) return
+        if (data?.needsFirstPathPick && data.paths && data.paths.length > 0) {
+          setFirstPathChoices(data.paths)
+          setFirstPathGate("open")
+          return
+        }
+        setFirstPathGate("closed")
+      })
+      .catch(() => {
+        if (!cancelled) setFirstPathGate("closed")
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [authLoading, isStudent, user?.id])
+
+  useEffect(() => {
     setProductGuideBlocked("welcome-back", showWelcomeBack)
     setProductGuideBlocked("premium-upgrade", premiumUpgradeOpen)
     setProductGuideBlocked("prize-wheel", showPrizeWheel)
+    setProductGuideBlocked("first-path", firstPathGate === "open")
     return () => {
       setProductGuideBlocked("welcome-back", false)
       setProductGuideBlocked("premium-upgrade", false)
       setProductGuideBlocked("prize-wheel", false)
+      setProductGuideBlocked("first-path", false)
     }
   }, [
     setProductGuideBlocked,
     showWelcomeBack,
     premiumUpgradeOpen,
     showPrizeWheel,
+    firstPathGate,
   ])
 
   const refreshDashboardLearningPaths = useCallback(
     async (preferredMaterie: string | null | undefined) => {
       if (!user?.id) return
 
+      const staleToken = readLearningPathUnlocksStaleToken()
+      const unlockEpoch = readLearningPathUnlockEpoch()
       try {
         const learningPathsData = await fetchDashboardLearningPaths(user.id, preferredMaterie)
+        if (
+          readLearningPathUnlocksStaleToken() !== staleToken ||
+          readLearningPathUnlockEpoch() !== unlockEpoch
+        ) {
+          return
+        }
+        const pathPatch = dashboardLearningPathPatch(learningPathsData)
         setDashboardData((prev) => {
           if (!prev) return prev
-          return {
-            ...prev,
-            dashboardLearningPaths: learningPathsData.chapters,
-            dashboardLessonsByChapter: learningPathsData.lessonsByChapter,
-            dashboardStartHrefByChapter: learningPathsData.startHrefByChapterId,
-            dashboardLevelByChapter: learningPathsData.levelByChapterId,
-            dashboardHasStartedByChapter: learningPathsData.hasStartedByChapterId,
-            dashboardLessonProgressByChapter: learningPathsData.lessonProgressByChapterId,
-            dashboardCurrentLessonTitleByChapter: learningPathsData.currentLessonTitleByChapterId,
-          }
+          return { ...prev, ...pathPatch }
         })
+        patchDashboardLearningPathSessionCache(user.id, pathPatch)
+        clearLearningPathUnlocksStaleToken(staleToken)
       } catch (error) {
         console.error("[dashboard] Failed to refresh learning paths after subject change:", error)
       }
     },
     [user?.id],
   )
+
+  useEffect(() => {
+    if (authLoading || !user?.id) return
+
+    const refreshPaths = () => {
+      void refreshDashboardLearningPaths(profile?.preferred_materie)
+    }
+    const refreshPathsIfUnlocksChanged = () => {
+      if (document.hidden) return
+      if (readLearningPathUnlocksStaleToken()) refreshPaths()
+    }
+
+    window.addEventListener(PLANCK_PATH_KEYS_CHANGED_EVENT, refreshPaths)
+    window.addEventListener("pageshow", refreshPathsIfUnlocksChanged)
+    document.addEventListener("visibilitychange", refreshPathsIfUnlocksChanged)
+
+    return () => {
+      window.removeEventListener(PLANCK_PATH_KEYS_CHANGED_EVENT, refreshPaths)
+      window.removeEventListener("pageshow", refreshPathsIfUnlocksChanged)
+      document.removeEventListener("visibilitychange", refreshPathsIfUnlocksChanged)
+    }
+  }, [authLoading, profile?.preferred_materie, refreshDashboardLearningPaths, user?.id])
 
   useEffect(() => {
     const handleSubjectChangeCelebrationComplete = (event: Event) => {
@@ -190,11 +265,14 @@ export function DashboardAuth() {
 
       try {
         // Check cache in dev mode
-        const cacheKey = `dashboard_cache_v2_${user.id}`
+        const cacheKey = `dashboard_cache_v3_${user.id}`
         const cacheExpiry = 5 * 60 * 1000 // 5 minutes
         const isDev = process.env.NODE_ENV === 'development'
 
-        if (isDev && typeof window !== 'undefined') {
+        const staleTokenAtStart = readLearningPathUnlocksStaleToken()
+        const unlockEpochAtStart = readLearningPathUnlockEpoch()
+        const unlocksChanged = Boolean(staleTokenAtStart)
+        if (isDev && !unlocksChanged && typeof window !== 'undefined') {
           const cached = sessionStorage.getItem(cacheKey)
           if (cached) {
             const { data, timestamp } = JSON.parse(cached)
@@ -203,7 +281,9 @@ export function DashboardAuth() {
               setLoading(false)
               isInitialLoadRef.current = false
               isFetchingRef.current = false
-              // Still fetch in background to update cache (but don't update UI)
+              // Cache can predate a path unlock. Refresh the cards, and keep the
+              // rest of the snapshot updating quietly.
+              void refreshDashboardLearningPaths(profile?.preferred_materie)
               fetchDashboardDataBackground(user.id, cacheKey, true, profile?.preferred_materie)
               return
             }
@@ -240,6 +320,18 @@ export function DashboardAuth() {
         const continueLearningData = await fetchContinueLearning()
         const lastProjectData = await fetchLastProject(user.id)
 
+        let freshLearningPaths = learningPathsData
+        let staleToken = staleTokenAtStart
+        let unlockEpoch = unlockEpochAtStart
+        if (readLearningPathUnlockEpoch() !== unlockEpoch) {
+          unlockEpoch = readLearningPathUnlockEpoch()
+          staleToken = readLearningPathUnlocksStaleToken()
+          freshLearningPaths = await fetchDashboardLearningPaths(user.id, profile?.preferred_materie)
+        }
+        const unlocksStillMatch =
+          readLearningPathUnlockEpoch() === unlockEpoch &&
+          readLearningPathUnlocksStaleToken() === staleToken
+
         // Set complete data all at once
         const completeData = {
           stats: statsData,
@@ -256,19 +348,18 @@ export function DashboardAuth() {
           eloWeekGain: eloQuickStats.weekGain,
           eloHistory: eloHistoryData,
           lastProject: lastProjectData,
-          dashboardLearningPaths: learningPathsData.chapters,
-          dashboardLessonsByChapter: learningPathsData.lessonsByChapter,
-          dashboardStartHrefByChapter: learningPathsData.startHrefByChapterId,
-          dashboardLevelByChapter: learningPathsData.levelByChapterId,
-          dashboardHasStartedByChapter: learningPathsData.hasStartedByChapterId,
-          dashboardLessonProgressByChapter: learningPathsData.lessonProgressByChapterId,
-          dashboardCurrentLessonTitleByChapter: learningPathsData.currentLessonTitleByChapterId,
+          ...dashboardLearningPathPatch(freshLearningPaths),
         }
 
         setDashboardData(completeData)
+        if (unlocksStillMatch) {
+          clearLearningPathUnlocksStaleToken(staleToken)
+        } else {
+          void refreshDashboardLearningPaths(profile?.preferred_materie)
+        }
 
-        // Cache in dev mode
-        if (isDev && typeof window !== 'undefined') {
+        // Cache in dev mode. Skip a snapshot that started before the latest unlock.
+        if (isDev && unlocksStillMatch && typeof window !== 'undefined') {
           sessionStorage.setItem(cacheKey, JSON.stringify({
             data: completeData,
             timestamp: Date.now(),
@@ -293,6 +384,8 @@ export function DashboardAuth() {
       silent: boolean = false,
       preferredMaterie?: string | null,
     ) => {
+      const staleTokenAtStart = readLearningPathUnlocksStaleToken()
+      const unlockEpochAtStart = readLearningPathUnlockEpoch()
       try {
         // Fetch all data in parallel for cache update
         const [
@@ -323,6 +416,12 @@ export function DashboardAuth() {
 
         const continueLearningData = await fetchContinueLearning()
         const lastProjectData = await fetchLastProject(userId)
+        if (
+          readLearningPathUnlocksStaleToken() !== staleTokenAtStart ||
+          readLearningPathUnlockEpoch() !== unlockEpochAtStart
+        ) {
+          return
+        }
 
         const fullData = {
           stats: statsData,
@@ -346,10 +445,14 @@ export function DashboardAuth() {
           dashboardHasStartedByChapter: learningPathsData.hasStartedByChapterId,
           dashboardLessonProgressByChapter: learningPathsData.lessonProgressByChapterId,
           dashboardCurrentLessonTitleByChapter: learningPathsData.currentLessonTitleByChapterId,
+          dashboardUnlockedChapterIds: learningPathsData.unlockedChapterIds,
         }
 
-        // Only update cache, don't update UI if silent mode
+        // Silent mode still refreshes path cards. The old snapshot stayed on screen
+        // until a full reload because only sessionStorage was updated.
         if (silent) {
+          const pathPatch = dashboardLearningPathPatch(learningPathsData)
+          setDashboardData((prev) => (prev ? { ...prev, ...pathPatch } : prev))
           if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
             sessionStorage.setItem(cacheKey, JSON.stringify({
               data: fullData,
@@ -436,6 +539,24 @@ export function DashboardAuth() {
       isInitialLoadRef.current = true
     }
   }, [user?.id, authLoading, router, profile?.grade])
+
+  useEffect(() => {
+    setStudyRoadmap(undefined)
+  }, [user?.id])
+
+  useEffect(() => {
+    if (authLoading) return
+    if (!user || profileSyncedUserId !== user.id) return
+
+    let cancelled = false
+    void fetchStudyRoadmap(isStudent, profile?.preferred_materie).then((roadmap) => {
+      if (!cancelled) setStudyRoadmap(roadmap)
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [authLoading, isStudent, profile?.preferred_materie, profileSyncedUserId, user?.id])
 
   useEffect(() => {
     if (authLoading || loading || !dashboardData || !user || holdDashboardOverlays) return
@@ -618,8 +739,12 @@ export function DashboardAuth() {
     }
   }, [user?.id, user?.email, profile?.user_icon, profile?.nickname, profile?.name])
 
-  // Show loading video while dashboard data is being fetched
-  if (authLoading || loading || !dashboardData) {
+  const profilePending = Boolean(user) && profileSyncedUserId !== user?.id
+  const studyPlanPending = isStudent && studyRoadmap === undefined
+
+  // Keep the overlay up until we know which dashboard to show, so a study plan
+  // does not flash the default layout first.
+  if (authLoading || profilePending || loading || !dashboardData || studyPlanPending) {
     return <LoadingVideoOverlay zIndex={600} />
   }
 
@@ -680,6 +805,11 @@ export function DashboardAuth() {
                       }
                       rank={dashboardData.stats.rank}
                       problemsSolvedTotal={dashboardData.stats.problems_solved_total}
+                      hideDiagnosticStart={
+                        firstPathGate !== "closed" || showPrizeWheel || showWelcomeBack || showOpenWheelNudge
+                      }
+                      studyRoadmap={studyRoadmap ?? null}
+                      studyRoadmapReady={studyRoadmap !== undefined}
                     />
                   </PlanckPassMobileShell>
                 </div>
@@ -689,33 +819,74 @@ export function DashboardAuth() {
 
           {/* Desktop — PlanckPass right panel (free + paid) */}
           <PlanckPassDesktopShell className="hidden md:flex flex-1 min-h-0 w-full">
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-none dashboard-scrollbar bg-white">
+            <div
+              className={
+                hasStudyPlan
+                  ? "flex min-h-0 flex-1 flex-col overflow-hidden bg-white"
+                  : "flex-1 min-h-0 overflow-y-auto overscroll-none dashboard-scrollbar bg-white"
+              }
+            >
               {!isPaid ? (
-                <PremiumUpgradeBanner className="flex burger:flex" />
+                <PremiumUpgradeBanner className="flex shrink-0 burger:flex" />
               ) : null}
-              <main className="block h-auto overflow-visible p-8 lg:p-10 animate-fade-in-up">
-                <div className="mx-auto flex h-auto min-h-0 w-full max-w-[1000px] flex-col">
-                  <div
-                    className={`grid min-h-0 grid-cols-1 gap-6 xl:grid-cols-[340px_minmax(0,1fr)] ${isPaid ? "xl:grid-rows-[auto_1fr]" : ""}`}
-                  >
+              <main
+                className={
+                  hasStudyPlan
+                    ? "flex min-h-0 flex-1 flex-col overflow-hidden px-8 py-5 animate-fade-in-up lg:px-14 lg:py-6"
+                    : "block h-auto overflow-visible p-8 lg:p-10 animate-fade-in-up"
+                }
+              >
+                <div
+                  className={
+                    hasStudyPlan
+                      ? "grid h-full min-h-0 w-full flex-1 grid-cols-1 gap-4 overflow-hidden md:grid-cols-[minmax(280px,7fr)_minmax(0,13fr)]"
+                      : `mx-auto grid w-full max-w-[1000px] grid-cols-1 gap-6 xl:grid-cols-[340px_minmax(0,1fr)] ${isPaid ? "xl:grid-rows-[auto_1fr]" : ""}`
+                  }
+                >
+                  <div className={hasStudyPlan ? "h-full min-h-0" : "hidden"}>
+                    <DiagnosticNextStepCard
+                      fill={hasStudyPlan}
+                      className="h-full"
+                      roadmapReady={studyRoadmap !== undefined}
+                      preloadedRoadmap={studyRoadmap ?? null}
+                    />
+                  </div>
+
+                  {hasStudyPlan ? (
+                    <DashboardStudyPlanColumn
+                      userId={user.id}
+                      profileGrade={profile?.grade}
+                      preferredSubject={practiceSubjectFromProfile(profile)}
+                      rank={dashboardData.stats.rank}
+                      elo={dashboardData.stats.elo}
+                      streak={dashboardData.stats.current_streak}
+                      studentName={profile?.nickname || profile?.name || "Tu"}
+                      showPremiumCta={!isPaid}
+                      onExploreClick={() => setPremiumUpgradeOpen(true)}
+                      chapters={dashboardData.dashboardLearningPaths}
+                      lessonsByChapter={dashboardData.dashboardLessonsByChapter}
+                      startHrefByChapter={dashboardData.dashboardStartHrefByChapter}
+                      levelByChapter={dashboardData.dashboardLevelByChapter}
+                      hasStartedByChapter={dashboardData.dashboardHasStartedByChapter}
+                      lessonProgressByChapter={dashboardData.dashboardLessonProgressByChapter}
+                    />
+                  ) : (
                     <div className="xl:col-start-1 xl:row-start-1">
                       {isStudent ? (
                         <div className="mb-4">
                           <PracticeSubjectSwitcher
-                            currentSubject={normalizePracticeSubject(profile?.preferred_materie)}
+                            currentSubject={practiceSubjectFromProfile(profile)}
                             className="flex justify-start"
                             navigateOnChange={false}
                           />
                         </div>
                       ) : null}
-                      <DashboardPregatireCard preferredMaterie={profile?.preferred_materie} />
-
-                      {!isPaid ? (
-                        <DashboardPremiumUpgradeCard onExploreClick={() => setPremiumUpgradeOpen(true)} />
-                      ) : null}
+                      <DashboardGradeChart />
                     </div>
+                  )}
 
-                    <div className="flex min-h-0 flex-col overflow-visible xl:col-start-2 xl:row-span-2">
+                  {hasStudyPlan ? null : (
+                    <div className="flex min-h-0 min-w-0 flex-col overflow-visible xl:col-start-2 xl:row-span-2">
                       <DashboardLearningPathsCarousel
                         key={dashboardData.dashboardLearningPaths[0]?.id ?? "default"}
                         chapters={dashboardData.dashboardLearningPaths}
@@ -724,9 +895,13 @@ export function DashboardAuth() {
                         levelByChapter={dashboardData.dashboardLevelByChapter}
                         hasStartedByChapter={dashboardData.dashboardHasStartedByChapter}
                         lessonProgressByChapter={dashboardData.dashboardLessonProgressByChapter}
+                        unlockedChapterIds={dashboardData.dashboardUnlockedChapterIds}
+                        lockPaths={!isPaid && !isAdmin && !isDev}
                       />
                     </div>
+                  )}
 
+                  {hasStudyPlan ? null : (
                     <div className="xl:col-start-1 xl:row-start-2">
                       <DashboardRankCard
                         rank={dashboardData.stats.rank}
@@ -735,7 +910,7 @@ export function DashboardAuth() {
                         userId={user.id}
                       />
                     </div>
-                  </div>
+                  )}
                 </div>
               </main>
             </div>
@@ -743,7 +918,11 @@ export function DashboardAuth() {
         </div>
       </div>
 
-      {premiumUpgradeOpen ? (
+      {firstPathGate === "open" && firstPathChoices.length > 0 ? (
+        <FirstPathUnlockOverlay paths={firstPathChoices} />
+      ) : null}
+
+      {premiumUpgradeOpen && firstPathGate === "closed" ? (
         <FreePlanComparisonOverlay onClose={() => setPremiumUpgradeOpen(false)} />
       ) : null}
 
@@ -779,6 +958,10 @@ export function DashboardAuth() {
         />
       ) : null}
 
+      <DiagnosticStartCard
+        hidden={firstPathGate !== "closed" || showPrizeWheel || showWelcomeBack || showOpenWheelNudge}
+      />
+
       {!isPaid ? (
         <div className={`fixed inset-x-0 z-[299] md:hidden ${MOBILE_BOTTOM_NAV_OFFSET_CLASS}`}>
           <PremiumUpgradeBanner compact />
@@ -787,6 +970,24 @@ export function DashboardAuth() {
 
     </DashboardSidebarProvider>
   )
+}
+
+async function fetchStudyRoadmap(
+  student: boolean,
+  preferredMaterie: string | null | undefined,
+): Promise<DiagnosticRoadmap | null> {
+  if (!student || preferredMaterie !== "fizica") return null
+
+  try {
+    const response = await fetch("/api/diagnostic/roadmap", { credentials: "same-origin" })
+    if (!response.ok) return null
+    const body = (await response.json()) as { roadmap?: DiagnosticRoadmap | null }
+    const roadmap = body.roadmap ?? null
+    if (!roadmap || roadmap.nodes.length === 0) return null
+    return roadmap
+  } catch {
+    return null
+  }
 }
 
 function parseStoredDate(value: string | null): Date | null {
@@ -1304,6 +1505,43 @@ interface DashboardLearningPathsData {
   hasStartedByChapterId: Record<string, boolean>
   lessonProgressByChapterId: Record<string, { completed: number; total: number }>
   currentLessonTitleByChapterId: Record<string, string | null>
+  unlockedChapterIds: string[]
+}
+
+function dashboardLearningPathPatch(learningPathsData: DashboardLearningPathsData) {
+  return {
+    dashboardLearningPaths: learningPathsData.chapters,
+    dashboardLessonsByChapter: learningPathsData.lessonsByChapter,
+    dashboardStartHrefByChapter: learningPathsData.startHrefByChapterId,
+    dashboardLevelByChapter: learningPathsData.levelByChapterId,
+    dashboardHasStartedByChapter: learningPathsData.hasStartedByChapterId,
+    dashboardLessonProgressByChapter: learningPathsData.lessonProgressByChapterId,
+    dashboardCurrentLessonTitleByChapter: learningPathsData.currentLessonTitleByChapterId,
+    dashboardUnlockedChapterIds: learningPathsData.unlockedChapterIds,
+  }
+}
+
+function patchDashboardLearningPathSessionCache(
+  userId: string,
+  pathPatch: ReturnType<typeof dashboardLearningPathPatch>,
+) {
+  if (process.env.NODE_ENV !== "development" || typeof window === "undefined") return
+  const cacheKey = `dashboard_cache_v3_${userId}`
+  try {
+    const raw = sessionStorage.getItem(cacheKey)
+    if (!raw) return
+    const parsed = JSON.parse(raw) as { data?: Record<string, unknown>; timestamp?: number }
+    if (!parsed?.data) return
+    sessionStorage.setItem(
+      cacheKey,
+      JSON.stringify({
+        data: { ...parsed.data, ...pathPatch },
+        timestamp: parsed.timestamp ?? Date.now(),
+      }),
+    )
+  } catch {
+    // Ignore storage errors.
+  }
 }
 
 function findDashboardChapterBySlug(
@@ -1399,20 +1637,47 @@ function orderDashboardLearningPathChapters(
   return ordered.slice(0, 3)
 }
 
+/** Unlocked paths stay first. A path the user already opened is included even if it was outside the preferred three. */
+function prioritizeUnlockedDashboardChapters(
+  selectedChapters: LearningPathChapter[],
+  allChapters: LearningPathChapter[],
+  unlockedIds: Set<string>,
+): LearningPathChapter[] {
+  if (unlockedIds.size === 0) return selectedChapters
+  const unlocked = [
+    ...selectedChapters.filter((chapter) => unlockedIds.has(chapter.id)),
+    ...allChapters.filter(
+      (chapter) =>
+        unlockedIds.has(chapter.id) && !selectedChapters.some((selected) => selected.id === chapter.id),
+    ),
+  ]
+  if (unlocked.length === 0) return selectedChapters
+  const locked = selectedChapters.filter((chapter) => !unlockedIds.has(chapter.id))
+  return [...unlocked, ...locked].slice(0, 3)
+}
+
 async function fetchDashboardLearningPaths(
   userId: string,
   preferredMaterie?: string | null,
 ): Promise<DashboardLearningPathsData> {
   const primarySlug = getDashboardPrimaryLearningPathSlug(preferredMaterie)
-  const [chapters, lastWorkedChapterId] = await Promise.all([
+  const [chapters, lastWorkedChapterId, unlockRows] = await Promise.all([
     getLearningPathChapters(),
     getLastWorkedLearningPathChapterIdForUser(supabase, userId),
+    supabase.from("user_learning_path_unlocks").select("chapter_id").eq("user_id", userId),
   ])
-  const selectedChapters = orderDashboardLearningPathChapters(
-    selectDashboardLearningPathChapters(chapters, primarySlug),
+  const unlockedChapterIds = (unlockRows.data ?? [])
+    .map((row) => (typeof row.chapter_id === "string" ? row.chapter_id : ""))
+    .filter(Boolean)
+  const selectedChapters = prioritizeUnlockedDashboardChapters(
+    orderDashboardLearningPathChapters(
+      selectDashboardLearningPathChapters(chapters, primarySlug),
+      chapters,
+      lastWorkedChapterId,
+      primarySlug,
+    ),
     chapters,
-    lastWorkedChapterId,
-    primarySlug,
+    new Set(unlockedChapterIds),
   )
   const lessonsByChapter: Record<string, LearningPathLesson[]> = {}
   const startHrefByChapterId: Record<string, string> = {}
@@ -1447,6 +1712,7 @@ async function fetchDashboardLearningPaths(
     hasStartedByChapterId,
     lessonProgressByChapterId,
     currentLessonTitleByChapterId,
+    unlockedChapterIds,
   }
 }
 

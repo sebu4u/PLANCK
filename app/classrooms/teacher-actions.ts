@@ -292,7 +292,7 @@ export async function duplicateAssignmentAction(formData: FormData) {
   const { data: source } = await admin.from("assignments").select("*").eq("id", assignmentId).maybeSingle()
   if (!source) redirect(`/classrooms/${classroomId}/assignments?error=assignment_not_found`)
 
-  const { data: problems } = await admin.from("assignment_problems").select("problem_id").eq("assignment_id", assignmentId)
+  const { data: problems } = await admin.from("assignment_problems").select("problem_id, problem_source").eq("assignment_id", assignmentId)
 
   const { data: copy, error } = await admin
     .from("assignments")
@@ -321,9 +321,10 @@ export async function duplicateAssignmentAction(formData: FormData) {
 
   if (problems && problems.length > 0) {
     await admin.from("assignment_problems").insert(
-      problems.map((row: { problem_id: string }) => ({
+      problems.map((row: { problem_id: string; problem_source?: string | null }) => ({
         assignment_id: copy.id,
         problem_id: row.problem_id,
+        problem_source: row.problem_source === "matematica" || row.problem_source === "informatica" ? row.problem_source : "fizica",
       })),
     )
   }

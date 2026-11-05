@@ -108,11 +108,11 @@ export function HomePageSubjectsSection() {
   return (
     <section
       id="home-subjects"
-      className="bg-[#F5F3F1] py-12 sm:py-14 lg:bg-white lg:py-20"
+      className="bg-[#F5F3F1]"
       aria-labelledby="home-subjects-heading"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="scroll-animate-fade-up lg:rounded-[2.5rem] lg:border lg:border-[#E8E8E8] lg:bg-[#F5F3F1] lg:px-12 lg:py-14">
+      <div className="scroll-animate-fade-up w-full bg-[#F5F3F1] py-12 sm:py-14 lg:py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2
             id="home-subjects-heading"
             className="text-center font-serif text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl lg:text-[2.5rem]"

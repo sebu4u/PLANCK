@@ -61,6 +61,17 @@ export function currentSchoolYear(now = new Date()): string {
   return `${start}-${start + 1}`
 }
 
+export type AssignmentProblemSource = "fizica" | "matematica" | "informatica"
+
+export function assignmentProblemSourceForSubject(subject: string | null | undefined): AssignmentProblemSource {
+  if (subject === "matematica" || subject === "informatica") return subject
+  return "fizica"
+}
+
+export function classroomHasProblemCatalog(subject: string | null | undefined): boolean {
+  return subject == null || subject === "" || subject === "fizica" || subject === "matematica" || subject === "informatica"
+}
+
 export function isClassroomSubject(value: unknown): value is ClassroomSubject {
   return typeof value === "string" && (CLASSROOM_SUBJECTS as readonly string[]).includes(value)
 }

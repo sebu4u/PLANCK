@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type MouseEvent } from "react"
+import { useState, type MouseEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -33,6 +33,8 @@ interface ProblemFeedbackBarProps {
   retryLabel?: string
   flashcardBridge?: LearningPathFlashcardBridge | null
   containerClassName?: string
+  /** Feedback afișat în cardul de jos pe mobil, după verificare. */
+  feedback?: ReactNode
 }
 
 export function ProblemFeedbackBar({
@@ -48,6 +50,7 @@ export function ProblemFeedbackBar({
   retryLabel = "Continuă",
   flashcardBridge,
   containerClassName,
+  feedback,
 }: ProblemFeedbackBarProps) {
   const { proceedAfterCorrect } = useLearningPathContinueFlow({
     nextItemHref,
@@ -82,14 +85,18 @@ export function ProblemFeedbackBar({
     <>
       <div
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-[300] flex items-center justify-between gap-3 border-t px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-4",
+          "fixed inset-x-0 bottom-0 z-[300]",
+          isVerified && "max-lg:animate-in max-lg:slide-in-from-bottom-4 max-lg:duration-300",
           lpAiChatDesktopRightInset(bottomBarDesktopInset),
-          state === "verify" && "border-[#eee7f3] bg-white/95 backdrop-blur-sm",
-          state === "incorrect" && "border-gray-200 bg-gray-100",
-          state === "correct" && "border-emerald-200 bg-emerald-50",
+          !isVerified &&
+            "flex items-center justify-between gap-3 border-t border-[#eee7f3] bg-white/95 px-4 py-2.5 backdrop-blur-sm sm:gap-4 sm:px-6 sm:py-4",
+          isVerified &&
+            "flex flex-col bg-white px-4 pt-3 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] max-lg:rounded-t-[28px] max-lg:border max-lg:border-[#dedede] lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:border-t lg:px-6 lg:py-4 lg:shadow-none",
+          isVerified && state === "incorrect" && "lg:border-gray-200 lg:bg-gray-100",
+          isVerified && state === "correct" && "lg:border-emerald-200 lg:bg-emerald-50",
           containerClassName,
         )}
-        style={{ paddingBottom: "max(10px, env(safe-area-inset-bottom, 0px))" }}
+        style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom, 0px))" }}
       >
         {state === "verify" && (
           <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-3">
@@ -111,8 +118,9 @@ export function ProblemFeedbackBar({
         )}
 
         {isVerified && (
-          <div className="mx-auto flex w-full max-w-2xl animate-in flex-col items-center justify-center gap-2 px-2 text-center fade-in slide-in-from-bottom-4 duration-300 sm:flex-row sm:gap-10 sm:px-4 sm:text-left">
-            <div className="flex items-center gap-2 sm:gap-3">
+          <div className="mx-auto flex w-full max-w-2xl flex-col items-stretch gap-3 px-1 text-center lg:flex-row lg:items-center lg:justify-center lg:gap-10 lg:px-4 lg:text-left">
+            <div className="mx-auto h-1 w-12 shrink-0 rounded-full bg-[#bdbdbd] lg:hidden" aria-hidden />
+            <div className="flex items-center justify-center gap-2 lg:justify-start lg:gap-3">
               {isCorrect ? (
                 <>
                   <span className="text-xl sm:text-3xl" aria-hidden>
@@ -135,11 +143,17 @@ export function ProblemFeedbackBar({
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            {feedback ? (
+              <div className="max-h-[30vh] overflow-y-auto text-left text-sm font-medium leading-relaxed text-[#333] lg:hidden [&_.katex]:text-[#333] [&_p]:my-0">
+                {feedback}
+              </div>
+            ) : null}
+
+            <div className="flex w-full shrink-0 items-center gap-2 lg:w-auto">
               <button
                 type="button"
                 onClick={onExplain}
-                className="rounded-full border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#111111] transition-colors hover:bg-gray-50 sm:px-4 sm:py-2.5 sm:text-base"
+                className="flex-1 rounded-full border border-gray-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#111111] transition-colors hover:bg-gray-50 lg:flex-none lg:px-4 lg:py-2.5 lg:text-base"
               >
                 De ce?
               </button>
@@ -147,7 +161,7 @@ export function ProblemFeedbackBar({
                 <Link
                   href={nextItemHref}
                   onClick={handleContinue}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_3px_0_#047857] transition-[transform,box-shadow] hover:translate-y-0.5 hover:bg-emerald-700 hover:shadow-[0_1px_0_#047857] sm:gap-2 sm:px-5 sm:py-2.5 sm:text-base"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_3px_0_#047857] transition-[transform,box-shadow] hover:translate-y-0.5 hover:bg-emerald-700 hover:shadow-[0_1px_0_#047857] lg:flex-none lg:gap-2 lg:px-5 lg:py-2.5 lg:text-base"
                 >
                   Continuă
                   <ChevronRight className="h-4 w-4" />
@@ -156,7 +170,7 @@ export function ProblemFeedbackBar({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-gray-400 bg-white px-4 py-2 text-sm font-semibold text-[#4d4d4d] transition-colors hover:bg-gray-50 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-base"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border-2 border-gray-400 bg-white px-4 py-2.5 text-sm font-semibold text-[#4d4d4d] transition-colors hover:bg-gray-50 lg:flex-none lg:gap-2 lg:px-5 lg:py-2.5 lg:text-base"
                 >
                   {retryLabel}
                 </button>

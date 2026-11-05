@@ -44,7 +44,7 @@ export function LockedLessonBottomCta() {
       className={cn(
         "fixed bottom-0 left-0 right-0 z-50 flex flex-col items-center px-2 pb-6 pt-2 sm:px-4 lg:left-[calc(360px+2rem)] lg:right-8 lg:justify-center xl:left-[calc(400px+2rem)]",
         MOBILE_BOTTOM_NAV_OFFSET_CLASS,
-        "transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform",
+        "transition-transform duration-300 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] will-change-transform",
         /* translate-y-full pe intregul bloc (glow + card in flux) ca sa iasa complet in jos */
         visible ? "translate-y-0" : "translate-y-full"
       )}

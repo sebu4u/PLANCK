@@ -35,6 +35,10 @@ import {
   LAUNCH_20_PERCENT,
   isLaunch20Active,
 } from "@/lib/launch-20-discount"
+import {
+  BLACK_FRIDAY_MONTHLY_RON,
+  isBlackFridayActive,
+} from "@/lib/black-friday-discount"
 import { getCampaignPriceRon } from "@/lib/pricing-campaign"
 import { tiktokPixel } from "@/lib/tiktok-pixel"
 import { cn } from "@/lib/utils"
@@ -51,17 +55,20 @@ function priceFor(interval: Interval) {
     }
   }
   if (interval === "month") {
+    const blackFriday = isBlackFridayActive()
     const back2school = isBackToSchoolActive()
     const launch20 = isLaunch20Active()
     return {
       display: getCampaignPriceRon("month"),
-      struck: back2school || launch20 ? PREMIUM_MONTHLY_RON : null,
+      struck: blackFriday || back2school || launch20 ? PREMIUM_MONTHLY_RON : null,
       unit: "RON/lună",
-      note: back2school
-        ? `Prima lună ${BACK_TO_SCHOOL_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON/lună`
-        : launch20
-          ? `Cupon −${LAUNCH_20_PERCENT}% până pe ${LAUNCH_20_DEADLINE_LABEL}`
-          : "Facturare lunară",
+      note: blackFriday
+        ? `Ofertă Black Friday: prima lună ${BLACK_FRIDAY_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON/lună`
+        : back2school
+          ? `Prima lună ${BACK_TO_SCHOOL_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON/lună`
+          : launch20
+            ? `Cupon −${LAUNCH_20_PERCENT}% până pe ${LAUNCH_20_DEADLINE_LABEL}`
+            : "Facturare lunară",
     }
   }
   const launch20 = isLaunch20Active()

@@ -39,6 +39,18 @@ export function normalizePracticeSubject(value: unknown): PracticeSubjectId {
   return "fizica"
 }
 
+/** Teachers default to the subject chosen at onboarding (`teaching_materie`). */
+export function practiceSubjectFromProfile(profile: {
+  user_type?: unknown
+  teaching_materie?: unknown
+  preferred_materie?: unknown
+} | null | undefined): PracticeSubjectId {
+  if (profile?.user_type === "profesor" && isPracticeSubjectId(profile.teaching_materie)) {
+    return profile.teaching_materie
+  }
+  return normalizePracticeSubject(profile?.preferred_materie)
+}
+
 /** Catalog for a subject when already browsing problems. Hub is always `/exerseaza`. */
 export function getPracticeSubjectRoute(id: PracticeSubjectId): string {
   switch (id) {

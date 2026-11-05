@@ -66,7 +66,7 @@ export default async function ClassroomStreamPage({
     getClassroomAssignments(id),
     classroom.role === "teacher" ? getLessonOptionsForAnnouncements() : Promise.resolve([]),
     searchParams,
-    classroom.role === "teacher"
+    classroom.role === "teacher" && classroom.subject !== "matematica" && classroom.subject !== "informatica"
       ? serverSupabase
           .from("problems")
           .select("*")
@@ -74,7 +74,9 @@ export default async function ClassroomStreamPage({
           .limit(200)
           .then(({ data }) => ((data || []) as Problem[]))
       : Promise.resolve([] as Problem[]),
-    classroom.role === "teacher" ? getMonthlyFreeProblemSet(serverSupabase) : Promise.resolve(new Set<string>()),
+    classroom.role === "teacher" && classroom.subject !== "matematica" && classroom.subject !== "informatica"
+      ? getMonthlyFreeProblemSet(serverSupabase)
+      : Promise.resolve(new Set<string>()),
   ])
 
   const errorMessage = query.error ? errorMessages[query.error] : undefined
@@ -110,6 +112,7 @@ export default async function ClassroomStreamPage({
     <ClassroomStreamGate
       classroomId={id}
       isTeacher={classroom.role === "teacher"}
+      subject={classroom.subject}
       initialProblems={initialProblems}
       initialMonthlyFreeSet={Array.from(monthlyFreeSet)}
     >

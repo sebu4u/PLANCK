@@ -7,13 +7,13 @@ export const LANDING_PATHS = new Set(["/", "/landing", "/parinti", "/gratuit", "
 
 export const STUDENT_STEP_NAMES: Record<string, string> = {
   "1": "welcome",
-  "2": "subject",
-  "3": "grade",
-  "4": "self_grade",
-  "5": "target_grade",
+  "2": "grade",
+  "3": "subject",
+  "4": "learning_goal",
+  "5": "learning_goal",
   "6": "daily_time",
   "7": "testimonials",
-  "8": "simulation",
+  "8": "account",
   "9": "account",
   name: "name",
   lesson_choice: "lesson_choice",

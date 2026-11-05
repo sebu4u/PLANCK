@@ -11,7 +11,7 @@ export type AppliedPromo = {
   percentOff: number | null
   amountOff: number | null
   currency: string | null
-  source?: "creator" | "prize_wheel" | "shop"
+  source?: "creator" | "prize_wheel" | "shop" | "black_friday"
   shopCouponId?: string
   lockedInterval?: "week" | "month" | "year"
   isTrial?: boolean
@@ -75,7 +75,9 @@ export function PricingCreatorCodeCard({
             ? "prize_wheel"
             : payload.source === "shop"
               ? "shop"
-              : "creator",
+              : payload.source === "black_friday"
+                ? "black_friday"
+                : "creator",
         shopCouponId:
           payload.source === "shop" && typeof payload.promotion_code_id === "string"
             ? payload.promotion_code_id.replace(/^shop:/, "")
@@ -113,11 +115,13 @@ export function PricingCreatorCodeCard({
             <p className="text-xs font-medium text-[#16a34a]">
               {appliedPromo.isTrial
                 ? "7 zile gratuite"
-                : appliedPromo.source === "prize_wheel"
-                  ? "Premiu de la roată"
-                  : appliedPromo.source === "shop"
-                    ? `${discountLabel} din magazinul PLANCKPASS`
-                  : `${discountLabel} reducere aplicată`}
+                : appliedPromo.source === "black_friday"
+                  ? "Acceptat pentru promoția de Black Friday"
+                  : appliedPromo.source === "prize_wheel"
+                    ? "Premiu de la roată"
+                    : appliedPromo.source === "shop"
+                      ? `${discountLabel} din magazinul PLANCKPASS`
+                      : `${discountLabel} reducere aplicată`}
             </p>
           </div>
         </div>

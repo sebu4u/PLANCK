@@ -22,6 +22,11 @@ import { InvataHubNavProvider } from "@/components/invata/invata-hub-nav-context
 import { InvataPremiumUpgradeBanner } from "@/components/invata/invata-premium-upgrade-banner"
 import { InvataHubPageClient } from "@/components/invata/invata-hub-page-client"
 import { resolveLearningPathHubChapterSplit } from "@/lib/learning-path-free-plan"
+import {
+  EMPTY_LEARNING_PATH_KEY_SNAPSHOT,
+  getLearningPathKeySnapshot,
+  lockedOfficialChapterIds,
+} from "@/lib/learning-path-keys"
 
 export const metadata: Metadata = generateMetadata("learning-paths")
 // The page renders user-specific personalized chapters when authenticated, so it cannot
@@ -29,15 +34,21 @@ export const metadata: Metadata = generateMetadata("learning-paths")
 // unstable_cache inside learning-path-hub-cache.ts.
 export const dynamic = "force-dynamic"
 
-export default async function InvataPage() {
+export default async function InvataPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  const resolvedSearchParams = await searchParams
+  const deblocatSlug = typeof resolvedSearchParams.deblocat === "string" ? resolvedSearchParams.deblocat : null
 
   // Personalized chapters for the signed-in user are loaded in the same SSR pass so
   // they render together with the premade chapters, instead of popping in later.
-  const [publicCatalog, personalizedHub, preferredSubject, startedLastActivityByChapterId] =
+  const [publicCatalog, personalizedHub, preferredSubject, startedLastActivityByChapterId, keySnapshot] =
     await Promise.all([
       getCachedPublicLearningPathHubCatalog(),
       loadSsrPersonalizedLearningPathHub(supabase, user),
@@ -45,19 +56,25 @@ export default async function InvataPage() {
       user
         ? getStartedLearningPathChapterLastActivityById(supabase, user.id)
         : Promise.resolve<Record<string, number>>({}),
+      user ? getLearningPathKeySnapshot(supabase, user) : Promise.resolve(EMPTY_LEARNING_PATH_KEY_SNAPSHOT),
     ])
 
+  const catalogChapters = [...personalizedHub.chapters, ...publicCatalog.chapters]
+  const lockedChapterIds = lockedOfficialChapterIds(catalogChapters, keySnapshot, Boolean(user))
+  const pinnedChapterId =
+    catalogChapters.find((chapter) => (chapter.slug ?? "").toLowerCase() === (deblocatSlug ?? "").toLowerCase())?.id ??
+    null
+
   const allChapters = sortLearningPathChaptersForHub(
-    [...personalizedHub.chapters, ...publicCatalog.chapters],
+    catalogChapters,
     preferredSubject,
     startedLastActivityByChapterId,
+    { lockedChapterIds, unlockedChapterIds: keySnapshot.unlockedChapterIds, pinnedChapterId },
   )
   const allLessonsByChapter = {
     ...publicCatalog.lessonsByChapter,
     ...personalizedHub.lessonsByChapter,
   }
-
-  const lockedChapterIds: string[] = []
 
   const { visibleChapters, archivedChapters } = resolveLearningPathHubChapterSplit(allChapters)
 
@@ -94,6 +111,9 @@ export default async function InvataPage() {
           archivedChapters={archivedChapters}
           lessonsByChapter={allLessonsByChapter}
           lockedChapterIds={lockedChapterIds}
+          unlockedChapterIds={keySnapshot.unlockedChapterIds}
+          spareKeys={keySnapshot.spareKeys}
+          unlimitedKeys={keySnapshot.unlimitedKeys}
           lessonProgressByLessonId={lessonProgressByLessonId}
           preferredSubject={preferredSubject}
           startedLastActivityByChapterId={startedLastActivityByChapterId}

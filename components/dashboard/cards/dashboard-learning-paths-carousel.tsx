@@ -1,8 +1,8 @@
 "use client"
 
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react"
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Loader2, Play } from "lucide-react"
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, KeyRound, Loader2, Play } from "lucide-react"
 import { LessonItemProgressBar } from "@/components/invata/lesson-item-progress-bar"
 import { cn } from "@/lib/utils"
 import { MOBILE_BOTTOM_NAV_OFFSET_CLASS } from "@/lib/mobile-app-nav"
@@ -12,12 +12,22 @@ import {
 } from "@/lib/learning-path-chapter-theme"
 import {
   getLearningPathChapterNavTitle,
+  getLearningPathItemHref,
   getLearningPathLessonHref,
 } from "@/lib/learning-path-routes"
 import { withDashboardItemReturn } from "@/lib/learning-path-item-return"
+import { markLearningPathUnlocksChanged } from "@/lib/learning-path-key-events"
+import { useAuth } from "@/components/auth-provider"
+import { createClient } from "@/lib/supabase/client"
 import {
+  getCompletedLearningPathItemIdsForUser,
+  getLearningPathChapterById,
+  getLearningPathLessonsByChapterId,
+  getNextIncompleteLearningPathItem,
+  LEARNING_PATH_ITEMS_PER_LEVEL,
   type LearningPathChapter,
   type LearningPathLesson,
+  type LearningPathLessonItem,
 } from "@/lib/supabase-learning-paths"
 
 interface DashboardLearningPathsCarouselProps {
@@ -27,6 +37,10 @@ interface DashboardLearningPathsCarouselProps {
   levelByChapter?: Record<string, number>
   hasStartedByChapter?: Record<string, boolean>
   lessonProgressByChapter?: Record<string, { completed: number; total: number }>
+  /** Chapters the user already opened with a key. */
+  unlockedChapterIds?: string[]
+  /** Free accounts see locked paths as „Deblochează”. Paid, admin, and dev stay open. */
+  lockPaths?: boolean
 }
 
 function getChapterTheme(chapter: Pick<LearningPathChapter, "accent_color">): LearningPathChapterTheme {
@@ -149,6 +163,7 @@ function isCarouselInteractiveTarget(target: EventTarget | null): boolean {
 function StartContinueButton({
   href,
   hasStarted,
+  locked = false,
   colors,
   className,
   isLoading = false,
@@ -156,6 +171,7 @@ function StartContinueButton({
 }: {
   href: string
   hasStarted: boolean
+  locked?: boolean
   colors: LearningPathChapterTheme
   className?: string
   isLoading?: boolean
@@ -191,12 +207,275 @@ function StartContinueButton({
           <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
         ) : (
           <>
-            {hasStarted ? "Continuă" : "Start"}
-            <ArrowRight className="h-4 w-4" />
+            {locked ? "Deblochează" : hasStarted ? "Continuă" : "Start"}
+            {locked ? <KeyRound className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
           </>
         )}
       </span>
     </button>
+  )
+}
+
+interface PathLessonCard {
+  lesson: LearningPathLesson
+  items: LearningPathLessonItem[]
+  completedItemIds: string[]
+}
+
+function lessonCardLevel(card: PathLessonCard): number {
+  const next = getNextIncompleteLearningPathItem(card.items, card.completedItemIds)
+  if (!next) {
+    return card.items.length > 0
+      ? Math.max(1, Math.ceil(card.items.length / LEARNING_PATH_ITEMS_PER_LEVEL))
+      : 1
+  }
+  const index = Math.max(card.items.findIndex((item) => item.id === next.id), 0)
+  return Math.floor(index / LEARNING_PATH_ITEMS_PER_LEVEL) + 1
+}
+
+function lessonCardHref(chapter: LearningPathChapter, card: PathLessonCard): string {
+  const next = getNextIncompleteLearningPathItem(card.items, card.completedItemIds)
+  const index = next ? card.items.findIndex((item) => item.id === next.id) : 0
+  const href = next
+    ? getLearningPathItemHref(chapter, card.lesson, Math.max(index, 0))
+    : getLearningPathLessonHref(chapter, card.lesson)
+  return withDashboardItemReturn(href)
+}
+
+export function DashboardStartedPathCard({
+  chapters,
+  hasStartedByChapter = {},
+}: DashboardLearningPathsCarouselProps) {
+  const router = useRouter()
+  const { user } = useAuth()
+  const [continueLoadingHref, setContinueLoadingHref] = useState<string | null>(null)
+  const [pathChapter, setPathChapter] = useState<LearningPathChapter | null>(null)
+  const [lessonCards, setLessonCards] = useState<PathLessonCard[]>([])
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null)
+
+  const startedFallbackId =
+    chapters.find((chapter) => hasStartedByChapter[chapter.id])?.id ?? chapters[0]?.id ?? null
+
+  useEffect(() => {
+    if (!user?.id) {
+      setPathChapter(chapters.find((chapter) => chapter.id === startedFallbackId) ?? chapters[0] ?? null)
+      return
+    }
+
+    let cancelled = false
+    const supabase = createClient()
+
+    void supabase
+      .from("user_learning_path_unlocks")
+      .select("chapter_id, unlocked_at")
+      .eq("user_id", user.id)
+      .order("unlocked_at", { ascending: false })
+      .then(async ({ data }) => {
+        if (cancelled) return
+        const unlockedIds = (data ?? [])
+          .map((row) => (typeof row.chapter_id === "string" ? row.chapter_id : ""))
+          .filter(Boolean)
+        const pathId =
+          unlockedIds.find((id) => hasStartedByChapter[id]) ??
+          unlockedIds[0] ??
+          startedFallbackId
+        if (!pathId) {
+          setPathChapter(null)
+          return
+        }
+        const known = chapters.find((chapter) => chapter.id === pathId) ?? null
+        if (known) {
+          setPathChapter(known)
+          return
+        }
+        const loaded = await getLearningPathChapterById(pathId, supabase)
+        if (!cancelled) setPathChapter(loaded)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [chapters, hasStartedByChapter, startedFallbackId, user?.id])
+
+  useEffect(() => {
+    if (!pathChapter || !user?.id) {
+      setLessonCards([])
+      return
+    }
+
+    let cancelled = false
+    const supabase = createClient()
+
+    void (async () => {
+      const lessons = await getLearningPathLessonsByChapterId(pathChapter.id, supabase)
+      if (cancelled) return
+      const lessonIds = lessons.map((lesson) => lesson.id)
+      const { data: itemRows } = lessonIds.length
+        ? await supabase
+            .from("learning_path_lesson_items")
+            .select("*")
+            .in("lesson_id", lessonIds)
+            .eq("is_active", true)
+            .order("order_index")
+        : { data: [] }
+      const items = (itemRows ?? []) as LearningPathLessonItem[]
+      const completed = new Set(
+        await getCompletedLearningPathItemIdsForUser(
+          supabase,
+          user.id,
+          items.map((item) => item.id),
+        ),
+      )
+      if (cancelled) return
+      const cards = lessons.map((lesson) => {
+        const lessonItems = items.filter((item) => item.lesson_id === lesson.id)
+        return {
+          lesson,
+          items: lessonItems,
+          completedItemIds: lessonItems.filter((item) => completed.has(item.id)).map((item) => item.id),
+        }
+      })
+      setLessonCards(cards)
+      setSelectedLessonId((current) => {
+        if (current && cards.some((card) => card.lesson.id === current)) return current
+        const resume = cards.find((card) => getNextIncompleteLearningPathItem(card.items, card.completedItemIds))
+        return resume?.lesson.id ?? cards[0]?.lesson.id ?? null
+      })
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [pathChapter, user?.id])
+
+  const selectedCard =
+    lessonCards.find((card) => card.lesson.id === selectedLessonId) ?? lessonCards[0] ?? null
+  const colors = pathChapter ? getChapterTheme(pathChapter) : getLearningPathChapterTheme(null)
+  const href = pathChapter && selectedCard
+    ? lessonCardHref(pathChapter, selectedCard)
+    : pathChapter
+      ? withDashboardItemReturn(getChapterHref(pathChapter, [], {}))
+      : "/invata"
+  const hasStarted = selectedCard
+    ? selectedCard.completedItemIds.length > 0 || lessonCards.some((card) => card.completedItemIds.length > 0)
+    : false
+  const level = selectedCard ? lessonCardLevel(selectedCard) : 1
+  const lessonProgress = selectedCard
+    ? { completed: selectedCard.completedItemIds.length, total: selectedCard.items.length }
+    : { completed: 0, total: 0 }
+  const displayTitle = selectedCard?.lesson.title ?? pathChapter?.title ?? ""
+  const displayIcon = selectedCard?.lesson.image_url || pathChapter?.icon_url || null
+
+  const handleContinueClick = useCallback(
+    (nextHref: string) => {
+      if (continueLoadingHref) return
+      setContinueLoadingHref(nextHref)
+      router.prefetch(nextHref)
+      router.push(nextHref)
+    },
+    [continueLoadingHref, router],
+  )
+
+  if (!pathChapter) {
+    return (
+      <div className="flex h-full items-center rounded-3xl border border-[#e5e5e5] bg-white p-5">
+        <p className="text-lg font-semibold text-[#171717]">Learning paths indisponibile momentan.</p>
+      </div>
+    )
+  }
+
+  return (
+    <article
+      className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border-2 bg-white p-4 sm:p-5"
+      style={{ borderColor: colors.accentMutedBorder, boxShadow: colors.accentShadow }}
+    >
+      <p className="shrink-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[#9aa0b4]">
+        Continuă traseul
+      </p>
+      <div className="mt-2 flex min-h-0 flex-1 items-center gap-3 sm:gap-4">
+        <div className="flex h-full max-h-28 min-h-14 w-[28%] max-w-[8rem] shrink-0 items-center justify-center">
+          {displayIcon ? (
+            <img
+              src={displayIcon}
+              alt=""
+              className="max-h-full max-w-full object-contain"
+              loading="lazy"
+              draggable={false}
+            />
+          ) : (
+            <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-[#f3f3f3] text-[#737373]">
+              <BookOpen className="h-8 w-8" />
+            </div>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-center">
+          <h3 className="line-clamp-2 text-lg font-bold leading-tight text-[#111111] sm:text-xl">
+            {displayTitle}
+          </h3>
+          <p
+            className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] sm:text-sm"
+            style={{ color: colors.accent }}
+          >
+            LEVEL {level}
+          </p>
+          <LessonItemProgressBar
+            completed={lessonProgress.completed}
+            total={lessonProgress.total}
+            minPercent={6}
+            accentColor={colors.accent}
+            className="mt-3 w-full max-w-[16rem]"
+          />
+        </div>
+      </div>
+      <div className="mt-3 flex shrink-0 items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {lessonCards.map((card) => {
+            const isSelected = card.lesson.id === selectedCard?.lesson.id
+            return (
+              <button
+                key={card.lesson.id}
+                type="button"
+                aria-label={card.lesson.title}
+                aria-pressed={isSelected}
+                onClick={() => setSelectedLessonId(card.lesson.id)}
+                className={cn(
+                  "flex h-16 w-[4.75rem] shrink-0 items-center justify-center rounded-2xl border-2 bg-white p-2 transition-all",
+                  isSelected ? undefined : "border-[#e5e5e5] hover:border-[#cfcfcf]",
+                )}
+                style={
+                  isSelected
+                    ? {
+                        borderColor: colors.accent,
+                        boxShadow: `0 0 0 2px ${colors.accentRing}, 0 4px 10px rgba(0,0,0,0.05)`,
+                      }
+                    : undefined
+                }
+              >
+                {card.lesson.image_url || pathChapter.icon_url ? (
+                  <img
+                    src={card.lesson.image_url || pathChapter.icon_url || ""}
+                    alt=""
+                    className="h-full w-full object-contain"
+                    loading="lazy"
+                    draggable={false}
+                  />
+                ) : (
+                  <BookOpen className="h-6 w-6" style={{ color: colors.accent }} />
+                )}
+              </button>
+            )
+          })}
+        </div>
+        <StartContinueButton
+          href={href}
+          hasStarted={hasStarted}
+          colors={colors}
+          className="!mt-0 !w-auto shrink-0 !px-5 !py-2.5 md:!min-h-0 md:!w-auto md:!py-2.5"
+          isLoading={continueLoadingHref === href}
+          onContinue={handleContinueClick}
+        />
+      </div>
+    </article>
   )
 }
 
@@ -207,10 +486,13 @@ export function DashboardLearningPathsCarousel({
   levelByChapter = {},
   hasStartedByChapter = {},
   lessonProgressByChapter = {},
+  unlockedChapterIds = [],
+  lockPaths = false,
 }: DashboardLearningPathsCarouselProps) {
   const router = useRouter()
   const [activeIndex, setActiveIndex] = useState(0)
   const [continueLoadingHref, setContinueLoadingHref] = useState<string | null>(null)
+  const [unlockError, setUnlockError] = useState<string | null>(null)
   const [dragOffset, setDragOffset] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
   const dragStartRef = useRef(0)
@@ -229,9 +511,15 @@ export function DashboardLearningPathsCarousel({
   const activeColors = activeChapter
     ? getChapterTheme(activeChapter)
     : getLearningPathChapterTheme(null)
+  const unlockedIdSet = useMemo(() => new Set(unlockedChapterIds), [unlockedChapterIds])
+  const isChapterLocked = useCallback(
+    (chapterId: string) => lockPaths && !unlockedIdSet.has(chapterId),
+    [lockPaths, unlockedIdSet],
+  )
   const activeHasStarted = activeChapter
     ? (hasStartedByChapter[activeChapter.id] ?? false)
     : false
+  const activeLocked = activeChapter ? isChapterLocked(activeChapter.id) : false
   const activeHref = activeChapter
     ? getChapterHref(activeChapter, activeLessons, startHrefByChapter)
     : "/invata"
@@ -241,17 +529,58 @@ export function DashboardLearningPathsCarousel({
 
   useEffect(() => {
     setContinueLoadingHref(null)
+    setUnlockError(null)
   }, [activeIndex, activeHref])
 
   const handleContinueClick = useCallback(
-    (href: string) => {
+    (href: string, chapterId?: string) => {
       if (continueLoadingHref) return
 
+      const locked = chapterId ? isChapterLocked(chapterId) : false
+      if (!locked) {
+        setContinueLoadingHref(href)
+        router.prefetch(href)
+        router.push(href)
+        return
+      }
+
       setContinueLoadingHref(href)
-      router.prefetch(href)
-      router.push(href)
+      setUnlockError(null)
+      void (async () => {
+        try {
+          const response = await fetch("/api/learning-path/unlock", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ chapterId, includeStart: true }),
+          })
+          const data = (await response.json().catch(() => ({}))) as {
+            error?: string
+            firstItemHref?: string | null
+          }
+          if (!response.ok) {
+            setContinueLoadingHref(null)
+            setUnlockError(
+              response.status === 403
+                ? "Nu ai nicio cheie liberă. Termină un traseu 100% ca să primești una."
+                : data.error || "Nu am putut debloca traseul.",
+            )
+            return
+          }
+          markLearningPathUnlocksChanged()
+          const nextHref =
+            typeof data.firstItemHref === "string" && data.firstItemHref.trim()
+              ? withDashboardItemReturn(data.firstItemHref.trim())
+              : href
+          router.prefetch(nextHref)
+          router.push(nextHref)
+        } catch {
+          setContinueLoadingHref(null)
+          setUnlockError("Conexiunea a eșuat. Încearcă din nou.")
+        }
+      })()
     },
-    [continueLoadingHref, router]
+    [continueLoadingHref, isChapterLocked, router],
   )
 
   const getClosestIndexFromScroll = useCallback(() => {
@@ -538,11 +867,15 @@ export function DashboardLearningPathsCarousel({
               <StartContinueButton
                 href={activeHref}
                 hasStarted={activeHasStarted}
+                locked={activeLocked}
                 colors={activeColors}
                 className="!mt-2.5 !py-2.5"
                 isLoading={continueLoadingHref === activeHref}
-                onContinue={handleContinueClick}
+                onContinue={(href) => handleContinueClick(href, activeChapter.id)}
               />
+              {unlockError ? (
+                <p className="mt-2 text-center text-xs font-medium text-red-600">{unlockError}</p>
+              ) : null}
             </article>
           </div>
         ) : null}
@@ -563,6 +896,7 @@ export function DashboardLearningPathsCarousel({
           const chapterHref = getChapterHref(chapter, chapterLessons, startHrefByChapter)
           const currentLevel = levelByChapter[chapter.id] ?? 1
           const hasStarted = hasStartedByChapter[chapter.id] ?? false
+          const locked = isChapterLocked(chapter.id)
           const lessonProgress = lessonProgressByChapter[chapter.id] ?? {
             completed: 0,
             total: 0,
@@ -622,7 +956,7 @@ export function DashboardLearningPathsCarousel({
                 {chapter.icon_url && absOffset <= 1 ? (
                   <button
                     type="button"
-                    aria-label={hasStarted ? "Continuă" : "Start"}
+                    aria-label={locked ? "Deblochează" : hasStarted ? "Continuă" : "Start"}
                     aria-busy={isContinueLoading}
                     disabled={isContinueLoading}
                     className={cn(
@@ -633,7 +967,7 @@ export function DashboardLearningPathsCarousel({
                     onClick={(e) => {
                       e.stopPropagation()
                       if (isContinueLoading) return
-                      handleContinueClick(chapterHref)
+                      handleContinueClick(chapterHref, chapter.id)
                     }}
                   >
                     <img
@@ -649,7 +983,7 @@ export function DashboardLearningPathsCarousel({
                 ) : (
                   <button
                     type="button"
-                    aria-label={hasStarted ? "Continuă" : "Start"}
+                    aria-label={locked ? "Deblochează" : hasStarted ? "Continuă" : "Start"}
                     aria-busy={isContinueLoading}
                     disabled={isContinueLoading}
                     className={cn(
@@ -660,7 +994,7 @@ export function DashboardLearningPathsCarousel({
                     onClick={(e) => {
                       e.stopPropagation()
                       if (isContinueLoading) return
-                      handleContinueClick(chapterHref)
+                      handleContinueClick(chapterHref, chapter.id)
                     }}
                   >
                     <BookOpen className="h-14 w-14" />
@@ -684,10 +1018,14 @@ export function DashboardLearningPathsCarousel({
               <StartContinueButton
                 href={chapterHref}
                 hasStarted={hasStarted}
+                locked={locked}
                 colors={colors}
                 isLoading={isContinueLoading}
-                onContinue={handleContinueClick}
+                onContinue={(href) => handleContinueClick(href, chapter.id)}
               />
+              {isActive && unlockError ? (
+                <p className="mt-2 text-center text-xs font-medium text-red-600">{unlockError}</p>
+              ) : null}
             </article>
           )
         })}

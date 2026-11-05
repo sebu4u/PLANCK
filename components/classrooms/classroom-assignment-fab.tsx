@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react"
 import type { CSSProperties } from "react"
-import { ArrowRight, Plus, X } from "lucide-react"
+import { useFormStatus } from "react-dom"
+import { ArrowRight, Loader2, Plus, X } from "lucide-react"
+import { createAssignmentAction } from "@/app/classrooms/actions"
 import {
   useClassroomAssignmentDraft,
   type AssignmentDraftValues,
@@ -13,9 +15,26 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { MOBILE_BOTTOM_NAV_FAB_OFFSET_CLASS } from "@/lib/mobile-app-nav"
+import { supabase } from "@/lib/supabaseClient"
+import { classroomHasProblemCatalog } from "@/lib/classrooms/constants"
+import { getInvataSubjectForChapter } from "@/lib/invata-config"
+import { getPublicLearningPathHubChapters, type LearningPathHubChapter } from "@/lib/supabase-learning-paths"
 
 interface ClassroomAssignmentFabProps {
   classroomId: string
+  subject?: string | null
+}
+
+const INVATA_SUBJECT_LABEL = {
+  fizica: "Fizică",
+  mate: "Matematică",
+  info: "Informatică",
+} as const
+
+function chapterOptionLabel(chapter: LearningPathHubChapter): string {
+  const subject = getInvataSubjectForChapter(chapter)
+  const prefix = subject ? INVATA_SUBJECT_LABEL[subject] : "Traseu"
+  return `${prefix} · ${chapter.title}`
 }
 
 const emptyDraft: AssignmentDraftValues = {
@@ -31,7 +50,26 @@ const emptyDraft: AssignmentDraftValues = {
   shuffleOptions: false,
 }
 
-export function ClassroomAssignmentFab({ classroomId }: ClassroomAssignmentFabProps) {
+function ChapterSubmitButton({ disabled }: { disabled: boolean }) {
+  const { pending } = useFormStatus()
+  return (
+    <button
+      type="submit"
+      disabled={disabled || pending}
+      className={cn(
+        "dashboard-start-glow inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-[#8b5cf6] to-[#7c3aed] px-4 py-3 text-sm font-semibold text-white shadow-[0_4px_0_#5b21b6]",
+        (disabled || pending) && "cursor-not-allowed opacity-60",
+      )}
+    >
+      <span className="relative z-[1] inline-flex items-center justify-center gap-2">
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+        {pending ? "Se postează…" : "Postează tema"}
+      </span>
+    </button>
+  )
+}
+
+export function ClassroomAssignmentFab({ classroomId, subject = null }: ClassroomAssignmentFabProps) {
   const [open, setOpen] = useState(false)
   const { draft, isPickingForClassroom, startPicking } = useClassroomAssignmentDraft()
   const [title, setTitle] = useState("")
@@ -44,8 +82,17 @@ export function ClassroomAssignmentFab({ classroomId }: ClassroomAssignmentFabPr
   const [windowEnd, setWindowEnd] = useState("")
   const [timeLimitMinutes, setTimeLimitMinutes] = useState("")
   const [shuffleOptions, setShuffleOptions] = useState(false)
+  const [source, setSource] = useState<"probleme" | "capitol">("probleme")
+  const [chapters, setChapters] = useState<LearningPathHubChapter[]>([])
+  const [chaptersLoaded, setChaptersLoaded] = useState(false)
+  const [chapterId, setChapterId] = useState("")
 
   const isPicking = isPickingForClassroom(classroomId)
+  const canPickProblems = classroomHasProblemCatalog(subject)
+
+  useEffect(() => {
+    if (!canPickProblems) setSource("capitol")
+  }, [canPickProblems])
 
   const currentDraft = useMemo(
     () => (isPicking ? draft : emptyDraft),
@@ -66,7 +113,29 @@ export function ClassroomAssignmentFab({ classroomId }: ClassroomAssignmentFabPr
     setShuffleOptions(currentDraft.shuffleOptions)
   }, [currentDraft, open])
 
-  const canContinue = title.trim().length > 0
+  useEffect(() => {
+    if (!open || source !== "capitol" || chaptersLoaded) return
+    let cancelled = false
+    void getPublicLearningPathHubChapters(supabase).then((rows) => {
+      if (cancelled) return
+      const preferred = subject === "matematica" ? "mate" : subject === "informatica" ? "info" : subject === "fizica" ? "fizica" : null
+      const visible = rows.filter((chapter) => chapter.slug && chapter.generation_status !== "creating" && chapter.generation_status !== "failed")
+      visible.sort((left, right) => {
+        const leftRank = preferred && getInvataSubjectForChapter(left) === preferred ? 0 : 1
+        const rightRank = preferred && getInvataSubjectForChapter(right) === preferred ? 0 : 1
+        if (leftRank !== rightRank) return leftRank - rightRank
+        return left.title.localeCompare(right.title, "ro")
+      })
+      setChapters(visible)
+      setChaptersLoaded(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [chaptersLoaded, open, source, subject])
+
+  const canContinue = title.trim().length > 0 && (source !== "capitol" || chapterId.length > 0)
+  const chapterSource = kind === "homework" && source === "capitol"
 
   const handleContinue = () => {
     if (!canContinue) return
@@ -119,7 +188,7 @@ export function ClassroomAssignmentFab({ classroomId }: ClassroomAssignmentFabPr
             <div className="min-w-0 space-y-1">
               <DialogTitle className="text-left text-lg font-semibold text-[#111827]">Temă nouă</DialogTitle>
               <p className="hidden text-sm text-[#5f6368] md:block">
-                Completează detaliile temei, apoi mergi în catalog ca să alegi exercițiile.
+                Poți da exerciții din catalogul materiei sau un capitol din traseele de fizică, matematică și informatică.
               </p>
             </div>
             <button
@@ -173,6 +242,62 @@ export function ClassroomAssignmentFab({ classroomId }: ClassroomAssignmentFabPr
                 />
               </div>
 
+              {kind === "homework" && classroomHasProblemCatalog(subject) ? (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-[#111827]">Conținut</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSource("probleme")}
+                      className={cn(
+                        "rounded-xl border px-3 py-2 text-sm font-medium",
+                        source === "probleme"
+                          ? "border-[#1a73e8] bg-[#e8f0fe] text-[#174ea6]"
+                          : "border-[#e5e7eb] text-[#374151]",
+                      )}
+                    >
+                      Exerciții din catalog
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSource("capitol")}
+                      className={cn(
+                        "rounded-xl border px-3 py-2 text-sm font-medium",
+                        source === "capitol"
+                          ? "border-[#1a73e8] bg-[#e8f0fe] text-[#174ea6]"
+                          : "border-[#e5e7eb] text-[#374151]",
+                      )}
+                    >
+                      Capitol din traseu
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {chapterSource ? (
+                <div className="space-y-2">
+                  <label htmlFor="assignment-chapter" className="text-sm font-medium text-[#111827]">
+                    Capitol
+                  </label>
+                  <select
+                    id="assignment-chapter"
+                    value={chapterId}
+                    onChange={(event) => setChapterId(event.target.value)}
+                    className="h-10 w-full rounded-md border border-[#d1d5db] bg-white px-3 text-sm"
+                  >
+                    <option value="">{chaptersLoaded ? "Alege un capitol" : "Se încarcă traseele…"}</option>
+                    {chapters.map((chapter) => (
+                      <option key={chapter.id} value={chapter.id}>
+                        {chapterOptionLabel(chapter)}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-[#6b7280]">
+                    Elevul parcurge capitolul întreg în traseu. Capitolul dat la temă se deschide fără cheie.
+                  </p>
+                </div>
+              ) : null}
+
               <AssignmentDraftFields
                 kind={kind}
                 status={status}
@@ -191,6 +316,20 @@ export function ClassroomAssignmentFab({ classroomId }: ClassroomAssignmentFabPr
               />
 
               <div className="border-t border-[#e8eaed] pt-4">
+                {chapterSource ? (
+                  <form action={createAssignmentAction}>
+                    <input type="hidden" name="classroom_id" value={classroomId} />
+                    <input type="hidden" name="title" value={title.trim()} />
+                    <input type="hidden" name="description" value={description.trim()} />
+                    <input type="hidden" name="deadline" value={deadline} />
+                    <input type="hidden" name="kind" value={kind} />
+                    <input type="hidden" name="status" value={status} />
+                    <input type="hidden" name="late_policy" value={latePolicy} />
+                    <input type="hidden" name="learning_path_chapter_id" value={chapterId} />
+                    <ChapterSubmitButton disabled={!canContinue} />
+                  </form>
+                ) : null}
+                {chapterSource ? null : (
                 <button
                   type="button"
                   onClick={handleContinue}
@@ -206,6 +345,7 @@ export function ClassroomAssignmentFab({ classroomId }: ClassroomAssignmentFabPr
                     <ArrowRight className="h-4 w-4" aria-hidden />
                   </span>
                 </button>
+                )}
               </div>
             </div>
           </div>

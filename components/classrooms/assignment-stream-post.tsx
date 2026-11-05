@@ -68,7 +68,7 @@ export function AssignmentStreamPost({ classroomId, assignment }: AssignmentStre
             </p>
           ) : null}
           <p className="text-[11px] text-[#9ca3af]">
-            {assignment.problem_count} probleme
+            {assignment.learning_path_chapter_id ? "Capitol din traseu" : `${assignment.problem_count} probleme`}
             {typeof assignment.submitted_count === "number" && typeof assignment.student_count === "number"
               ? ` · ${assignment.submitted_count}/${assignment.student_count} trimiși`
               : ""}

@@ -9,6 +9,11 @@ import { FreePlanComparisonOverlay } from "@/components/invata/free-plan-compari
 import { useOnboardingTrialOfferWindow } from "@/hooks/use-onboarding-trial-offer-window"
 import { useSubscriptionPlan } from "@/hooks/use-subscription-plan"
 import { useToast } from "@/hooks/use-toast"
+import {
+  BLACK_FRIDAY_DEADLINE_LABEL,
+  BLACK_FRIDAY_MONTHLY_RON,
+  isBlackFridayActive,
+} from "@/lib/black-friday-discount"
 import { playButtonClickSound } from "@/lib/platform-sounds"
 import { startPremiumCheckout } from "@/lib/stripe-checkout-client"
 import { supabase } from "@/lib/supabaseClient"
@@ -101,6 +106,8 @@ export function PremiumUpgradeBanner({
 
   if (isPaid) return null
 
+  const blackFriday = isBlackFridayActive()
+
   const resolvedDefaultMessage =
     defaultMessage ?? (
       <>
@@ -113,11 +120,18 @@ export function PremiumUpgradeBanner({
     <>
       <button
         type="button"
-        onClick={trialOffer.active ? () => void handleStartTrial() : handleOpen}
-        disabled={trialOffer.active && checkoutLoading}
+        onClick={
+          blackFriday
+            ? () => router.push("/pricing")
+            : trialOffer.active
+              ? () => void handleStartTrial()
+              : handleOpen
+        }
+        disabled={!blackFriday && trialOffer.active && checkoutLoading}
         className={cn(
           "burger:hidden",
           PREMIUM_UPGRADE_BANNER_SHELL_CLASS,
+          blackFriday && "gap-1.5 px-3 py-2 burger:gap-2.5 burger:px-4 burger:py-2.5",
           compact && "gap-1.5 px-3 py-1.5",
           className,
         )}
@@ -126,7 +140,11 @@ export function PremiumUpgradeBanner({
           <span
             className={cn(
               "relative flex-shrink-0",
-              compact ? "h-5 w-5" : "h-8 w-8 sm:h-9 sm:w-9",
+              compact
+                ? "h-5 w-5"
+                : blackFriday
+                  ? "h-5 w-5 burger:h-8 burger:w-8"
+                  : "h-8 w-8 sm:h-9 sm:w-9",
             )}
           >
             <Image
@@ -139,7 +157,26 @@ export function PremiumUpgradeBanner({
           </span>
         ) : null}
 
-        {trialOffer.active ? (
+        {blackFriday ? (
+          <span
+            className={cn(
+              PREMIUM_UPGRADE_BANNER_TEXT_CLASS,
+              "inline-flex flex-nowrap items-center justify-center gap-x-1.5 whitespace-nowrap text-[12px] leading-none burger:whitespace-normal burger:text-[15px]",
+              compact && "text-[12px] font-semibold sm:text-[12px]",
+            )}
+          >
+            <span className="burger:hidden">
+              Black Friday · prima lună{" "}
+              <span className="font-extrabold">{BLACK_FRIDAY_MONTHLY_RON} RON</span>
+            </span>
+            <span className="hidden burger:inline">
+              Black Friday: prima lună de Premium la{" "}
+              <span className="font-extrabold">{BLACK_FRIDAY_MONTHLY_RON} RON</span>, până pe{" "}
+              {BLACK_FRIDAY_DEADLINE_LABEL}.
+            </span>
+            <PremiumBannerGradientLink>Profită</PremiumBannerGradientLink>
+          </span>
+        ) : trialOffer.active ? (
           <span
             className={cn(
               PREMIUM_UPGRADE_BANNER_TEXT_CLASS,

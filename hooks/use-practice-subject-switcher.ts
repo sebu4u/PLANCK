@@ -32,7 +32,7 @@ export function usePracticeSubjectSwitcher(
   const onSelected = options?.onSelected
   const router = useRouter()
   const pathname = usePathname()
-  const { user, refreshProfile } = useAuth()
+  const { user, refreshProfile, userType } = useAuth()
   const celebration = useSubjectChangeCelebrationOptional()
   const [isSaving, setIsSaving] = useState(false)
 
@@ -49,7 +49,11 @@ export function usePracticeSubjectSwitcher(
         if (user?.id) {
           const { error } = await supabase
             .from("profiles")
-            .update({ preferred_materie: next })
+            .update(
+              userType === "profesor"
+                ? { teaching_materie: next, preferred_materie: next }
+                : { preferred_materie: next },
+            )
             .eq("user_id", user.id)
 
           if (error) {
@@ -86,6 +90,7 @@ export function usePracticeSubjectSwitcher(
       refreshProfile,
       router,
       user?.id,
+      userType,
     ],
   )
 

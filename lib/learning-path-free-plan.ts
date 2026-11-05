@@ -1,5 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js"
-import { ONBOARDING_CUSTOM_LESSON_CHAPTER_SLUG } from "@/lib/onboarding-custom-lesson"
 import { learningPathHasArchiveTag } from "@/lib/learning-path-tags"
 
 /** Capitole accesibile în preview gratuit (plan free + vizitator neautentificat). */
@@ -16,7 +14,6 @@ export const FREE_PREVIEW_LEARNING_PATH_CHAPTER_SLUGS = [
 ] as const
 
 export const FREE_LEARNING_PATH_CHAPTER_SLUG = "cinematica"
-export const FREE_PLAN_LEARNING_PATH_ITEM_LIMIT = 10
 /** Trasee personalizate generate de un user free (cont obligatoriu). */
 export const FREE_PLAN_PERSONALIZED_LEARNING_PATH_LIMIT = 1
 
@@ -59,60 +56,4 @@ export function resolveLearningPathHubChapterSplit<T extends FreePlanHubChapterS
   }
 
   return { visibleChapters, archivedChapters }
-}
-
-/**
- * Client-safe (no `unstable_cache`) counterpart of the onboarding-lesson-id lookup in
- * `lib/learning-path-hub-cache.ts`, for UI that needs the free-plan quota outside of a
- * server/RSC context (e.g. the free-plan mobile dashboard).
- */
-async function getOnboardingCustomLessonIdsForClient(client: SupabaseClient): Promise<string[]> {
-  const { data: chapter } = await client
-    .from("learning_path_chapters")
-    .select("id")
-    .eq("slug", ONBOARDING_CUSTOM_LESSON_CHAPTER_SLUG)
-    .maybeSingle()
-
-  if (!chapter) return []
-
-  const { data: lessons, error } = await client
-    .from("learning_path_lessons")
-    .select("id")
-    .eq("chapter_id", chapter.id)
-
-  if (error) {
-    console.error("Error fetching onboarding custom lesson ids:", error)
-    return []
-  }
-
-  return (lessons || []).map((lesson) => lesson.id)
-}
-
-/**
- * Remaining items out of the free-plan's global `FREE_PLAN_LEARNING_PATH_ITEM_LIMIT` quota
- * for `userId`, excluding onboarding-lesson completions (always-unlocked chapter, see
- * `lib/learning-path-access.ts`). Safe to call from client components.
- */
-export async function getFreePlanItemsRemainingForUser(
-  client: SupabaseClient,
-  userId: string,
-): Promise<number> {
-  const onboardingLessonIds = await getOnboardingCustomLessonIdsForClient(client)
-
-  let progressCountQuery = client
-    .from("user_learning_path_item_progress")
-    .select("item_id, learning_path_lesson_items!inner(lesson_id)", { count: "exact", head: true })
-    .eq("user_id", userId)
-
-  if (onboardingLessonIds.length > 0) {
-    progressCountQuery = progressCountQuery.not(
-      "learning_path_lesson_items.lesson_id",
-      "in",
-      `(${onboardingLessonIds.join(",")})`,
-    )
-  }
-
-  const { count } = await progressCountQuery
-  const itemsSolved = Number(count ?? 0)
-  return Math.max(0, FREE_PLAN_LEARNING_PATH_ITEM_LIMIT - itemsSolved)
 }

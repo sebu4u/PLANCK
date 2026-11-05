@@ -24,10 +24,8 @@ import {
 } from "@/lib/supabase-learning-paths"
 import { sanitizeTestContentJson } from "@/lib/learning-path-test"
 import { cookies } from "next/headers"
-import { FREE_PLAN_LEARNING_PATH_ITEM_LIMIT } from "@/lib/learning-path-free-plan"
 import {
   GUEST_LEARNING_PATH_PROGRESS_COOKIE,
-  countGuestCompletedLearningPathItems,
   getGuestCompletedItemIdsForLesson,
   parseGuestLearningPathProgress,
 } from "@/lib/guest-learning-path-cookie"
@@ -154,8 +152,9 @@ export default async function InvataLessonDetailPage({
     notFound()
   }
 
-  const access = await getLearningPathAccess(chapter)
-  const showRealContent = access.mode === "full" || access.mode === "free-preview"
+  const access = await getLearningPathAccess(chapter, lesson)
+  const showRealContent = access.mode === "full" || access.mode === "browse"
+  const itemGate = access.mode === "full" ? "open" : access.needsAuth ? "auth" : "locked"
 
   const canonicalRedirect = learningPathUrlNeedsCanonicalRedirect(chapterSlug, lessonSlug, chapter, lesson)
   if (canonicalRedirect) {
@@ -178,18 +177,14 @@ export default async function InvataLessonDetailPage({
   let completedItemIdList: string[] = []
 
   let guestProgressMap = parseGuestLearningPathProgress(undefined)
-  if (access.mode === "free-preview" && !user) {
+  if (!user && access.mode === "browse") {
     const cookieStore = await cookies()
     guestProgressMap = parseGuestLearningPathProgress(
       cookieStore.get(GUEST_LEARNING_PATH_PROGRESS_COOKIE)?.value
     )
   }
-  const guestGlobalSolved =
-    access.mode === "free-preview" && !user
-      ? countGuestCompletedLearningPathItems(guestProgressMap)
-      : 0
   const guestLessonCompleted =
-    access.mode === "free-preview" && !user
+    !user && access.mode === "browse"
       ? getGuestCompletedItemIdsForLesson(guestProgressMap, lesson.id)
       : []
 
@@ -203,22 +198,12 @@ export default async function InvataLessonDetailPage({
       completedItemIdList = Array.from(completedItemIds)
       initialSelectedItemId =
         getNextIncompleteLearningPathItem(items, completedItemIds)?.id ?? items[items.length - 1]?.id ?? null
-    } else if (access.mode === "free-preview") {
+    } else if (access.mode === "browse") {
       completedItemIdList = guestLessonCompleted
       initialSelectedItemId =
         getNextIncompleteLearningPathItem(items, guestLessonCompleted)?.id ?? items[items.length - 1]?.id ?? null
     }
   }
-
-  const freeAccess =
-    access.mode === "free-preview"
-      ? {
-          itemsSolved: user ? access.itemsSolved : guestGlobalSolved,
-          itemsRemaining: user
-            ? access.itemsRemaining
-            : Math.max(0, FREE_PLAN_LEARNING_PATH_ITEM_LIMIT - guestGlobalSolved),
-        }
-      : null
 
   return (
     <>
@@ -233,7 +218,7 @@ export default async function InvataLessonDetailPage({
               nextLesson={nextLesson}
               initialSelectedItemId={initialSelectedItemId}
               completedItemIds={completedItemIdList}
-              freeAccess={freeAccess}
+              itemGate={itemGate}
             />
             {items.length === 0 ? <MarkLearningPathLessonProgress lessonId={lesson.id} /> : null}
           </>

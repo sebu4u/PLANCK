@@ -5,9 +5,7 @@ import {
   LEARNING_PATHS_TITLE,
   PLANCKCODE_DESCRIPTION,
   QUIZ_COUNT,
-  VIDEO_SOLUTIONS_COUNT,
   TEACHER_VERIFICATION,
-  TESTIMONIALS_LABEL,
   FAQ_ITEMS,
 } from '@/lib/platform-marketing'
 
@@ -232,33 +230,40 @@ export const articleStructuredData = (articleData: {
 })
 
 // AboutPage structured data for /despre
+// References EducationalOrganization lightly — full Organization lives in root layout.
 export const aboutPageStructuredData = {
   "@context": "https://schema.org",
   "@type": "AboutPage",
-  "name": "Despre PLANCK – Trasee, Grile, Video și Echipa Noastră",
-  "description": `Planck Academy te ajută să obții nota dorită la clasă, BAC sau admitere. ${QUIZ_COUNT} grile, ${VIDEO_SOLUTIONS_COUNT} soluții video, ${TESTIMONIALS_LABEL}. ${TEACHER_VERIFICATION}.`,
+  "name": "Despre PLANCK – pregătire interactivă pentru Bacalaureat și admitere",
+  "description":
+    "PLANCK este o platformă educațională interactivă pentru elevii de liceu din România. Acoperă Matematică, Fizică, Biologie, Chimie și Informatică, cu accent pe înțelegere, explicații clare și pregătire pentru Bacalaureat și admitere.",
   "url": `${PLATFORM_SITE_URL}/despre`,
+  "inLanguage": "ro-RO",
+  "about": {
+    "@type": "EducationalOrganization",
+    "name": "PLANCK",
+    "url": PLATFORM_SITE_URL,
+  },
   "mainEntity": {
     "@type": "EducationalOrganization",
-    "name": "Planck Academy",
+    "name": "PLANCK",
     "url": PLATFORM_SITE_URL,
-    "description": PLATFORM_DESCRIPTION,
-    "foundingDate": "2024",
-    "founder": [
-      {
-        "@type": "Person",
-        "name": "Mițurcă Sebastian",
-        "jobTitle": "Co-fondator & Dezvoltator"
-      },
-      {
-        "@type": "Person",
-        "name": "Avram Marina",
-        "jobTitle": "Co-fondator & Content Creator"
-      }
+    "description":
+      "Platformă educațională interactivă în limba română pentru elevii de liceu care se pregătesc pentru Bacalaureat și admitere la facultate.",
+    "founder": {
+      "@type": "Person",
+      "name": "Sebastian Mițurcă",
+      "jobTitle": "Fondator",
+    },
+    "teaches": [
+      "Mathematics",
+      "Physics",
+      "Biology",
+      "Chemistry",
+      "Computer Science",
     ],
-    "teaches": ["Physics", "Mathematics", "Computer Science", "Biology"],
-    "educationalLevel": "High school"
-  }
+    "educationalLevel": "High school",
+  },
 }
 
 // Learning Resource Structured Data for Planck Sketch

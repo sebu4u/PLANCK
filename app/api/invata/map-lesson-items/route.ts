@@ -43,7 +43,8 @@ export async function GET(request: NextRequest) {
       routeSlug,
       chapterSlug,
       userId: user?.id ?? null,
-      progressClient: user ? supabase : null,
+      user,
+      progressClient: supabase,
       guestProgressMap,
     })
 

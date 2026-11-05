@@ -39,7 +39,7 @@ export type MetaCheckoutOffer = {
   interval: PremiumBillingInterval
   value: number
   contentName: string
-  campaign?: 'earlybird' | 'back2school'
+  campaign?: 'earlybird' | 'back2school' | 'blackfriday'
 }
 
 function normalizeEmail(email: string): string | null {
@@ -60,8 +60,9 @@ function normalizePhone(phone: string): string | null {
   return e164
 }
 
-function premiumName(interval: PremiumBillingInterval, campaign?: 'earlybird' | 'back2school'): string {
+function premiumName(interval: PremiumBillingInterval, campaign?: 'earlybird' | 'back2school' | 'blackfriday'): string {
   if (campaign === 'earlybird' && interval === 'year') return 'Planck Premium anual earlybird'
+  if (campaign === 'blackfriday' && interval === 'month') return 'Planck Premium lunar Black Friday'
   if (campaign === 'back2school' && interval === 'month') return 'Planck Premium lunar Back2School'
   if (interval === 'week') return 'Planck Premium săptămânal'
   if (interval === 'year') return 'Planck Premium anual'
@@ -70,7 +71,7 @@ function premiumName(interval: PremiumBillingInterval, campaign?: 'earlybird' | 
 
 function premiumCommerceParams(
   interval: PremiumBillingInterval,
-  options?: { value?: number; campaign?: 'earlybird' | 'back2school' },
+  options?: { value?: number; campaign?: 'earlybird' | 'back2school' | 'blackfriday' },
 ): MetaCommerceParams {
   const value = options?.value ?? (
     options?.campaign === 'earlybird' && interval === 'year'
@@ -82,7 +83,9 @@ function premiumCommerceParams(
       ? '_earlybird'
       : options?.campaign === 'back2school'
         ? '_back2school'
-        : ''
+        : options?.campaign === 'blackfriday'
+          ? '_blackfriday'
+          : ''
   const contentId = `premium_${interval}${campaignSuffix}`
   return {
     content_ids: [contentId],

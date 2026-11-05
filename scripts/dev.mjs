@@ -110,7 +110,15 @@ function withHeapLimit(env) {
   }
 }
 
+const wantsClean = process.argv.slice(2).some((arg) => arg === 'clean' || arg === '--clean')
+
 await freeDevPorts()
+
+if (wantsClean && existsSync(nextDir)) {
+  console.log('[dev] Removing .next (clean)...')
+  rmSync(nextDir, { recursive: true, force: true })
+}
+
 pruneStaleDevOutput()
 
 const child = spawn('pnpm', ['exec', 'next', 'dev', '--turbo', '-p', '3000'], {

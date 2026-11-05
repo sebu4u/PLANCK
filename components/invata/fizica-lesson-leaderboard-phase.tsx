@@ -42,7 +42,7 @@ function LeaderboardRow({
   return (
     <div
       className={cn(
-        "grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 transition-[transform,box-shadow] duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]",
         entry.isUser
           ? "border border-emerald-200 bg-emerald-50/95"
           : "border border-transparent bg-white/70",

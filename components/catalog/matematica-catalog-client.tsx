@@ -9,15 +9,13 @@ import { useAuth } from "@/components/auth-provider"
 import { PROBLEMS_BG_AVATAR_SRC } from "@/lib/planck-catalog-avatar"
 import { cn } from "@/lib/utils"
 import { SubjectCatalogLayout } from "@/components/catalog/subject-catalog-layout"
+import { type FilterState } from "@/components/problems/problems-catalog-sidebar"
+import { mapNumericClassToLabel } from "@/lib/catalog-class-labels"
 import {
-  CATALOG_CLASS_OPTIONS,
-  type FilterState,
-} from "@/components/problems/problems-catalog-sidebar"
-import {
-  CATALOG_CLASS_OPTIONS as CLASS_OPTIONS,
-  mapNumericClassToLabel,
-} from "@/lib/catalog-class-labels"
-import { mergeMatematicaChaptersByClass, MATEMATICA_CATALOG_CHAPTER_OPTIONS } from "@/lib/matematica-catalog-chapters"
+  MATEMATICA_CATALOG_CHAPTER_OPTIONS,
+  MATEMATICA_CATALOG_CLASS_OPTIONS,
+  mergeMatematicaChaptersByClass,
+} from "@/lib/matematica-catalog-chapters"
 import {
   buildProgressByClass,
   DIFFICULTY_ORDER,
@@ -35,15 +33,14 @@ import { CatalogMobileTopBanner } from "@/components/catalog/catalog-mobile-top-
 const STORAGE_PREFIX = "matematicaCatalog"
 const VALID_PROGRESS: FilterState["progress"][] = ["Toate", "Nerezolvate", "Rezolvate"]
 
-const MATEMATICA_CLASS_CARD_COPY: Record<(typeof CLASS_OPTIONS)[number], { title: string; subtitle: string }> = {
+const MATEMATICA_CLASS_CARD_COPY: Record<(typeof MATEMATICA_CATALOG_CLASS_OPTIONS)[number], { title: string; subtitle: string }> = {
   "a 9-a": { title: "Clasa a IX-a", subtitle: "Algebră și geometrie de bază" },
   "a 10-a": { title: "Clasa a X-a", subtitle: "Funcții, ecuații și geometrie" },
   "a 11-a": { title: "Clasa a XI-a", subtitle: "Analiză, trigonometrie și combinatorică" },
-  "a 12-a": { title: "Clasa a XII-a", subtitle: "Pregătire BAC și probleme de sinteză" },
 }
 
-function getStorageKey(key: string) {
-  return `${STORAGE_PREFIX}:${key}`
+function getStorageKey(key: string, namespace = "") {
+  return `${STORAGE_PREFIX}${namespace ? `:${namespace}` : ""}:${key}`
 }
 
 function loadStoredFilters(storageKey: string): FilterState | null {
@@ -91,7 +88,7 @@ function loadStoredPage(storageKey: string): number | null {
 function loadStoredSelectedClass(storageKey: string): string | null {
   try {
     const storedClass = sessionStorage.getItem(storageKey)
-    if (storedClass && CLASS_OPTIONS.includes(storedClass as (typeof CLASS_OPTIONS)[number])) {
+    if (storedClass && MATEMATICA_CATALOG_CLASS_OPTIONS.includes(storedClass as (typeof MATEMATICA_CATALOG_CLASS_OPTIONS)[number])) {
       return storedClass
     }
   } catch {
@@ -119,14 +116,23 @@ function saveStoredPage(storageKey: string, page: number) {
 interface MatematicaCatalogClientProps {
   initialProblems: MathProblem[]
   initialChapter?: string
+  assignmentPicker?: {
+    selectedProblemIds: string[]
+    onAddProblem: (problemId: string) => void
+  }
 }
 
-export function MatematicaCatalogClient({ initialProblems, initialChapter }: MatematicaCatalogClientProps) {
+export function MatematicaCatalogClient({ initialProblems, initialChapter, assignmentPicker }: MatematicaCatalogClientProps) {
   const { isAdmin } = useAuth()
 
-  const filtersStorageKey = getStorageKey("filters")
-  const pageStorageKey = getStorageKey("page")
-  const selectedClassStorageKey = getStorageKey("selectedClass")
+  const storageNamespace = assignmentPicker ? "assignment" : ""
+  const filtersStorageKey = getStorageKey("filters", storageNamespace)
+  const pageStorageKey = getStorageKey("page", storageNamespace)
+  const selectedClassStorageKey = getStorageKey("selectedClass", storageNamespace)
+  const selectedProblemIds = useMemo(
+    () => new Set(assignmentPicker?.selectedProblemIds ?? []),
+    [assignmentPicker?.selectedProblemIds],
+  )
 
   const normalizedInitialChapter = typeof initialChapter === "string" ? initialChapter.trim() : ""
   const defaultFilters: FilterState = {
@@ -175,7 +181,7 @@ export function MatematicaCatalogClient({ initialProblems, initialChapter }: Mat
   // Always ask for class on first visit; restore from sessionStorage within the same tab session.
   const requiresClassSelection = true
   const catalogReady = Boolean(selectedClassGate)
-  const effectiveUserClass = selectedClassGate ?? CLASS_OPTIONS[0]
+  const effectiveUserClass = selectedClassGate ?? MATEMATICA_CATALOG_CLASS_OPTIONS[0]
 
   const chapterOptions = useMemo(() => {
     const fromDb: Record<string, string[]> = {}
@@ -194,7 +200,7 @@ export function MatematicaCatalogClient({ initialProblems, initialChapter }: Mat
 
   const sidebarConfig = useMemo(
     () => ({
-      classOptions: CATALOG_CLASS_OPTIONS,
+      classOptions: MATEMATICA_CATALOG_CLASS_OPTIONS,
       chapterOptions,
       difficultyOptions: ["Ușor", "Mediu", "Avansat"] as const,
       showProgress: true,
@@ -325,7 +331,7 @@ export function MatematicaCatalogClient({ initialProblems, initialChapter }: Mat
     setMobileSidebarOpen(false)
   }, [])
 
-  const selectClassAndOpenCatalog = (classValue: (typeof CLASS_OPTIONS)[number]) => {
+  const selectClassAndOpenCatalog = (classValue: (typeof MATEMATICA_CATALOG_CLASS_OPTIONS)[number]) => {
     const nextFilters = { ...filters, class: classValue, chapter: "Toate" as const }
     setSelectedClassGate(classValue)
     setFilters(nextFilters)
@@ -357,11 +363,16 @@ export function MatematicaCatalogClient({ initialProblems, initialChapter }: Mat
   return (
     <SubjectCatalogLayout
       catalogReady={catalogReady}
-      onSelectClass={(cls) => selectClassAndOpenCatalog(cls as (typeof CLASS_OPTIONS)[number])}
-      classOptions={CLASS_OPTIONS}
+      onSelectClass={(cls) => selectClassAndOpenCatalog(cls as (typeof MATEMATICA_CATALOG_CLASS_OPTIONS)[number])}
+      classOptions={MATEMATICA_CATALOG_CLASS_OPTIONS}
       classCardCopy={MATEMATICA_CLASS_CARD_COPY}
-      title="Probleme de matematica"
-      subtitle="Exerseaza pe capitole, urmareste progresul si deschide rapid orice problema."
+      embedded={Boolean(assignmentPicker)}
+      title={assignmentPicker ? "Alege exercițiile" : "Probleme de matematica"}
+      subtitle={
+        assignmentPicker
+          ? "Catalog de matematică. Adaugă problemele potrivite pentru tema clasei."
+          : "Exerseaza pe capitole, urmareste progresul si deschide rapid orice problema."
+      }
       filters={filters}
       onFilterChange={handleFilterChange}
       progressByClass={progressByClass}
@@ -376,9 +387,11 @@ export function MatematicaCatalogClient({ initialProblems, initialChapter }: Mat
       onProblemsScroll={() => {}}
       topSlot={<CatalogMobileTopBanner />}
       headerPrefix={
+        assignmentPicker ? null : (
         <div className="hidden burger:block">
           <PracticeSubjectSwitcher currentSubject="matematica" />
         </div>
+        )
       }
     >
       <div className="relative pt-2">
@@ -412,6 +425,14 @@ export function MatematicaCatalogClient({ initialProblems, initialChapter }: Mat
                     solved={solvedProblems.includes(problem.id)}
                     isAdmin={isAdmin}
                     onUpdated={handleProblemUpdated}
+                    assignmentActions={
+                      assignmentPicker
+                        ? {
+                            selected: selectedProblemIds.has(problem.id),
+                            onAdd: () => assignmentPicker.onAddProblem(problem.id),
+                          }
+                        : undefined
+                    }
                   />
                 ))}
               </div>

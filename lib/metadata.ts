@@ -321,20 +321,24 @@ export const pageMetadata: Record<string, Metadata> = {
   },
 
   about: {
-    title: pageTitle('Despre Planck'),
-    description: `Planck Academy te ajută să obții nota dorită la clasă, BAC sau admitere. Trasee de învățare 9–12, ${QUIZ_COUNT} grile, ${VIDEO_SOLUTIONS_COUNT} soluții video, ${TESTIMONIALS_LABEL}. ${TEACHER_VERIFICATION}.`,
-    keywords: "despre planck, echipa planck, trasee invatare, grile liceu, Insight AI, PlanckCode, Planck Sketch, Raptor1, platformă educațională, IDE C++ Python online",
+    title: pageTitle('PLANCK – pregătire interactivă pentru Bacalaureat și admitere'),
+    description:
+      "PLANCK este o platformă educațională interactivă pentru elevii de liceu din România: Matematică, Fizică, Biologie, Chimie și Informatică — pregătire pentru Bacalaureat și admitere, cu explicații clare și învățare activă.",
+    keywords:
+      "despre planck, planck academy, platformă educațională liceu, bacalaureat, admitere facultate, matematică, fizică, biologie, chimie, informatică, învățare interactivă",
     alternates: {
       canonical: '/despre',
     },
     openGraph: {
-      title: "Despre Planck — Echipa și Misiunea Noastră",
-      description: `Platformă pentru nota dorită la clasă, BAC și admitere. Trasee complete, ${QUIZ_COUNT} grile, Insight AI, PlanckCode și Planck Sketch.`,
+      title: "PLANCK – pregătire interactivă pentru Bacalaureat și admitere",
+      description:
+        "Platformă educațională interactivă pentru elevii de liceu din România. Cinci materii: Matematică, Fizică, Biologie, Chimie și Informatică.",
       url: `${PLATFORM_SITE_URL}/despre`,
     },
     twitter: {
-      title: "Despre Planck — Echipa și Misiunea Noastră",
-      description: `Planck Academy – trasee de învățare, ${QUIZ_COUNT} grile, ${VIDEO_SOLUTIONS_COUNT} soluții video, ${TEACHER_VERIFICATION}.`,
+      title: "PLANCK – pregătire interactivă pentru Bacalaureat și admitere",
+      description:
+        "Platformă educațională interactivă pentru elevii de liceu din România. Matematică, Fizică, Biologie, Chimie și Informatică.",
     },
   },
 

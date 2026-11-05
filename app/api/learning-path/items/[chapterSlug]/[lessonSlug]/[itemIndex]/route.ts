@@ -24,6 +24,7 @@ export async function GET(
           headers: { "Cache-Control": "private, no-store" },
         })
       case "locked":
+      case "key_locked":
         return NextResponse.json({ error: "locked" }, { status: 403 })
       case "invalid_index":
       case "not_found":
