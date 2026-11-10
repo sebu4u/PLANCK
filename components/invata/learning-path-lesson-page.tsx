@@ -22,6 +22,12 @@ import { markLearningPathUnlocksChanged } from "@/lib/learning-path-key-events"
 import { FizicaLessonIrisTransition } from "@/components/invata/fizica-lesson-iris-transition"
 import { LearningPathUpNextSection } from "@/components/invata/learning-path-up-next-section"
 import { cn } from "@/lib/utils"
+import { AI_LEARNING_PATH_MARKER } from "@/lib/learning-path-ai"
+
+const AI_PATH_CREATOR = {
+  name: "Eva Nastase",
+  imageSrc: "/images/team/eva-nastase.png",
+} as const
 
 function scrollLearningPathItemIntoView(itemId: string, behavior: ScrollBehavior = "smooth") {
   document.getElementById(`learning-path-item-node-${itemId}`)?.scrollIntoView({ block: "center", behavior })
@@ -394,6 +400,16 @@ export function LearningPathLessonPage({
               <p className="mt-3 text-sm font-semibold text-[#22192d] lg:mt-4">
                 {items.length} {items.length === 1 ? "lecție" : "lecții"}
               </p>
+              {chapter.problem_category === AI_LEARNING_PATH_MARKER ? (
+                <p className="mt-3 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#22192d] lg:justify-start">
+                  <img
+                    src={AI_PATH_CREATOR.imageSrc}
+                    alt={AI_PATH_CREATOR.name}
+                    className="h-8 w-8 shrink-0 rounded-full object-cover object-top ring-2 ring-[#e5e5e5]"
+                  />
+                  <span>Creator: {AI_PATH_CREATOR.name}</span>
+                </p>
+              ) : null}
             </div>
           </aside>
           <Link
