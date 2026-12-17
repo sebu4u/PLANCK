@@ -16,6 +16,7 @@ import {
   getLearningPathLessonHref,
 } from "@/lib/learning-path-routes"
 import { withDashboardItemReturn } from "@/lib/learning-path-item-return"
+import { withChapterIllustration, withLessonIllustration } from "@/lib/learning-path-images"
 import { markLearningPathUnlocksChanged } from "@/lib/learning-path-key-events"
 import { useAuth } from "@/components/auth-provider"
 import { createClient } from "@/lib/supabase/client"
@@ -60,16 +61,19 @@ function getChapterHref(
 }
 
 function LessonPreviewRows({
-  lessons,
+  chapter,
+  lessons: rows,
   variant = "nested",
 }: {
+  chapter: LearningPathChapter
   lessons: LearningPathLesson[]
   variant?: "nested" | "flat"
 }) {
-  if (lessons.length === 0) {
+  if (rows.length === 0) {
     return <p className="text-sm text-[#666666]">Lectiile vor aparea in curand.</p>
   }
 
+  const lessons = rows.map((lesson) => withLessonIllustration(chapter, lesson))
   const rowClass =
     variant === "flat"
       ? "flex items-center gap-2.5 py-1"
@@ -289,7 +293,7 @@ export function DashboardStartedPathCard({
           return
         }
         const loaded = await getLearningPathChapterById(pathId, supabase)
-        if (!cancelled) setPathChapter(loaded)
+        if (!cancelled) setPathChapter(loaded ? withChapterIllustration(loaded) : null)
       })
 
     return () => {
@@ -330,7 +334,7 @@ export function DashboardStartedPathCard({
       const cards = lessons.map((lesson) => {
         const lessonItems = items.filter((item) => item.lesson_id === lesson.id)
         return {
-          lesson,
+          lesson: withLessonIllustration(pathChapter, lesson),
           items: lessonItems,
           completedItemIds: lessonItems.filter((item) => completed.has(item.id)).map((item) => item.id),
         }
@@ -863,7 +867,7 @@ export function DashboardLearningPathsCarousel({
             )}
           >
             <article className="rounded-3xl border-2 border-[#d1d5db] bg-white px-4 py-3">
-              <LessonPreviewRows lessons={activeLessons} variant="flat" />
+              <LessonPreviewRows chapter={activeChapter} lessons={activeLessons} variant="flat" />
               <StartContinueButton
                 href={activeHref}
                 hasStarted={activeHasStarted}
@@ -1011,7 +1015,7 @@ export function DashboardLearningPathsCarousel({
                   className="mx-auto w-[58%]"
                 />
                 <div className="mt-2.5">
-                  <LessonPreviewRows lessons={currentLesson} />
+                  <LessonPreviewRows chapter={chapter} lessons={currentLesson} />
                 </div>
               </div>
 

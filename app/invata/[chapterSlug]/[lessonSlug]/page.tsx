@@ -7,6 +7,7 @@ import { LearningPathLessonPage } from "@/components/invata/learning-path-lesson
 import { LearningPathLessonLockedPreview } from "@/components/invata/learning-path-lesson-locked-preview"
 import { generateMetadata as generatePageMetadata, dynamicTitleSegment } from "@/lib/metadata"
 import { getLearningPathAccess } from "@/lib/learning-path-access"
+import { withLessonIllustration } from "@/lib/learning-path-images"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabaseAdmin"
 import {
@@ -152,6 +153,7 @@ export default async function InvataLessonDetailPage({
     notFound()
   }
 
+  const displayLesson = withLessonIllustration(chapter, lesson)
   const access = await getLearningPathAccess(chapter, lesson)
   const showRealContent = access.mode === "full" || access.mode === "browse"
   const itemGate = access.mode === "full" ? "open" : access.needsAuth ? "auth" : "locked"
@@ -213,7 +215,7 @@ export default async function InvataLessonDetailPage({
           <>
             <LearningPathLessonPage
               chapter={chapter}
-              lesson={lesson}
+              lesson={displayLesson}
               items={items}
               nextLesson={nextLesson}
               initialSelectedItemId={initialSelectedItemId}
@@ -223,7 +225,7 @@ export default async function InvataLessonDetailPage({
             {items.length === 0 ? <MarkLearningPathLessonProgress lessonId={lesson.id} /> : null}
           </>
         ) : (
-          <LearningPathLessonLockedPreview chapter={chapter} lesson={lesson} />
+          <LearningPathLessonLockedPreview chapter={chapter} lesson={displayLesson} />
         )}
       </main>
     </>

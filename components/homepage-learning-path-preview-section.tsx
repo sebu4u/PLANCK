@@ -1,12 +1,8 @@
-"use client"
-
-import { useEffect, useState } from "react"
 import { CheckCircle2, Sparkles } from "lucide-react"
 import {
   QUIZ_COUNT_LABEL,
   VIDEO_SOLUTIONS_LABEL,
 } from "@/lib/platform-marketing"
-import { createClient } from "@/lib/supabase/client"
 
 const PATH_STEPS = [
   {
@@ -24,61 +20,12 @@ const PATH_STEPS = [
 ] as const
 
 const MOCK_LESSONS = [
-  { title: "Traiectoria unui corp", progress: 72 },
-  { title: "Viteza medie", progress: 45 },
-  { title: "Mișcarea rectilinie uniformă", progress: 18 },
+  { title: "Traiectoria unui corp", slug: "traiectoria-unui-corp", progress: 72 },
+  { title: "Viteza medie", slug: "viteza-medie", progress: 45 },
+  { title: "Mișcarea rectilinie uniformă", slug: "miscarea-rectilinie-uniforma", progress: 18 },
 ] as const
 
-function normalizeTitle(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim()
-}
-
 function PathPreviewMockup() {
-  const [imageByTitle, setImageByTitle] = useState<Record<string, string>>({})
-
-  useEffect(() => {
-    const supabase = createClient()
-    let cancelled = false
-
-    async function loadLessonImages() {
-      const { data: chapters } = await supabase
-        .from("learning_path_chapters")
-        .select("id")
-        .ilike("title", "%Cinematica punctului material%")
-        .eq("is_active", true)
-        .limit(1)
-
-      const chapterId = chapters?.[0]?.id
-      if (!chapterId) return
-
-      const { data: lessons } = await supabase
-        .from("learning_path_lessons")
-        .select("title, image_url")
-        .eq("chapter_id", chapterId)
-        .eq("is_active", true)
-        .order("order_index")
-
-      if (cancelled || !lessons) return
-
-      const next: Record<string, string> = {}
-      for (const lesson of lessons) {
-        const imageUrl = typeof lesson.image_url === "string" ? lesson.image_url.trim() : ""
-        if (!imageUrl) continue
-        next[normalizeTitle(lesson.title)] = imageUrl
-      }
-      setImageByTitle(next)
-    }
-
-    void loadLessonImages()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
   return (
     <div className="relative mx-auto w-full max-w-md lg:max-w-none">
       <div
@@ -108,13 +55,11 @@ function PathPreviewMockup() {
               className="flex items-center gap-3 rounded-xl border-[3px] border-[#e6e6e6] bg-white px-3.5 py-3 shadow-[0_4px_0_#e6e6e6]"
             >
               <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#f3f0ff]">
-                {imageByTitle[normalizeTitle(lesson.title)] ? (
-                  <img
-                    src={imageByTitle[normalizeTitle(lesson.title)]}
-                    alt=""
-                    className="h-10 w-10 object-contain"
-                  />
-                ) : null}
+                <img
+                  src={`/images/learning-path/cinematica/${lesson.slug}.webp`}
+                  alt=""
+                  className="h-10 w-10 object-contain"
+                />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-gray-900">{lesson.title}</p>

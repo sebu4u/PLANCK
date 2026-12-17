@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js"
+import { withChapterIllustration } from "@/lib/learning-path-images"
 import { isAdmin } from "@/lib/admin-check"
 import { ONBOARDING_CUSTOM_LESSON_CHAPTER_SLUG } from "@/lib/onboarding-custom-lesson"
 import {
@@ -229,7 +230,7 @@ export async function getFirstPathChoices(supabase: SupabaseClient): Promise<Fir
       chapterId: match.id,
       slug: match.slug,
       title: choice.title,
-      iconUrl: match.icon_url,
+      iconUrl: withChapterIllustration(match).icon_url,
     })
   }
 

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { withChapterIllustration } from '@/lib/learning-path-images';
 import { slugify } from '@/lib/slug';
 import type { InsightAgentIntent, InsightAgentSubject, PlanckResourceReference } from './types';
 
@@ -787,7 +788,7 @@ export async function searchPlanckContentCatalog(
     const chapterSegment = chapter?.slug || chapter?.id || row.chapter_id;
     const lessonSegment = row.slug || row.id;
     const isPracticeItem = row.lesson_type === 'exerseaza';
-    const iconUrl = typeof chapter?.icon_url === 'string' ? chapter.icon_url : null;
+    const iconUrl = chapter ? withChapterIllustration(chapter).icon_url : null;
     candidates.push({
       type: isPracticeItem ? 'problem' : 'learning_path',
       id: String(row.id),

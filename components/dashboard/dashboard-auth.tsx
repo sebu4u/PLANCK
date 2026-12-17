@@ -34,6 +34,7 @@ import {
   type LearningPathLesson,
 } from "@/lib/supabase-learning-paths"
 import { DashboardGradeChart } from "@/components/dashboard/cards/dashboard-grade-chart"
+import { withChapterIllustration } from "@/lib/learning-path-images"
 import { DashboardLearningPathsCarousel } from "@/components/dashboard/cards/dashboard-learning-paths-carousel"
 import { DashboardStudyPlanColumn } from "@/components/dashboard/cards/dashboard-study-plan-column"
 import { FreeMobileDashboard } from "@/components/dashboard/free-mobile/free-mobile-dashboard"
@@ -1700,7 +1701,7 @@ async function fetchDashboardLearningPaths(
   )
 
   return {
-    chapters: selectedChapters,
+    chapters: selectedChapters.map(withChapterIllustration),
     lessonsByChapter,
     startHrefByChapterId,
     levelByChapterId,

@@ -14,6 +14,7 @@ import { motion } from "framer-motion"
 import { BookOpen, ChevronDown, Loader2, Trash2 } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { getLearningPathLessonHref } from "@/lib/learning-path-routes"
+import { withChapterIllustration, withLessonIllustration } from "@/lib/learning-path-images"
 import { cn } from "@/lib/utils"
 import type {
   LearningPathHubChapter,
@@ -307,7 +308,7 @@ function PathLockButton({
 function InvataChapterSection({
   chapter,
   chapterIndex,
-  chapterLessons,
+  chapterLessons: lessons,
   isLocked,
   unlockPending,
   unlockNotice,
@@ -320,6 +321,10 @@ function InvataChapterSection({
 }: InvataChapterSectionProps) {
   const sectionRef = useRegisterInvataChapterSection(chapterIndex)
   const imagesEnabled = useInvataChapterImagesEnabled(chapterIndex)
+  const chapterLessons = useMemo(
+    () => lessons.map((lesson) => withLessonIllustration(chapter, lesson)),
+    [chapter, lessons]
+  )
   const canDeletePersonalizedChapter = chapter.is_personalized === true && !!onDeletePersonalizedChapter
 
   if (isHiddenGeneratingChapter(chapter)) {
@@ -948,6 +953,7 @@ export function LearningPathsList({
           hubUnlockedChapterIdSet.has(chapter.id)),
     )
     return sortLearningPathChaptersForHub(filtered, subjectForSort, startedLastActivityForSort, hubSortOptions)
+      .map(withChapterIllustration)
   }, [deletedChapterIds, hubChapters, hubSortOptions, hubUnlockedChapterIdSet, startedLastActivityForSort, subjectFilter, subjectForSort])
   const visibleArchivedChapters = useMemo(() => {
     const filtered =
@@ -961,6 +967,7 @@ export function LearningPathsList({
                 hubUnlockedChapterIdSet.has(chapter.id)),
           )
     return sortLearningPathChaptersForHub(filtered, subjectForSort, startedLastActivityForSort, hubSortOptions)
+      .map(withChapterIllustration)
   }, [deletedChapterIds, hubArchivedChapters, hubSortOptions, hubUnlockedChapterIdSet, startedLastActivityForSort, subjectFilter, subjectForSort])
 
   useEffect(() => {
