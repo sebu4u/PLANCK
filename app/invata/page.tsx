@@ -19,7 +19,6 @@ import {
 import { createClient } from "@/lib/supabase/server"
 import { InvataChapterImageLoadProvider } from "@/components/invata/invata-chapter-image-load-context"
 import { InvataHubNavProvider } from "@/components/invata/invata-hub-nav-context"
-import { InvataPremiumUpgradeBanner } from "@/components/invata/invata-premium-upgrade-banner"
 import { InvataHubPageClient } from "@/components/invata/invata-hub-page-client"
 import { resolveLearningPathHubChapterSplit } from "@/lib/learning-path-free-plan"
 import {
@@ -118,7 +117,6 @@ export default async function InvataPage({
           preferredSubject={preferredSubject}
           startedLastActivityByChapterId={startedLastActivityByChapterId}
         />
-        <InvataPremiumUpgradeBanner />
       </InvataChapterImageLoadProvider>
     </InvataHubNavProvider>
   )

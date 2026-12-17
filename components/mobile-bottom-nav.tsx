@@ -49,6 +49,7 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
   const { toast } = useToast()
   const [menuOpen, setMenuOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [compact, setCompact] = useState(false)
   const isDark = variant === "dark"
 
   const navItems = isTeacher
@@ -63,6 +64,35 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
 
   useEffect(() => {
     setMenuOpen(false)
+
+    const mobile = window.matchMedia("(max-width: 947px)")
+    // Some pages scroll inside their own panel instead of the document.
+    const positions = new WeakMap<Element, number>()
+    const onScroll = (event: Event) => {
+      const panel = event.target === document ? document.scrollingElement : event.target
+      if (!(panel instanceof Element) || panel.scrollHeight <= panel.clientHeight) return
+
+      // Clamp elastic overscroll and accumulate small movements to avoid flicker.
+      const y = Math.max(0, Math.min(panel.scrollTop, panel.scrollHeight - panel.clientHeight))
+      const previous = positions.get(panel) ?? 0
+      if (y > 0 && Math.abs(y - previous) < 8) return
+      positions.set(panel, y)
+      setCompact(y > previous)
+    }
+
+    const syncViewport = () => {
+      document.removeEventListener("scroll", onScroll, true)
+      setCompact(false)
+      if (mobile.matches) {
+        document.addEventListener("scroll", onScroll, { capture: true, passive: true })
+      }
+    }
+    syncViewport()
+    mobile.addEventListener("change", syncViewport)
+    return () => {
+      mobile.removeEventListener("change", syncViewport)
+      document.removeEventListener("scroll", onScroll, true)
+    }
   }, [pathname])
 
   useEffect(() => {
@@ -164,28 +194,37 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
       <nav
         aria-label="Navigare principală"
         className={cn(
-          "fixed inset-x-0 bottom-0 z-[300] overflow-visible pb-[env(safe-area-inset-bottom,0px)] burger:hidden",
-          isDark ? "border-t border-white/10 bg-[#181818]" : "bg-white",
+          "fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom,0px))] z-[300] mx-auto rounded-full p-1 shadow-[0_6px_24px_rgba(15,23,42,0.14)] ring-1 ring-black/5 backdrop-blur-xl burger:hidden",
+          "transition-[height,max-width] ease-out motion-reduce:transition-none",
+          compact ? "h-[3.25rem] max-w-[19rem] duration-300" : "h-16 max-w-[26rem] duration-200",
+          isDark ? "bg-[#181818]/80 ring-white/10" : "bg-white/80",
         )}
       >
-        <div className="relative flex h-[4.5rem] items-stretch">
+        <div className="flex h-full">
           {navItems.map(({ href, label, icon: Icon, isActive, elevated, imageSrc, hideLabel, showDot }) => {
             const active = isActive(pathname)
             const isProfileTab = href === "/profil"
+            const selected = menuOpen ? isProfileTab : active
             const tabClass = cn(
-              "relative flex min-w-0 flex-1 flex-col items-center justify-center px-1 transition-colors",
+              "relative flex min-w-0 flex-1 items-center justify-center rounded-full transition-colors",
               isDark
-                ? active || (isProfileTab && menuOpen)
-                  ? "text-white"
-                  : "text-white/45"
-                : active || (isProfileTab && menuOpen)
-                  ? "text-blue-600"
-                  : "text-gray-500",
+                ? selected ? "bg-sky-400/15 text-sky-200" : "text-white/75"
+                : selected ? "bg-sky-50 text-sky-700" : "text-zinc-600",
             )
             const tabClusterClass = cn(
               PRESS_SHRINK_CLASS,
               PRESS_SHRINK_STRONG_CLASS,
-              "flex flex-col items-center justify-center gap-0.5",
+              "flex min-w-0 flex-col items-center justify-center",
+            )
+            const tabLabel = hideLabel ? null : (
+              <span
+                className={cn(
+                  "max-w-full truncate text-[clamp(9px,2.85vw,12px)] font-semibold leading-4 transition-[height,opacity] motion-reduce:transition-none",
+                  compact ? "h-0 opacity-0 duration-300" : "h-4 opacity-100 duration-200",
+                )}
+              >
+                {label}
+              </span>
             )
 
             if (isProfileTab) {
@@ -196,9 +235,7 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
                       <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                         {Icon ? <Icon className="h-5 w-5 shrink-0" aria-hidden /> : null}
                       </span>
-                      {hideLabel ? null : (
-                        <span className="truncate text-[10px] font-medium leading-tight">{label}</span>
-                      )}
+                      {tabLabel}
                     </span>
                   </Link>
                 )
@@ -267,9 +304,7 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
                       )}
                     </CosmeticsAvatarFrame>
                   </span>
-                  {hideLabel ? null : (
-                    <span className="truncate text-[10px] font-medium leading-tight">{label}</span>
-                  )}
+                  {tabLabel}
                   </span>
                 </button>
               )
@@ -279,6 +314,7 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
               <Link
                 key={href}
                 href={href}
+                aria-current={active ? "page" : undefined}
                 className={tabClass}
                 {...(href === "/pregatire"
                   ? { [PRODUCT_GUIDE_ANCHOR_ATTR]: "pregatiri-nav" }
@@ -316,9 +352,7 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
                     />
                   ) : null}
                 </span>
-                {hideLabel ? null : (
-                  <span className="truncate text-[10px] font-medium leading-tight">{label}</span>
-                )}
+                {tabLabel}
                 </span>
               </Link>
             )

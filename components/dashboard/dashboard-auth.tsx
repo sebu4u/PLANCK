@@ -51,7 +51,6 @@ import { DiagnosticNextStepCard } from "@/components/diagnostic/diagnostic-next-
 import { FreePlanComparisonOverlay } from "@/components/invata/free-plan-comparison-overlay"
 import { FirstPathUnlockOverlay } from "@/components/dashboard/first-path-unlock-overlay"
 import type { FirstPathChoice } from "@/lib/learning-path-keys"
-import { MOBILE_BOTTOM_NAV_OFFSET_CLASS } from "@/lib/mobile-app-nav"
 import { useSocialProofTrigger } from "@/hooks/engagement/use-social-proof-trigger"
 import { InvataPersonalizedCourseEntry } from "@/components/invata/invata-personalized-course-entry"
 import { useProductGuideBlocking } from "@/components/product-guide/product-guide-blocking"
@@ -957,12 +956,6 @@ export function DashboardAuth() {
       <DiagnosticStartCard
         hidden={firstPathGate !== "closed" || showPrizeWheel || showWelcomeBack || showOpenWheelNudge}
       />
-
-      {!isPaid ? (
-        <div className={`fixed inset-x-0 z-[299] md:hidden ${MOBILE_BOTTOM_NAV_OFFSET_CLASS}`}>
-          <PremiumUpgradeBanner compact />
-        </div>
-      ) : null}
 
     </DashboardSidebarProvider>
   )

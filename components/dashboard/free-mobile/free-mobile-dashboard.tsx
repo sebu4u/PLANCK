@@ -7,7 +7,6 @@ import { supabase } from "@/lib/supabaseClient"
 import { useDashboardCurrentGrade } from "@/hooks/use-dashboard-current-grade"
 import type { LearningPathChapter } from "@/lib/supabase-learning-paths"
 import { PROBLEMS_BG_AVATAR_SRC } from "@/lib/planck-catalog-avatar"
-import { cn } from "@/lib/utils"
 import { ExerseazaRecommendedProblems } from "@/components/exerseaza/exerseaza-recommended-problems"
 import { InvataPersonalizedCourseEntry } from "@/components/invata/invata-personalized-course-entry"
 import { StudentGradeGoalCard } from "@/components/dashboard/free-mobile/student-grade-goal-card"
@@ -89,12 +88,7 @@ export function FreeMobileDashboard({
   const hasActivity = hasStarted || problemsSolvedTotal > 0
 
   return (
-    <div
-      className={cn(
-        isFree ? "mobile-bottom-nav-upgrade-banner-pad" : "mobile-bottom-nav-pad",
-        "flex flex-col gap-4 px-4 pt-3",
-      )}
-    >
+    <div className="mobile-bottom-nav-pad flex flex-col gap-4 px-4 pt-3">
       {primaryChapter ? (
         <StudentCurrentPathCard
           userId={user?.id ?? ""}
