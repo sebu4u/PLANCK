@@ -10,8 +10,8 @@ import {
 } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
-import { Menu, Home, BookOpen, Calculator, Rocket, Search as SearchIcon, Loader2, ArrowUpRight, ArrowRight, ArrowLeft, Github, Chrome, Trophy, Users, NotebookPen, Library, KeyRound, User, Sparkles, MessageSquare, LogOut, UserPlus, ShoppingBag, Code, ChevronDown, Route, Brain, Layers, Atom, Sigma, ListChecks, type LucideIcon } from "lucide-react"
-import { AnimatePresence, motion } from "framer-motion"
+import { Menu, Home, BookOpen, Calculator, Rocket, Search as SearchIcon, Loader2, ArrowUpRight, ArrowRight, ArrowLeft, Github, Chrome, Trophy, Users, NotebookPen, Library, KeyRound, User, Sparkles, MessageSquare, LogOut, UserPlus, ShoppingBag, Code, Route, Brain, Layers, Atom, Sigma, ListChecks } from "lucide-react"
+import { DesktopNavHoverLink, desktopNavItemClass, type DesktopNavCard } from "@/components/desktop-nav-hover-link"
 import { BlogNotificationsDropdown } from "@/components/blog/blog-notifications-dropdown"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/components/auth-provider"
@@ -36,6 +36,7 @@ import {
   getMobileTopBarContent,
   getPracticeProblemCatalogHref,
   isClassroomsRoute,
+  isCommunityRoute,
   isExerseazaRoute,
   isFlashcardRoute,
   isGrileRoute as matchGrileRoute,
@@ -54,7 +55,7 @@ import {
 } from "@/lib/mobile-app-nav"
 import { isInformaticaProblemDetailRoute, isPlanckCodeShellRoute } from "@/lib/planckcode-shell-routes"
 import { PracticeSubjectSwitcher } from "@/components/exerseaza/practice-subject-switcher"
-import { isStudentDashboardRoute, practiceSubjectFromProfile, type PracticeSubjectId } from "@/lib/practice-subject"
+import { practiceSubjectFromProfile, type PracticeSubjectId } from "@/lib/practice-subject"
 import { getPregatireBackTarget } from "@/lib/pregatire/back-target"
 import { PRESS_SHRINK_CLASS } from "@/lib/press-shrink"
 
@@ -73,13 +74,6 @@ const GUEST_REGISTER_CTA_CLASS =
   "dashboard-start-glow inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#8b5cf6] to-[#7c3aed] px-2 py-1.5 text-[11px] font-semibold leading-tight text-white shadow-[0_3px_0_#5b21b6] transition-[transform,box-shadow] hover:translate-y-0.5 hover:shadow-[0_1px_0_#5b21b6] active:translate-y-0.5 active:shadow-[0_1px_0_#5b21b6] sm:px-2.5 sm:py-2 sm:text-xs"
 const GUEST_REGISTER_GLOW_STYLE = { "--start-glow-tint": "rgba(221, 211, 255, 0.84)" } as CSSProperties
 const NAV_DROPDOWN_ICON_CLASS = "h-4 w-4 shrink-0 stroke-[1.75] text-current opacity-70"
-
-type DesktopNavCard = {
-  href: string
-  label: string
-  description: string
-  icon: LucideIcon
-}
 
 const INVATA_NAV_ITEMS: DesktopNavCard[] = [
   {
@@ -135,114 +129,7 @@ const EXERSEAZA_NAV_ITEMS: DesktopNavCard[] = [
   },
 ]
 
-const NAV_MENU_SPRING = { type: "spring" as const, stiffness: 460, damping: 32, mass: 0.7 }
-
-function desktopNavItemClass(active: boolean, useLightNav: boolean, navPrimaryText: string, padding = "px-3") {
-  return `relative h-full ${padding} py-0 text-sm flex items-center gap-1 transition-all duration-300 rounded-lg whitespace-nowrap after:absolute after:bottom-0 after:left-0 after:right-0 after:block after:h-[2px] after:content-[''] after:rounded-none ${navPrimaryText} font-semibold ${active ? (useLightNav ? "after:bg-gray-900" : "after:bg-white") : `after:bg-transparent ${useLightNav ? "hover:after:bg-gray-400" : "hover:after:bg-gray-500"}`} ${useLightNav ? "hover:text-gray-700" : "hover:text-gray-300"}`
-}
-
-function DesktopNavHoverLink({
-  href,
-  label,
-  icon: Icon,
-  active,
-  items,
-  useLightNav,
-  navPrimaryText,
-  padding,
-  menuId,
-  open,
-  onOpen,
-  onClose,
-}: {
-  href: string
-  label: string
-  icon: LucideIcon
-  active: boolean
-  items: DesktopNavCard[]
-  useLightNav: boolean
-  navPrimaryText: string
-  padding?: string
-  menuId: "invata" | "exerseaza"
-  open: boolean
-  onOpen: (menuId: "invata" | "exerseaza") => void
-  onClose: (menuId: "invata" | "exerseaza") => void
-}) {
-  const closeTimer = useRef<number | null>(null)
-
-  const show = () => {
-    if (closeTimer.current != null) window.clearTimeout(closeTimer.current)
-    onOpen(menuId)
-  }
-
-  const hide = () => {
-    if (closeTimer.current != null) window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => onClose(menuId), 90)
-  }
-
-  return (
-    <div className="relative flex h-full items-stretch" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
-      <Link
-        href={href}
-        className={desktopNavItemClass(active, useLightNav, navPrimaryText, padding)}
-        aria-haspopup="true"
-        aria-expanded={open}
-      >
-        <Icon size={16} />
-        {label}
-        <motion.span
-          className="inline-flex opacity-60"
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={NAV_MENU_SPRING}
-        >
-          <ChevronDown size={14} aria-hidden />
-        </motion.span>
-      </Link>
-      <AnimatePresence>
-        {open ? (
-          <motion.div
-            key="menu"
-            className="absolute left-0 top-full z-[600] origin-top-left pt-2"
-            initial={{ opacity: 0, y: -10, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={NAV_MENU_SPRING}
-          >
-            <div className="grid w-[760px] grid-cols-4 gap-2 rounded-2xl border border-gray-200 bg-[#f3f4f6] p-2 shadow-[0_16px_40px_rgba(15,23,42,0.12)]">
-              {items.map((item, index) => {
-                const ItemIcon = item.icon
-                return (
-                  <motion.div
-                    key={item.href}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ ...NAV_MENU_SPRING, delay: index * 0.035 }}
-                  >
-                    <Link
-                      href={item.href}
-                      className="group/card flex h-full min-h-[158px] flex-col rounded-xl border border-gray-200 bg-white p-3.5 text-left shadow-sm transition-colors hover:border-gray-300"
-                    >
-                      <span className="text-[15px] font-semibold leading-tight text-gray-950">{item.label}</span>
-                      <span className="mt-1.5 text-xs leading-snug text-gray-500">{item.description}</span>
-                      <span className="mt-auto flex items-end justify-between pt-4">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-700">
-                          <ItemIcon className="h-4 w-4" aria-hidden />
-                        </span>
-                        <ArrowRight className="h-4 w-4 text-gray-400 transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-gray-700" aria-hidden />
-                      </span>
-                    </Link>
-                  </motion.div>
-                )
-              })}
-            </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </div>
-  )
-}
-
-export function Navigation() {
+export function Navigation({ disableShadow = false }: { disableShadow?: boolean } = {}) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [openDesktopMenu, setOpenDesktopMenu] = useState<"invata" | "exerseaza" | null>(null)
   const openDesktopNavMenu = useCallback((menuId: "invata" | "exerseaza") => {
@@ -655,6 +542,7 @@ export function Navigation() {
   )
   const isParentHomeActive = isParentDashboardRoute(pathname)
   const isCoursePage = pathname?.startsWith('/invata/cursuri') || pathname?.startsWith('/cursuri') || false
+  const isCommunityActive = isCommunityRoute(pathname) || isClassroomsRoute(pathname)
   const useLightNav =
     isDashboard ||
     isExerseazaHub ||
@@ -665,7 +553,7 @@ export function Navigation() {
     isMatematicaProblemsCatalog ||
     isMatematicaProblemDetail ||
     isInformaticaProblemsCatalog ||
-    isClassroomsRoute(pathname) ||
+    isCommunityActive ||
     isProfesorTemeRoute(pathname) ||
     isProfesorResurseRoute(pathname) ||
     isGrileRoute ||
@@ -795,7 +683,7 @@ export function Navigation() {
   }, [isDashboardPage])
 
   const navbarElevationClass =
-    isProblemDetailPage || isCoursePage
+    disableShadow || isProblemDetailPage || isCoursePage
       ? "shadow-none"
       : showMobileFocusedShell
         ? "shadow-none burger:shadow-md"
@@ -819,8 +707,7 @@ export function Navigation() {
   const showMobilePracticeSubjectSwitcher = Boolean(
     user &&
       isStudent &&
-      (isStudentDashboardRoute(pathname) ||
-        isExerseazaHub ||
+      (isExerseazaHub ||
         isProblemsCatalog ||
         isMatematicaProblemsCatalog ||
         isInformaticaProblemsCatalog),
@@ -970,7 +857,7 @@ export function Navigation() {
                       {showMobilePracticeSubjectSwitcher ? (
                         <PracticeSubjectSwitcher
                           currentSubject={mobilePracticeSubject}
-                          size={isStudentDashboardRoute(pathname) ? "navbar-lg" : "navbar"}
+                          size="navbar"
                           navigateOnChange={
                             isProblemsCatalog ||
                             isMatematicaProblemsCatalog ||
@@ -1072,9 +959,9 @@ export function Navigation() {
                             <Calculator className="h-5 w-5" />
                           </Link>
                           <Link
-                            href="/classrooms"
-                            aria-label="Clasa mea"
-                            className={`${MOBILE_FALLBACK_NAV_ICON_CLASS} ${navPrimaryText} ${navHoverBg} ${isClassroomsRoute(pathname) ? (useLightNav ? 'after:bg-gray-900' : 'after:bg-white') : `after:bg-transparent ${useLightNav ? 'hover:after:bg-gray-400' : 'hover:after:bg-gray-500'}`}`}
+                            href="/comunitate"
+                            aria-label="Comunitate"
+                            className={`${MOBILE_FALLBACK_NAV_ICON_CLASS} ${navPrimaryText} ${navHoverBg} ${isCommunityActive ? (useLightNav ? 'after:bg-gray-900' : 'after:bg-white') : `after:bg-transparent ${useLightNav ? 'hover:after:bg-gray-400' : 'hover:after:bg-gray-500'}`}`}
                           >
                             <Users className="h-5 w-5" />
                           </Link>
@@ -1265,11 +1152,11 @@ export function Navigation() {
                     </Link>
 
                     <Link
-                      href="/classrooms"
-                      className={`relative h-full px-3 py-0 text-sm flex items-center gap-1 transition-all duration-300 rounded-lg whitespace-nowrap after:absolute after:bottom-0 after:left-0 after:right-0 after:block after:h-[2px] after:content-[''] after:rounded-none ${navPrimaryText} font-semibold ${isClassroomsRoute(pathname) ? (useLightNav ? 'after:bg-gray-900' : 'after:bg-white') : `after:bg-transparent ${useLightNav ? 'hover:after:bg-gray-400' : 'hover:after:bg-gray-500'}`} ${useLightNav ? 'hover:text-gray-700' : 'hover:text-gray-300'}`}
+                      href="/comunitate"
+                      className={`relative h-full px-3 py-0 text-sm flex items-center gap-1 transition-all duration-300 rounded-lg whitespace-nowrap after:absolute after:bottom-0 after:left-0 after:right-0 after:block after:h-[2px] after:content-[''] after:rounded-none ${navPrimaryText} font-semibold ${isCommunityActive ? (useLightNav ? 'after:bg-gray-900' : 'after:bg-white') : `after:bg-transparent ${useLightNav ? 'hover:after:bg-gray-400' : 'hover:after:bg-gray-500'}`} ${useLightNav ? 'hover:text-gray-700' : 'hover:text-gray-300'}`}
                     >
                       <Users size={16} />
-                      Clasa mea
+                      Comunitate
                     </Link>
                   </div>
                 )}

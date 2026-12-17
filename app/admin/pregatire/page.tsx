@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
@@ -92,6 +93,9 @@ export default function AdminPregatirePage() {
             onClick={() => router.push("/admin/mentors")}
           >
             Mentori
+          </Button>
+          <Button asChild variant="ghost" size="sm" className="text-gray-300">
+            <Link href="/admin/comunitate">Cereri de meditații la fizică</Link>
           </Button>
         </div>
         <h1 className="text-3xl font-bold">Pregătire</h1>

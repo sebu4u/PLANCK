@@ -21,7 +21,9 @@ import { signUpWithEmailPassword } from "@/lib/onboarding-email-signup"
 import { finalizeStudentOnboarding } from "@/lib/student-onboarding-complete"
 import { tiktokPixel } from "@/lib/tiktok-pixel"
 import { metaPixel } from "@/lib/meta-pixel"
-import { STUDENT_STEP_NAMES } from "@/lib/funnel-analytics"
+import { CheckPreferences, PlanPreview } from "@/components/bac-check"
+import { PLAN_KEY, parsePlan, readPendingResult, labels, type CheckPlan, type CheckResult } from "@/lib/bac-check"
+import { STUDENT_STEP_NAMES, trackFunnelEvent } from "@/lib/funnel-analytics"
 import { useOnboardingFunnel } from "@/hooks/use-onboarding-funnel"
 import { supabase } from "@/lib/supabaseClient"
 import {
@@ -66,6 +68,8 @@ type PremiumOfferResume = "name" | "dashboard"
 type CampaignSignup = "1leu"
 
 type OnboardingState = {
+  checkPlan?: CheckPlan | null
+  checkStartedAt?: number
   step: RegisterStep
   subject: SubjectOption | null
   grade: GradeOption | null
@@ -321,6 +325,7 @@ function ChoiceStepHeading({ children }: { children: string }) {
 }
 
 function RegisterPageContent() {
+  const [checkResult, setCheckResult] = useState<CheckResult | null>(null)
   const [hydrated, setHydrated] = useState(false)
   const [welcomePhase, setWelcomePhase] = useState<"intro" | "final">("intro")
   const [onboardingState, setOnboardingState] = useState<OnboardingState>(() => {
@@ -355,16 +360,20 @@ function RegisterPageContent() {
     flow: "student",
     step: onboardingState.step,
     stepName:
+      checkResult && onboardingState.step === 2 ? "check_preferences" :
+      checkResult && onboardingState.step === 7 ? "plan_preview" :
       onboardingState.campaignSignup === "1leu" && onboardingState.step === 2
         ? "subject"
         : (STUDENT_STEP_NAMES[String(onboardingState.step)] ?? String(onboardingState.step)),
     extra: {
       subject: onboardingState.subject,
       grade: onboardingState.grade,
+      source: checkResult || onboardingState.checkPlan ? "evaluare-bac" : undefined,
     },
     enabled: hydrated,
   })
 
+  const fromCheck = searchParams.get("source") === "evaluare-bac"
   const shouldForcePostAuthStep = searchParams.get("onboarding") === "1"
   const shouldForceOAuthOnboarding = searchParams.get("onboarding") === OAUTH_ONBOARDING_PARAM
   const shouldForceGuestSignup = searchParams.get("onboarding") === GUEST_DEMO_ONBOARDING_PARAM
@@ -385,6 +394,8 @@ function RegisterPageContent() {
         const decoded = JSON.parse(rawState) as Partial<OnboardingState>
         parsedState = {
           step: sanitizeStep(decoded.step),
+          checkPlan: parsePlan(decoded.checkPlan),
+          checkStartedAt: typeof decoded.checkStartedAt === "number" ? decoded.checkStartedAt : undefined,
           subject: sanitizeSubject(decoded.subject),
           grade: sanitizeGrade(decoded.grade),
           selfGrade: sanitizeGradeValue(decoded.selfGrade),
@@ -403,7 +414,25 @@ function RegisterPageContent() {
       }
     }
 
-    if (shouldForceOAuthOnboarding && user) {
+    const pending = fromCheck && !user ? readPendingResult() : null
+    setCheckResult(pending?.result ?? null)
+    if (!pending && !user && parsedState.checkStartedAt && !parsedState.awaitingPostAuth &&
+        !shouldForcePostAuthStep && !shouldForceOAuthOnboarding) {
+      parsedState = { ...defaultOnboardingState }
+    }
+    if (pending && parsedState.checkStartedAt !== pending.startedAt) {
+      clearGuestDemo()
+      localStorage.removeItem(ONBOARDING_AFTER_OAUTH_KEY)
+      parsedState = {
+        ...defaultOnboardingState,
+        checkStartedAt: pending.startedAt,
+        step: 2,
+        subject: pending.result.subject,
+      }
+    } else if (pending && !parsedState.awaitingPostAuth) {
+      // Resume this tab's class/goal, plan preview or signup without replaying the quiz.
+      if (!parsedState.checkPlan) parsedState.step = 2
+    } else if (shouldForceOAuthOnboarding && user) {
       const oauthFromRegister =
         localStorage.getItem(ONBOARDING_AFTER_OAUTH_KEY) === "1" ||
         parsedState.awaitingPostAuth ||
@@ -469,6 +498,7 @@ function RegisterPageContent() {
       !user &&
       wasInAccountCreationFlow &&
       !parsedState.awaitingPostAuth &&
+      !(fromCheck && parsedState.checkPlan) &&
       !guestDemoInProgress &&
       parsedState.campaignSignup !== "1leu"
     ) {
@@ -480,12 +510,17 @@ function RegisterPageContent() {
       }
     }
 
+    if (parsedState.campaignSignup || parsedState.guestDemo) {
+      parsedState.checkPlan = null
+      parsedState.checkStartedAt = undefined
+    }
     if (parsedState.step === 5) parsedState.step = 6
     if (parsedState.step === 8) parsedState.step = ACCOUNT_STEP
     setOnboardingState(parsedState)
     setDisplayName(parsedState.displayName || profile?.name || profile?.nickname || "")
     setHydrated(true)
   }, [
+    fromCheck,
     isFinalizing,
     profile?.name,
     profile?.nickname,
@@ -686,6 +721,7 @@ function RegisterPageContent() {
       onboardingState.step >= 2 &&
       (onboardingState.step <= 8 || onboardingState.step === ACCOUNT_STEP))
   const showBottomCta =
+    !(checkResult && onboardingState.step === 2) &&
     isNumericStep(onboardingState.step) && onboardingState.step >= 1 && onboardingState.step <= 8
   const isTestimonialsStep = onboardingState.step === 7
   const isCardChoiceStep =
@@ -698,13 +734,17 @@ function RegisterPageContent() {
     onboardingState.step !== ACCOUNT_STEP
 
   const progressPercent =
+    checkResult && onboardingState.step === 2 ? 40 :
+    checkResult && onboardingState.step === 7 ? 75 :
     onboardingState.step === ACCOUNT_STEP
       ? 100
       : isNumericStep(onboardingState.step) && onboardingState.step <= 8
-        ? (({ 1: 0, 2: 1, 3: 2, 4: 3, 6: 4, 7: 5 }[onboardingState.step] ?? 0) / 6) * 100
+        ? (({ 1: 0, 2: 1, 3: 2, 4: 3, 5: 3, 6: 4, 7: 5, 8: 6 }[onboardingState.step] ?? 0) / 6) * 100
         : 0
 
-  const continueLabel = onboardingState.step === 7 ? "Salveaza-ti progresul" : "Continua"
+  const continueLabel = onboardingState.step === 7
+    ? checkResult ? "Creează cont gratuit și salvează planul" : "Salvează-ți progresul"
+    : "Continuă"
 
   const isContinueDisabled =
     (onboardingState.step === 2 && (is1LeuSignup ? !onboardingState.subject : !onboardingState.grade)) ||
@@ -733,6 +773,14 @@ function RegisterPageContent() {
     }
     if (!isNumericStep(onboardingState.step)) return
     if (onboardingState.step <= 1) return
+    if (checkResult && onboardingState.step === 2) {
+      router.replace("/evaluare-bac?subject=" + checkResult.subject)
+      return
+    }
+    if (checkResult && onboardingState.step === 7) {
+      setStep(2)
+      return
+    }
     if (onboardingState.step === ACCOUNT_STEP) {
       setStep(7)
       return
@@ -1040,6 +1088,18 @@ function RegisterPageContent() {
       startOnboardingLessonHandoff()
     }
 
+    if (onboardingState.checkPlan) {
+      try {
+        const saved = await supabase.auth.updateUser({ data: { [PLAN_KEY]: onboardingState.checkPlan } })
+        if (saved.error) throw saved.error
+      } catch {
+        leavingToLessonRef.current = false
+        setNameSaving(false)
+        toast({ title: "Nu am putut salva planul", description: "Încearcă din nou.", variant: "destructive" })
+        return
+      }
+    }
+
     const { error } = await finalizeStudentOnboarding(supabase, {
       userId: user.id,
       name: cleanName,
@@ -1064,6 +1124,10 @@ function RegisterPageContent() {
     }
 
     const trackRegistration = () => {
+      if (onboardingState.checkPlan) {
+        try { sessionStorage.removeItem(PLAN_KEY) } catch { /* Already saved to the account. */ }
+        trackFunnelEvent("signup_completed", { source: "evaluare-bac", subject: onboardingState.subject })
+      }
       markCompleted({
         subject: onboardingState.subject,
         grade: onboardingState.grade,
@@ -1232,7 +1296,7 @@ function RegisterPageContent() {
       })
       return
     }
-    await completeStudentOnboarding("dashboard")
+    await completeStudentOnboarding(onboardingState.checkPlan ? "lesson" : "dashboard")
   }
 
   const renderStepContent = () => {
@@ -1270,6 +1334,18 @@ function RegisterPageContent() {
         )
 
       case 2:
+        if (checkResult) {
+          return <CheckPreferences subject={checkResult.subject} previous={onboardingState.checkPlan}
+            onContinue={(grade, goal) => {
+              setOnboardingState(prev => ({
+                ...prev, step: 7, subject: checkResult.subject, grade,
+                learningGoal: goal === "bac" || goal === "clasa" ? goal : null,
+                checkPlan: { ...checkResult, grade, goal },
+              }))
+              trackFunnelEvent("plan_preview_viewed", { subject: checkResult.subject, goal })
+            }}
+          />
+        }
         if (is1LeuSignup) {
           return (
             <div className="mx-auto w-full max-w-[760px]">
@@ -1364,6 +1440,9 @@ function RegisterPageContent() {
         )
 
       case 7:
+        if (checkResult && onboardingState.checkPlan) {
+          return <div className="mx-auto w-full max-w-[520px]"><PlanPreview plan={onboardingState.checkPlan} /></div>
+        }
         return <StudentTestimonialsStep />
 
       case 9: {
@@ -1373,10 +1452,12 @@ function RegisterPageContent() {
             targetGrade={onboardingState.targetGrade ?? undefined}
             dailyTime={onboardingState.dailyTime}
             title={
-              !is1LeuSignup && onboardingState.selfGrade == null ? "Ești gata să începi" : undefined
+              onboardingState.checkPlan ? "Salvează planul gratuit" : !is1LeuSignup && onboardingState.selfGrade == null ? "Ești gata să începi" : undefined
             }
             subtitle={
-              !is1LeuSignup && onboardingState.selfGrade == null
+              onboardingState.checkPlan
+                ? `${labels[onboardingState.checkPlan.subject]} · Clasa a ${onboardingState.checkPlan.grade}-a. După înscriere începi lecția introductivă și găsești planul în profil.`
+                : !is1LeuSignup && onboardingState.selfGrade == null
                 ? "Creează un cont ca să-ți păstrăm clasa, materia și ritmul."
                 : undefined
             }
@@ -1384,7 +1465,7 @@ function RegisterPageContent() {
             onGoogleStart={is1LeuSignup ? undefined : handleGoogleOAuthStart}
             onGoogleResult={is1LeuSignup ? undefined : handleGoogleOAuthResult}
             onEmailSignup={handleEmailSignup}
-            onTryWithoutAccount={is1LeuSignup ? undefined : handleTryWithoutAccount}
+            onTryWithoutAccount={is1LeuSignup || onboardingState.checkPlan ? undefined : handleTryWithoutAccount}
             onGoHome={handleGoHomeFromGuestSignup}
             variant={
               is1LeuSignup
@@ -1655,7 +1736,9 @@ function RegisterPageContent() {
 
         <main
           className={`flex min-h-0 flex-1 justify-center px-4 sm:px-6 ${
-            isTestimonialsStep
+            checkResult && isTestimonialsStep
+              ? "items-start overflow-y-auto pb-36 pt-5 sm:overflow-visible sm:pt-10"
+              : isTestimonialsStep
               ? "items-center overflow-y-auto overflow-x-hidden pb-28 pt-2 sm:overflow-visible sm:pb-28 sm:pt-4"
               : isCardChoiceStep
                 ? "items-center overflow-y-auto overflow-x-hidden pb-28 pt-0 sm:overflow-visible sm:pb-24 sm:pt-0"
@@ -1682,7 +1765,7 @@ function RegisterPageContent() {
                 type="button"
                 onClick={handleContinue}
                 disabled={isContinueDisabled || nameSaving}
-                className={`${mainCtaClassName} w-full sm:w-auto`}
+                className={`${mainCtaClassName} w-full sm:w-auto ${checkResult ? "!text-sm sm:!text-base" : ""}`}
               >
                 {continueLabel}
               </button>

@@ -2,23 +2,22 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
+import { ArrowUpRight, Atom, BookOpen, Braces, ChevronDown, PencilLine, Radical, Search } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { HomepagePickerLesson, HomepagePickerPayload, HomepagePickerProblem, HomepagePickerSubject } from "@/lib/homepage-picker"
+import type { HomepagePickerPayload, HomepagePickerSubject } from "@/lib/homepage-picker"
 
-const DESKTOP_VISIBLE_COUNT = 12
-const MOBILE_VISIBLE_COUNT = 5
+const SUBJECTS = {
+  fizica: { label: "Fizică", icon: Atom, color: "bg-teal-50 text-teal-800 border-teal-100" },
+  mate: { label: "Matematică", icon: Radical, color: "bg-indigo-50 text-indigo-700 border-indigo-100" },
+  info: { label: "Informatică", icon: Braces, color: "bg-rose-50 text-rose-700 border-rose-100" },
+}
+const TYPES = ["Toate tipurile", "Lecții", "Probleme"]
+const LEVELS = ["Dificultate", "Inițiere", "Ușor", "Mediu", "Avansat"]
+type SubjectFilter = "toate" | HomepagePickerSubject
 
-const SUBJECT_FILTERS: { id: "toate" | HomepagePickerSubject; label: string }[] = [
-  { id: "toate", label: "Toate" },
-  { id: "fizica", label: "Fizică" },
-  { id: "mate", label: "Matematică" },
-  { id: "info", label: "Informatică" },
-]
-
-const DIFFICULTY_FILTERS = ["Toate", "Inițiere", "Ușor", "Mediu", "Avansat"] as const
-
-type SubjectFilter = (typeof SUBJECT_FILTERS)[number]["id"]
-type DifficultyFilter = (typeof DIFFICULTY_FILTERS)[number]
+function normalize(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim()
+}
 
 function lessonsSeeAllHref(subject: SubjectFilter): string {
   if (subject === "fizica") return "/invata/cursuri/fizica"
@@ -34,104 +33,48 @@ function problemsSeeAllHref(subject: SubjectFilter): string {
   return "/exerseaza"
 }
 
-function FilterChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  children: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
-        active ? "bg-zinc-900 text-white" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
-      )}
-    >
-      {children}
-    </button>
-  )
-}
-
-function FilterSelect({
-  label,
-  value,
-  options,
-  onChange,
-}: {
+function FilterSelect({ label, value, options, onChange }: {
   label: string
   value: string
-  options: readonly string[]
+  options: string[]
   onChange: (value: string) => void
 }) {
   return (
-    <label className="min-w-0 flex-1">
-      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-        {label}
-      </span>
+    <label className="relative min-w-0 md:w-44">
       <select
+        aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full appearance-none rounded-xl border border-gray-200 bg-white bg-[length:1rem] bg-[right_0.75rem_center] bg-no-repeat px-3 py-2.5 pr-9 text-sm font-medium text-gray-900 shadow-sm"
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E\")",
-        }}
+        className="h-11 w-full cursor-pointer appearance-none rounded-full bg-transparent pl-3 pr-7 text-sm text-zinc-700 hover:bg-zinc-50 focus-visible:outline-violet-500 md:pl-5 md:text-base"
       >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
+        {options.map((option) => <option key={option}>{option}</option>)}
       </select>
+      <ChevronDown aria-hidden className="pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2 text-zinc-500 md:right-4 md:size-5" />
     </label>
-  )
-}
-
-function ItemList({
-  items,
-  emptyLabel,
-}: {
-  items: HomepagePickerLesson[]
-  emptyLabel: string
-}) {
-  if (items.length === 0) {
-    return <p className="py-4 text-sm text-gray-500">{emptyLabel}</p>
-  }
-
-  return (
-    <ul>
-      {items.map((item, index) => (
-        <li
-          key={`${item.href}-${item.title}`}
-          className={cn(
-            "border-b border-gray-100 last:border-b-0",
-            index >= MOBILE_VISIBLE_COUNT && "max-lg:hidden",
-          )}
-        >
-          <Link
-            href={item.href}
-            className="group flex items-baseline justify-between gap-4 py-3"
-          >
-            <span className="min-w-0 text-sm font-medium leading-snug text-gray-900 transition-colors group-hover:text-[#7C5CFC] sm:text-base">
-              {item.title}
-            </span>
-            <span className="shrink-0 text-xs text-gray-400">{item.subjectLabel}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
   )
 }
 
 export function HomepagePickerSection() {
   const [subject, setSubject] = useState<SubjectFilter>("toate")
-  const [difficulty, setDifficulty] = useState<DifficultyFilter>("Toate")
+  const [kind, setKind] = useState(TYPES[0])
+  const [difficulty, setDifficulty] = useState(LEVELS[0])
+  const [query, setQuery] = useState("")
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(9)
+
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 639px)")
+    const tablet = window.matchMedia("(max-width: 1023px)")
+    const resize = () => setPageSize(mobile.matches ? 4 : tablet.matches ? 6 : 9)
+    resize()
+    mobile.addEventListener("change", resize)
+    tablet.addEventListener("change", resize)
+    return () => {
+      mobile.removeEventListener("change", resize)
+      tablet.removeEventListener("change", resize)
+    }
+  }, [])
+
   const [payload, setPayload] = useState<HomepagePickerPayload | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -157,127 +100,156 @@ export function HomepagePickerSection() {
     return () => controller.abort()
   }, [])
 
-  const lessons = useMemo(() => {
-    const source = payload?.lessons ?? []
-    return source
-      .filter((lesson) => subject === "toate" || lesson.subject === subject)
-      .slice(0, DESKTOP_VISIBLE_COUNT)
-  }, [payload, subject])
+  const results = useMemo(() => {
+    if (!payload) return []
+    const search = normalize(query)
+    const matches = (item: HomepagePickerPayload["lessons"][number]) =>
+      (subject === "toate" || item.subject === subject) && normalize(item.title).includes(search)
 
-  const problems = useMemo(() => {
-    const source = payload?.problems ?? []
-    return source
-      .filter((problem: HomepagePickerProblem) => {
-        if (subject !== "toate" && problem.subject !== subject) return false
-        if (difficulty !== "Toate" && problem.difficulty !== difficulty) return false
-        return true
-      })
-      .slice(0, DESKTOP_VISIBLE_COUNT)
-  }, [payload, subject, difficulty])
+    const lessons = kind === "Probleme" ? [] : payload.lessons.filter(matches)
+    const problems = kind === "Lecții" ? [] : payload.problems.filter((item) =>
+      matches(item) && (difficulty === LEVELS[0] || difficulty === item.difficulty),
+    )
+
+    const mixed = []
+    for (let i = 0; i < Math.max(lessons.length, problems.length); i++) {
+      if (lessons[i]) mixed.push({ ...lessons[i], difficulty: null })
+      if (problems[i]) mixed.push(problems[i])
+    }
+    return mixed
+  }, [payload, query, subject, kind, difficulty])
+
+  const visible = results.slice(0, page * pageSize)
 
   return (
-    <section
-      id="home-picker"
-      className="bg-white py-14 sm:py-16 lg:py-20"
-      aria-labelledby="home-picker-heading"
-    >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <h2
-          id="home-picker-heading"
-          className="text-3xl font-bold leading-tight text-gray-900 sm:text-4xl"
-        >
+    <section id="home-picker" className="bg-white py-14 sm:py-16 lg:py-20" aria-labelledby="home-picker-heading">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-12">
+        <h2 id="home-picker-heading" className="text-balance text-center text-3xl font-bold leading-tight text-gray-900 sm:text-4xl">
           Alege o lecție sau o problemă
         </h2>
-        <p className="mt-3 max-w-2xl text-base text-gray-600 sm:text-lg">
-          Fizică, matematică și informatică. Filtrează materia, iar la probleme și dificultatea.
-        </p>
 
-        <div className="mt-8 flex gap-3 lg:hidden">
-          <FilterSelect
-            label="Materie"
-            value={SUBJECT_FILTERS.find((option) => option.id === subject)?.label ?? "Toate"}
-            options={SUBJECT_FILTERS.map((option) => option.label)}
-            onChange={(label) => {
-              const next = SUBJECT_FILTERS.find((option) => option.label === label)
-              if (next) setSubject(next.id)
-            }}
-          />
-          <FilterSelect
-            label="Dificultate"
-            value={difficulty}
-            options={DIFFICULTY_FILTERS}
-            onChange={(value) => setDifficulty(value as DifficultyFilter)}
-          />
+        <div className="mx-auto mt-7 grid max-w-3xl grid-cols-2 items-center rounded-3xl border border-zinc-200 p-1.5 md:flex md:rounded-full md:p-2.5">
+          <label className="col-span-2 flex min-w-0 flex-1 items-center gap-2 rounded-full px-3 text-zinc-500 focus-within:ring-2 focus-within:ring-violet-400">
+            <Search aria-hidden className="size-5 shrink-0" />
+            <input
+              type="search"
+              aria-label="Caută o lecție sau o problemă"
+              placeholder="Caută..."
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setPage(1)
+              }}
+              className="h-11 w-full min-w-0 bg-transparent text-base text-zinc-900 outline-none"
+            />
+          </label>
+          <FilterSelect label="Tip de material" value={kind} options={TYPES} onChange={(value) => {
+            setKind(value)
+            if (value !== "Probleme") setDifficulty(LEVELS[0])
+            setPage(1)
+          }} />
+          <FilterSelect label="Dificultate probleme" value={difficulty} options={LEVELS} onChange={(value) => {
+            setDifficulty(value)
+            if (value !== LEVELS[0]) setKind("Probleme")
+            setPage(1)
+          }} />
         </div>
 
-        <div className="mt-8 hidden items-center gap-6 lg:flex">
-          <div className="flex items-center gap-3" role="group" aria-label="Materie">
-            <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">Materie</span>
-            <div className="flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 p-1">
-              {SUBJECT_FILTERS.map((option) => (
-                <FilterChip
-                  key={option.id}
-                  active={subject === option.id}
-                  onClick={() => setSubject(option.id)}
-                >
-                  {option.label}
-                </FilterChip>
-              ))}
-            </div>
-          </div>
-          <div className="h-8 w-px shrink-0 bg-gray-200" aria-hidden />
-          <div className="flex min-w-0 items-center gap-3" role="group" aria-label="Dificultate probleme">
-            <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-              Dificultate
-            </span>
-            <div className="flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 p-1">
-              {DIFFICULTY_FILTERS.map((option) => (
-                <FilterChip
-                  key={option}
-                  active={difficulty === option}
-                  onClick={() => setDifficulty(option)}
-                >
-                  {option}
-                </FilterChip>
-              ))}
-            </div>
-          </div>
+        <div role="group" aria-label="Materie" className="my-5 flex flex-wrap items-center justify-center gap-1.5 sm:mb-8 sm:mt-6 sm:gap-2">
+          <span className="mr-1 hidden text-sm font-medium text-zinc-600 sm:inline">Materii</span>
+          {(Object.keys(SUBJECTS) as HomepagePickerSubject[]).map((id) => {
+            const { icon: Icon, label, color } = SUBJECTS[id]
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={subject === id}
+                onClick={() => {
+                  setSubject(subject === id ? "toate" : id)
+                  setPage(1)
+                }}
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1 rounded-full border px-2 text-xs font-medium transition-colors hover:border-current sm:min-h-10 sm:px-3 sm:text-sm",
+                  color, subject === id && "ring-2 ring-current ring-offset-1",
+                )}
+              >
+                <Icon aria-hidden className="hidden size-4 min-[375px]:block" />
+                {label}
+              </button>
+            )
+          })}
         </div>
 
         {failed ? (
-          <p className="mt-10 text-sm text-gray-500">Nu am putut încărca lecțiile și problemele.</p>
-        ) : (
-          <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900">Lecții</h3>
-              {payload ? (
-                <ItemList items={lessons} emptyLabel="Nicio lecție pentru materia aleasă." />
-              ) : (
-                <p className="py-4 text-sm text-gray-500">Se încarcă...</p>
-              )}
-              <Link
-                href={lessonsSeeAllHref(subject)}
-                className="mt-4 inline-block text-sm font-medium text-[#7C5CFC] underline decoration-[#7C5CFC]/30 underline-offset-2 hover:decoration-[#7C5CFC]"
-              >
-                Vezi toate
-              </Link>
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900">Probleme</h3>
-              {payload ? (
-                <ItemList items={problems} emptyLabel="Nicio problemă pentru filtrul ales." />
-              ) : (
-                <p className="py-4 text-sm text-gray-500">Se încarcă...</p>
-              )}
-              <Link
-                href={problemsSeeAllHref(subject)}
-                className="mt-4 inline-block text-sm font-medium text-[#7C5CFC] underline decoration-[#7C5CFC]/30 underline-offset-2 hover:decoration-[#7C5CFC]"
-              >
-                Vezi toate
-              </Link>
-            </div>
+          <p role="alert" className="text-center text-zinc-600">Nu am putut încărca lecțiile și problemele.</p>
+        ) : !payload ? (
+          <p role="status" className="text-center text-zinc-500">Se încarcă...</p>
+        ) : results.length === 0 ? (
+          <div className="py-6 text-center">
+            <p role="status">Nu am găsit rezultate pentru selecția ta.</p>
+            <button type="button" className="mt-2 p-2 font-medium text-violet-700 hover:underline" onClick={() => {
+              setSubject("toate")
+              setQuery("")
+              setKind(TYPES[0])
+              setDifficulty(LEVELS[0])
+              setPage(1)
+            }}>
+              Resetează filtrele
+            </button>
           </div>
+        ) : (
+          <>
+            <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+              {visible.map((item) => {
+                const { icon: Icon, color } = SUBJECTS[item.subject]
+                const TypeIcon = item.difficulty ? PencilLine : BookOpen
+                return (
+                  <li key={item.href} className="min-w-0">
+                    <Link
+                      href={item.href}
+                      prefetch={false}
+                      className="group flex h-full flex-col justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-4 shadow-[0_2px_0_#e4e4e7] transition-[transform,box-shadow,border-color] duration-200 hover:border-violet-300 hover:shadow-[0_6px_18px_-6px_#7c5cfc44] focus-visible:outline-violet-500 motion-safe:active:scale-[0.98] motion-safe:md:hover:-translate-y-1 motion-reduce:transition-none sm:px-5"
+                    >
+                      <span className="flex items-start justify-between gap-3 font-medium leading-snug text-zinc-800 sm:text-lg">
+                        <span className="[overflow-wrap:anywhere]">{item.title}</span>
+                        <ArrowUpRight aria-hidden className="mt-0.5 size-5 shrink-0 text-zinc-400 transition group-hover:text-violet-600 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5" />
+                      </span>
+                      <span className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-[13px]">
+                        <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-1 font-medium", color)}>
+                          <Icon aria-hidden className="size-3.5" />
+                          {item.subjectLabel}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-zinc-600">
+                          <TypeIcon aria-hidden className={cn("size-4", item.difficulty ? "text-orange-600" : "text-sky-600")} />
+                          {item.difficulty ? `Problemă · ${item.difficulty}` : "Lecție"}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="mt-8 text-center">
+              <p role="status" className="text-sm text-zinc-600">
+                {results.length === 1 ? "Un rezultat" : `Se afișează ${visible.length} din ${results.length} rezultate`}
+              </p>
+              {visible.length < results.length && (
+                <button
+                  type="button"
+                  onClick={() => setPage((current) => current + 1)}
+                  className="mt-4 min-h-11 rounded-xl border border-sky-300 bg-sky-100 px-5 font-semibold text-sky-800 shadow-[0_3px_0_#7dd3fc] transition hover:bg-sky-200 active:translate-y-0.5 active:shadow-none"
+                >
+                  Arată mai mult
+                </button>
+              )}
+            </div>
+          </>
         )}
+
+        <div className="mt-7 flex flex-wrap justify-center gap-x-6 text-sm font-medium text-violet-700">
+          <Link className="py-3 hover:underline" href={lessonsSeeAllHref(subject)}>Toate lecțiile</Link>
+          <Link className="py-3 hover:underline" href={problemsSeeAllHref(subject)}>Toate problemele</Link>
+        </div>
       </div>
     </section>
   )

@@ -1,17 +1,17 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from "react";
+import { PLAN_KEY } from "@/lib/bac-check";
 import { useAuth } from "@/components/auth-provider";
 import { supabase } from "@/lib/supabaseClient";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Navigation } from "@/components/navigation";
 import { MOBILE_BOTTOM_NAV_PADDING_CLASS } from "@/lib/mobile-app-nav";
-import { Pencil, Settings, Lock, Shield, Trophy, Gift, GraduationCap, Copy, Check, CreditCard, LogOut } from "lucide-react";
+import { Camera, Pencil, Settings, Lock, Shield, Trophy, Gift, CreditCard, LogOut } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useResendConfirmationEmail } from "@/hooks/use-resend-confirmation";
 import { UserBadges } from "@/components/user-badges";
-import { ProfilePrizeWheelCard } from "@/components/prize-wheel/profile-prize-wheel-card";
 import { TeacherSubjectSetting } from "@/components/profesor/teacher-subject-setting";
 import { CosmeticsAvatarFrame } from "@/components/planckpass/cosmetics-avatar-frame";
 import {
@@ -23,7 +23,7 @@ import { isEmailVerified, EMAIL_UNVERIFIED_PASSWORD_MESSAGE } from "@/lib/email-
 import { PrivacySettings } from "@/components/privacy-settings";
 import { VerifyEmailBanner } from "@/components/verify-email-banner";
 import { Progress } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ProfileSkeleton, StatsSkeleton } from "./profile-skeletons";
 import Image from "next/image";
 import { getRankIconPath } from "@/lib/rank-icon";
 import {
@@ -35,25 +35,14 @@ import {
 import { getNextRankThreshold } from "@/lib/dashboard-data";
 import { cn } from "@/lib/utils";
 import { useRouter, useSearchParams } from "next/navigation";
-
-// Skeleton components for profile page (section refresh only — route loading.tsx covers first paint)
-const ProfileSkeleton = () => (
-  <div className="animate-pulse rounded-3xl border border-[#e5e5e5] bg-white p-6 shadow-[0_12px_30px_rgba(0,0,0,0.03)]">
-    <div className="flex flex-col items-center gap-4">
-      <Skeleton className="h-32 w-32 rounded-full bg-[#f1f1f1]" />
-      <Skeleton className="h-6 w-32 bg-[#f1f1f1]" />
-      <Skeleton className="h-4 w-48 bg-[#f1f1f1]" />
-      <Skeleton className="h-20 w-full rounded-2xl bg-[#f1f1f1]" />
-    </div>
-  </div>
-);
-
-const StatsSkeleton = () => (
-  <div className="space-y-6">
-    <Skeleton className="h-64 w-full rounded-3xl bg-[#f1f1f1]" />
-    <Skeleton className="h-64 w-full rounded-3xl bg-[#f1f1f1]" />
-  </div>
-);
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ProfileActivityCard } from "./activity-card";
 
 const ProfilPage = () => {
   const { user, loading, logout, profile: authProfile, profileSyncedUserId } = useAuth();
@@ -76,15 +65,6 @@ const ProfilPage = () => {
   const [statsLoading, setStatsLoading] = useState(true);
   // Route loading.tsx already showed the page skeleton — skip repeating it on first data fetch.
   const suppressInitialSectionSkeletonRef = useRef(true);
-  const [contestRegistration, setContestRegistration] = useState<{
-    contest_code: string;
-    full_name: string;
-    school: string;
-    grade: string;
-    registered_at: string;
-  } | null>(null);
-  const [contestLoading, setContestLoading] = useState(true);
-  const [codeCopied, setCodeCopied] = useState(false);
   const cosmetics = useEquippedCosmetics();
 
   useEffect(() => {
@@ -151,7 +131,7 @@ const ProfilPage = () => {
       }
       const { data, error } = await supabase
         .from('user_stats')
-        .select('*')
+        .select("elo, rank, current_streak, best_streak, problems_solved_total")
         .eq('user_id', user.id)
         .single();
 
@@ -161,7 +141,7 @@ const ProfilPage = () => {
         // Default stats if not found
         setUserStats({
           elo: 500,
-          rank: 'Bronze I',
+          rank: 'Bronze III',
           current_streak: 0,
           best_streak: 0,
           problems_solved_total: 0,
@@ -171,47 +151,6 @@ const ProfilPage = () => {
     };
     fetchUserStats();
   }, [user]);
-
-  // Fetch contest registration status
-  useEffect(() => {
-    if (!user) return;
-    const fetchContestStatus = async () => {
-      setContestLoading(true);
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const accessToken = sessionData.session?.access_token;
-
-        if (!accessToken) {
-          setContestLoading(false);
-          return;
-        }
-
-        const response = await fetch('/api/contest/status', {
-          headers: {
-            'Authorization': `Bearer ${accessToken}`
-          }
-        });
-        const data = await response.json();
-        if (data.registered && data.registration) {
-          setContestRegistration(data.registration);
-        }
-      } catch (error) {
-        console.error('Error fetching contest status:', error);
-      } finally {
-        setContestLoading(false);
-      }
-    };
-    fetchContestStatus();
-  }, [user]);
-
-  const copyContestCode = () => {
-    if (contestRegistration?.contest_code) {
-      navigator.clipboard.writeText(contestRegistration.contest_code);
-      setCodeCopied(true);
-      setTimeout(() => setCodeCopied(false), 2000);
-      toast({ title: 'Cod copiat!' });
-    }
-  };
 
   const handleBioSave = async () => {
     if (!user) return;
@@ -292,260 +231,222 @@ const ProfilPage = () => {
     <>
       <div className="min-h-screen bg-[linear-gradient(135deg,#ffffff_0%,#fafafa_38%,#fefefe_72%,#ffffff_100%)]">
         <Navigation />
-        <main className={cn("pt-16 px-4 md:px-6 lg:px-8 md:pt-24 animate-fade-in-up", MOBILE_BOTTOM_NAV_PADDING_CLASS, "burger:pb-12")}>
-          <div className="max-w-7xl mx-auto">
-            <VerifyEmailBanner className="mb-6" />
-            {/* Header */}
-            <div className="mb-8">
-              <h1 className="mb-2 text-3xl font-bold tracking-tight text-[#111111]">Profil</h1>
-              <p className="text-[#6d6d6d]">Gestionează-ți profilul și setările</p>
-            </div>
+        <main className={cn("pt-16 px-4 md:px-6 lg:px-8 md:pt-24 animate-fade-in-up lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden", MOBILE_BOTTOM_NAV_PADDING_CLASS, "burger:pb-12 lg:pb-4")}>
+          <div className="mx-auto w-full max-w-7xl lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+            <VerifyEmailBanner className="mb-3 shrink-0" />
+            <h1 className="mb-3 shrink-0 text-2xl font-bold tracking-tight text-zinc-900">Profil</h1>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Left Side - Profile Info */}
-              <div className="lg:col-span-1">
-                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 shadow-[0_12px_30px_rgba(0,0,0,0.03)] transition-colors hover:border-[#d4d4d4]">
-                  {showProfileSkeleton ? (
-                    <ProfileSkeleton />
-                  ) : profileLoading ? (
-                    <div className="min-h-[20rem]" aria-busy="true" aria-label="Se încarcă profilul" />
-                  ) : (
-                    <div className="flex flex-col items-center gap-6">
-                      {/* Avatar with Rank Badge + PLANCKPASS cosmetics */}
-                      <div className="group flex flex-col items-center gap-4">
-                        <div className="relative pb-1 pr-1">
-                          <CosmeticsAvatarFrame
-                            size={128}
-                            borderPresetId={cosmetics.borderPresetId}
-                            borderImageUrl={
-                              cosmetics.borderPresetId ? null : cosmetics.border?.imageUrl
-                            }
-                            badgePresetId={cosmetics.badgePresetId}
-                            badgeImageUrl={
-                              cosmetics.badgePresetId ? null : cosmetics.badge?.imageUrl
-                            }
-                          >
-                            <Avatar className="h-full w-full border-4 border-white shadow-lg shadow-black/10">
-                              {cosmetics.icon?.imageUrl || avatarUrl ? (
-                                <AvatarImage
-                                  src={cosmetics.icon?.imageUrl || avatarUrl}
-                                  alt={profile?.name || user.email}
-                                />
-                              ) : (
-                                <AvatarFallback className="bg-[#f1f1f1] text-4xl text-[#191919]">
-                                  {(profile?.name || user.email || "U").charAt(0).toUpperCase()}
-                                </AvatarFallback>
-                              )}
-                            </Avatar>
-                          </CosmeticsAvatarFrame>
-                          {uploadingAvatar && (
-                            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-full bg-black/60">
-                              <svg className="h-8 w-8 animate-spin text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                              </svg>
-                            </div>
-                          )}
-                          {/* Rank Badge Overlay */}
-                          {userStats && !cosmetics.badgePresetId && !cosmetics.badge?.imageUrl && (
-                            <div className="absolute -bottom-1 -right-1 z-30 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white shadow-lg shadow-black/10">
-                              <Image
-                                src={rankIconPath}
-                                alt={userStats.rank}
-                                width={40}
-                                height={40}
-                                className="object-contain"
+            <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
+              <div className="min-w-0 lg:min-h-0">
+                {showProfileSkeleton ? (
+                  <ProfileSkeleton />
+                ) : profileLoading ? (
+                  <div className="min-h-64" aria-busy="true" aria-label="Se încarcă profilul" />
+                ) : (
+                  <section className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5 lg:h-full" aria-label="Date de profil">
+                    <div className="flex items-center gap-4">
+                      <div className="relative shrink-0">
+                        <CosmeticsAvatarFrame
+                          size={64}
+                          borderPresetId={cosmetics.borderPresetId}
+                          borderImageUrl={
+                            cosmetics.borderPresetId ? null : cosmetics.border?.imageUrl
+                          }
+                          badgePresetId={cosmetics.badgePresetId}
+                          badgeImageUrl={
+                            cosmetics.badgePresetId ? null : cosmetics.badge?.imageUrl
+                          }
+                        >
+                          <Avatar className="h-full w-full border-4 border-white shadow-lg shadow-black/10">
+                            {cosmetics.icon?.imageUrl || avatarUrl ? (
+                              <AvatarImage
+                                src={cosmetics.icon?.imageUrl || avatarUrl}
+                                alt={profile?.name || user.email}
                               />
-                            </div>
-                          )}
-                        </div>
-                        <label className="cursor-pointer whitespace-nowrap rounded-full border border-[#e5e5e5] bg-white px-4 py-2 text-sm font-semibold text-[#191919] shadow-[0_8px_20px_rgba(0,0,0,0.08)] transition-all hover:bg-[#f7f7f7]">
+                            ) : (
+                              <AvatarFallback className="bg-violet-50 text-2xl text-violet-700">
+                                {(profile?.name || user.email || "U").charAt(0).toUpperCase()}
+                              </AvatarFallback>
+                            )}
+                          </Avatar>
+                        </CosmeticsAvatarFrame>
+                        {uploadingAvatar && (
+                          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-full bg-black/60">
+                            <svg className="h-8 w-8 animate-spin text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                            </svg>
+                          </div>
+                        )}
+                        {/* Rank Badge Overlay */}
+                        {userStats && !cosmetics.badgePresetId && !cosmetics.badge?.imageUrl && (
+                          <div className="absolute -bottom-1 -right-1 z-30 flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white shadow-lg shadow-black/10">
+                            <Image
+                              src={rankIconPath}
+                              alt={userStats.rank}
+                              width={26}
+                              height={26}
+                              className="object-contain"
+                            />
+                          </div>
+                        )}
+                        <label className="absolute -bottom-1 -left-1 z-30 flex size-7 cursor-pointer items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-sm hover:text-violet-700 focus-within:ring-2 focus-within:ring-violet-500" title="Schimbă avatarul">
                           <input
                             type="file"
                             accept="image/*"
-                            className="hidden"
+                            className="sr-only"
+                            aria-label="Schimbă avatarul"
                             onChange={handleAvatarChange}
                             disabled={uploadingAvatar}
                           />
-                          Schimbă Avatar
+                          <Camera className="size-3.5" aria-hidden="true" />
                         </label>
                       </div>
+                      <p className="line-clamp-2 min-w-0 break-words text-base font-semibold text-zinc-900">
+                        {profile?.name || user.email}
+                      </p>
+                    </div>
 
-                      {/* User Info */}
-                      <div className="flex w-full flex-col items-center gap-4">
-                        {/* Username */}
-                        <div className="w-full">
-                          <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[#7f7f7f]">Username</label>
-                          {nicknameEdit ? (
-                            <div className="flex flex-col gap-2">
-                              <input
-                                className="w-full rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-2 px-3 text-[#191919] focus:border-[#bdbdbd] focus:outline-none"
-                                value={nickname}
-                                onChange={e => setNickname(e.target.value)}
-                                maxLength={32}
-                                autoFocus
-                              />
-                              <div className="flex gap-2">
-                                <Button size="sm" onClick={handleNicknameSave} disabled={saving} className="flex-1 rounded-full bg-[#111111] text-white hover:bg-[#2a2a2a]">
-                                  Salvează
-                                </Button>
-                                <Button size="sm" variant="outline" onClick={() => setNicknameEdit(false)} className="flex-1 rounded-full border-[#e5e5e5] bg-white text-[#444444] hover:bg-[#f7f7f7]">
-                                  Anulează
-                                </Button>
-                              </div>
+                    <div className="space-y-2.5">
+                      {/* Username */}
+                      <div className="w-full">
+                        <label className="mb-1 block text-xs font-medium text-zinc-500">Username</label>
+                        {nicknameEdit ? (
+                          <div className="flex flex-col gap-2">
+                            <input
+                              className="w-full rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-2 px-3 text-[#191919] focus:border-[#bdbdbd] focus:outline-none"
+                              aria-label="Username"
+                              value={nickname}
+                              onChange={e => setNickname(e.target.value)}
+                              maxLength={32}
+                              autoFocus
+                            />
+                            <div className="flex gap-2">
+                              <Button size="sm" onClick={handleNicknameSave} disabled={saving} className="flex-1 rounded-full bg-[#111111] text-white hover:bg-[#2a2a2a]">
+                                Salvează
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => setNicknameEdit(false)} className="flex-1 rounded-full border-[#e5e5e5] bg-white text-[#444444] hover:bg-[#f7f7f7]">
+                                Anulează
+                              </Button>
                             </div>
-                          ) : (
-                            <div className="flex items-center justify-between rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-3 transition-all hover:border-[#d4d4d4]">
-                              <span className="font-medium text-[#191919]">
-                                {nickname || <span className="italic text-[#8a8a8a]">Adaugă un username...</span>}
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-between gap-2 rounded-xl bg-zinc-50 px-2.5 py-1">
+                            <span className="min-w-0 break-words text-sm font-medium text-zinc-900">
+                              {nickname || <span className="italic text-[#8a8a8a]">Adaugă un username...</span>}
+                            </span>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 shrink-0 text-[#707070] hover:bg-[#eeeeee] hover:text-[#191919]"
+                              aria-label="Editează username-ul"
+                              onClick={() => setNicknameEdit(true)}
+                            >
+                              <Pencil size={16} />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Bio */}
+                      <div className="w-full">
+                        <label className="mb-1 block text-xs font-medium text-zinc-500">Bio</label>
+                        {bioEdit ? (
+                          <div className="flex flex-col gap-2">
+                            <textarea
+                              className="min-h-[80px] w-full rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-[#191919] focus:border-[#bdbdbd] focus:outline-none"
+                              aria-label="Bio"
+                              value={bio}
+                              onChange={e => setBio(e.target.value)}
+                              maxLength={300}
+                            />
+                            <div className="flex gap-2">
+                              <Button size="sm" onClick={handleBioSave} disabled={saving} className="flex-1 rounded-full bg-[#111111] text-white hover:bg-[#2a2a2a]">
+                                Salvează
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => setBioEdit(false)} className="flex-1 rounded-full border-[#e5e5e5] bg-white text-[#444444] hover:bg-[#f7f7f7]">
+                                Anulează
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="rounded-xl bg-zinc-50 px-2.5 py-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="line-clamp-3 min-w-0 flex-1 whitespace-pre-line break-words text-sm text-zinc-600" title={bio || undefined}>
+                                {bio || <span className="italic text-[#8a8a8a]">Adaugă un bio...</span>}
                               </span>
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                className="h-8 w-8 text-[#707070] hover:bg-[#eeeeee] hover:text-[#191919]"
-                                onClick={() => setNicknameEdit(true)}
+                                className="h-8 w-8 shrink-0 text-[#707070] hover:bg-[#eeeeee] hover:text-[#191919]"
+                                aria-label="Editează descrierea"
+                                onClick={() => setBioEdit(true)}
                               >
                                 <Pencil size={16} />
                               </Button>
                             </div>
-                          )}
-                        </div>
-
-                        {/* Name */}
-                        <div className="w-full">
-                          <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[#7f7f7f]">Nume</label>
-                          <div className="rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-3">
-                            <span className="font-medium text-[#191919]">
-                              {profile?.name || user.email}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Bio */}
-                        <div className="w-full">
-                          <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[#7f7f7f]">Bio</label>
-                          {bioEdit ? (
-                            <div className="flex flex-col gap-2">
-                              <textarea
-                                className="min-h-[80px] w-full rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-[#191919] focus:border-[#bdbdbd] focus:outline-none"
-                                value={bio}
-                                onChange={e => setBio(e.target.value)}
-                                maxLength={300}
-                              />
-                              <div className="flex gap-2">
-                                <Button size="sm" onClick={handleBioSave} disabled={saving} className="flex-1 rounded-full bg-[#111111] text-white hover:bg-[#2a2a2a]">
-                                  Salvează
-                                </Button>
-                                <Button size="sm" variant="outline" onClick={() => setBioEdit(false)} className="flex-1 rounded-full border-[#e5e5e5] bg-white text-[#444444] hover:bg-[#f7f7f7]">
-                                  Anulează
-                                </Button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-3 transition-all hover:border-[#d4d4d4]">
-                              <div className="flex items-start justify-between gap-2">
-                                <span className="flex-1 text-sm text-[#666666]">
-                                  {bio || <span className="italic text-[#8a8a8a]">Adaugă un bio...</span>}
-                                </span>
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-8 w-8 text-[#707070] hover:bg-[#eeeeee] hover:text-[#191919]"
-                                  onClick={() => setBioEdit(true)}
-                                >
-                                  <Pencil size={16} />
-                                </Button>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Rank Display */}
-                        {userStats && (
-                          <div className="w-full mt-2">
-                            <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[#7f7f7f]">Rank</label>
-                            <div className="flex items-center justify-between rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-4">
-                              <div className="flex items-center gap-3">
-                                <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-[#e5e5e5] bg-white">
-                                  <Image
-                                    src={rankIconPath}
-                                    alt={userStats.rank}
-                                    width={48}
-                                    height={48}
-                                    className="object-contain"
-                                  />
-                                </div>
-                                <div>
-                                  <h4 className={`text-lg font-bold ${rankColor}`}>{userStats.rank}</h4>
-                                  <p className="text-xs text-[#7f7f7f]">Current Rank</p>
-                                </div>
-                              </div>
-                            </div>
                           </div>
                         )}
-
-                        {/* Settings Buttons */}
-                        <div className="w-full mt-4 space-y-3">
-                          <TeacherSubjectSetting />
-                          <ProfilePrizeWheelCard />
-                          <Button
-                            onClick={() => router.push('/profil/referral')}
-                            className="w-full rounded-full border-none bg-gradient-to-r from-purple-600 to-pink-600 font-bold text-white shadow-lg shadow-purple-500/20 transition-all duration-300 hover:scale-[1.02] hover:from-purple-500 hover:to-pink-500 hover:shadow-purple-500/40"
-                          >
-                            <Gift className="w-4 h-4 mr-2" />
-                            Invită prieteni & primește Plus+
-                          </Button>
-                          <Button
-                            onClick={() => {
-                              if (user && profileSyncedUserId === user.id && !isEmailVerified(authProfile)) {
-                                toastUnverified("Confirmă-ți emailul", EMAIL_UNVERIFIED_PASSWORD_MESSAGE)
-                                return
-                              }
-                              setShowChangePasswordModal(true)
-                            }}
-                            className="w-full rounded-full border-[#e5e5e5] bg-white text-[#191919] hover:bg-[#f7f7f7]"
-                            variant="outline"
-                          >
-                            <Lock className="w-4 h-4 mr-2" />
-                            Schimbă parola
-                          </Button>
-                          <Button
-                            onClick={() => setShowPrivacyModal(true)}
-                            className="w-full rounded-full border-[#e5e5e5] bg-white text-[#191919] hover:bg-[#f7f7f7]"
-                            variant="outline"
-                          >
-                            <Shield className="w-4 h-4 mr-2" />
-                            Setări confidențialitate
-                          </Button>
-                          <Button
-                            onClick={() => router.push("/pricing")}
-                            className="w-full rounded-full border-[#e5e5e5] bg-white text-[#191919] hover:bg-[#f7f7f7]"
-                            variant="outline"
-                          >
-                            <CreditCard className="w-4 h-4 mr-2" />
-                            Abonament
-                          </Button>
-                          <Button
-                            onClick={async () => {
-                              await logout()
-                              toast({ title: "Te-ai delogat cu succes!" })
-                              router.push("/")
-                            }}
-                            className="w-full rounded-full border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700"
-                            variant="outline"
-                          >
-                            <LogOut className="w-4 h-4 mr-2" />
-                            Log out
-                          </Button>
-                        </div>
                       </div>
                     </div>
-                  )}
-                </div>
+
+                    {user.user_metadata?.[PLAN_KEY] && (
+                      <Button variant="outline" className="w-full rounded-lg text-violet-700" onClick={() => router.push("/evaluare-bac?plan=1")}>
+                        Planul meu de recapitulare
+                      </Button>
+                    )}
+                    <div className="mt-auto flex gap-2 border-t border-zinc-100 pt-3">
+                      <Button
+                        size="sm"
+                        onClick={() => router.push("/profil/referral")}
+                        className="min-w-0 flex-1 rounded-lg bg-violet-600 text-white hover:bg-violet-700"
+                      >
+                        <Gift className="size-4" />
+                        Invită prieteni
+                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button size="sm" variant="outline" aria-label="Setări cont" className="rounded-lg">
+                            <Settings className="size-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="min-w-48">
+                          <DropdownMenuItem onSelect={() => {
+                            if (profileSyncedUserId === user.id && !isEmailVerified(authProfile)) {
+                              toastUnverified("Confirmă-ți emailul", EMAIL_UNVERIFIED_PASSWORD_MESSAGE)
+                              return
+                            }
+                            setShowChangePasswordModal(true)
+                          }}>
+                            <Lock /> Schimbă parola
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => setShowPrivacyModal(true)}>
+                            <Shield /> Confidențialitate
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => router.push("/pricing")}>
+                            <CreditCard /> Abonament
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-red-600" onSelect={async () => {
+                            await logout()
+                            toast({ title: "Te-ai delogat cu succes!" })
+                            router.push("/")
+                          }}>
+                            <LogOut /> Deconectează-te
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </section>
+                )}
               </div>
 
-              {/* Right Side - Statistics */}
-              <div className="lg:col-span-2 space-y-6">
+              <section
+                aria-label="Activitate și progres"
+                tabIndex={0}
+                className="dashboard-scrollbar min-w-0 space-y-4 focus-visible:outline-2 focus-visible:outline-violet-500 lg:min-h-0 lg:overflow-y-auto lg:overscroll-y-contain lg:pr-2 lg:[scrollbar-gutter:stable]"
+              >
+                <ProfileActivityCard key={user.id} userId={user.id} grade={authProfile?.grade} />
                 {showStatsSkeleton ? (
                   <StatsSkeleton />
                 ) : statsLoading ? (
@@ -554,132 +455,57 @@ const ProfilPage = () => {
                   <>
                     {/* Rank & ELO Card */}
                     {userStats && (
-                      <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 shadow-[0_12px_30px_rgba(0,0,0,0.03)] transition-colors hover:border-[#d4d4d4]">
-                        <h3 className="mb-6 text-lg font-semibold text-[#191919]">Rank & ELO</h3>
-
-                        <div className="flex items-center justify-between mb-6">
-                          <div className="flex items-center gap-4">
-                            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-[#e5e5e5] bg-[#fafafa]">
-                              <Image
-                                src={rankIconPath}
-                                alt={userStats.rank}
-                                width={64}
-                                height={64}
-                                className="object-contain"
-                              />
-                            </div>
+                      <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5" aria-labelledby="profile-rank">
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <Image src={rankIconPath} alt="" width={44} height={44} />
                             <div>
-                              <h4 className={`text-2xl font-bold ${rankColor}`}>{userStats.rank}</h4>
-                              <p className="text-sm text-[#7f7f7f]">Current Rank</p>
+                              <h2 id="profile-rank" className="text-xs text-zinc-500">Rang</h2>
+                              <p className={cn("font-bold", rankColor)}>{userStats.rank}</p>
                             </div>
                           </div>
-
-                          <div className="text-right">
-                            <div className="flex items-center gap-2 justify-end">
-                              <Trophy className="w-5 h-5 text-yellow-500" />
-                              <p className="text-4xl font-bold text-[#191919]">{userStats.elo}</p>
+                          <div className="flex shrink-0 items-center gap-1.5 font-semibold tabular-nums text-zinc-900">
+                            <Trophy className="size-4 text-amber-500" aria-hidden="true" />
+                            {userStats.elo} <span className="text-xs font-medium text-zinc-500">ELO</span>
+                          </div>
+                        </div>
+                        <Progress
+                          aria-label={userStats.elo < nextRankInfo.threshold ? "Progres către următorul rang" : "Rang maxim atins"}
+                          value={nextRankInfo.progress}
+                          className="h-1.5 bg-violet-100"
+                          indicatorClassName="bg-violet-600"
+                        />
+                        <p className="mt-1.5 text-xs text-zinc-500">
+                          {userStats.elo < nextRankInfo.threshold
+                            ? `${nextRankInfo.threshold - userStats.elo} ELO până la ${nextRankInfo.nextRank}`
+                            : "Rang maxim atins"}
+                        </p>
+                        <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-zinc-100 pt-3">
+                          {[
+                            ["Probleme rezolvate", userStats.problems_solved_total ?? 0],
+                            ["Streak curent", `${userStats.current_streak ?? 0} zile`],
+                            ["Record streak", `${userStats.best_streak ?? 0} zile`],
+                          ].map(([label, value]) => (
+                            <div key={label}>
+                              <dt className="text-xs text-zinc-500">{label}</dt>
+                              <dd className="mt-0.5 text-sm font-semibold tabular-nums text-zinc-900">{value}</dd>
                             </div>
-                            <p className="mt-1 text-xs text-[#7f7f7f]">ELO Rating</p>
-                          </div>
-                        </div>
-
-                        {/* Progress to Next Rank */}
-                        <div className="mb-4">
-                          <div className="flex items-center justify-between mb-2">
-                            <p className="text-sm text-[#666666]">Progress to {nextRankInfo.nextRank}</p>
-                            <p className="text-sm text-[#7f7f7f]">+{nextRankInfo.threshold - userStats.elo} ELO needed</p>
-                          </div>
-                          <Progress
-                            value={nextRankInfo.progress}
-                            className="h-2 bg-[#eeeeee]"
-                            indicatorClassName="bg-gradient-to-r from-purple-500 to-pink-500"
-                          />
-                          <p className="mt-1 text-xs text-[#8a8a8a]">{Math.round(nextRankInfo.progress)}% complete</p>
-                        </div>
-
-                        {/* Quick Stats */}
-                        <div className="grid grid-cols-3 gap-3 mt-6">
-                          <div className="rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-center">
-                            <p className="text-xs text-[#7f7f7f]">Total Solved</p>
-                            <p className="text-lg font-semibold text-[#191919]">{userStats.problems_solved_total || 0}</p>
-                          </div>
-                          <div className="rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-center">
-                            <p className="text-xs text-[#7f7f7f]">Current Streak</p>
-                            <p className="text-lg font-semibold text-[#191919]">{userStats.current_streak || 0}🔥</p>
-                          </div>
-                          <div className="rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-center">
-                            <p className="text-xs text-[#7f7f7f]">Best Streak</p>
-                            <p className="text-lg font-semibold text-[#191919]">{userStats.best_streak || 0}</p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Contest Registration Card */}
-                    {!contestLoading && (
-                      <div className="rounded-3xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-6 shadow-[0_12px_30px_rgba(0,0,0,0.03)] transition-colors hover:border-orange-300">
-                        <div className="flex items-center gap-3 mb-4">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-100">
-                            <GraduationCap className="w-5 h-5 text-orange-600" />
-                          </div>
-                          <h3 className="text-lg font-semibold text-[#191919]">Concursul PLANCK 2026</h3>
-                        </div>
-
-                        {contestRegistration ? (
-                          <div className="space-y-4">
-                            {/* Contest Code Display */}
-                            <div className="rounded-2xl border border-orange-200 bg-white p-4">
-                              <p className="mb-2 text-xs font-medium text-orange-700">Codul tău de concurs:</p>
-                              <div className="flex items-center justify-between">
-                                <span className="font-mono text-2xl font-bold tracking-wider text-[#191919]">
-                                  {contestRegistration.contest_code}
-                                </span>
-                                <button
-                                  onClick={copyContestCode}
-                                  className="rounded-xl bg-[#f7f7f7] p-2 transition-colors hover:bg-[#eeeeee]"
-                                >
-                                  {codeCopied ? (
-                                    <Check className="w-4 h-4 text-green-600" />
-                                  ) : (
-                                    <Copy className="w-4 h-4 text-[#707070]" />
-                                  )}
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Registration Details */}
-                            <div className="space-y-1 text-sm text-[#666666]">
-                              <p><span className="text-[#8a8a8a]">Clasă:</span> a {contestRegistration.grade}-a</p>
-                              <p><span className="text-[#8a8a8a]">Școală:</span> {contestRegistration.school}</p>
-                            </div>
-
-                            <p className="text-xs text-orange-700">
-                              Folosește acest cod pentru a accesa subiectele în ziua concursului.
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="text-center py-4">
-                            <p className="mb-4 text-[#666666]">Nu ești încă înscris la concurs.</p>
-                            <Button
-                              onClick={() => router.push('/concurs/inscriere')}
-                              className="rounded-full bg-gradient-to-r from-orange-500 to-orange-400 font-medium text-white hover:from-orange-600 hover:to-orange-500"
-                            >
-                              Înscrie-te acum
-                            </Button>
-                          </div>
-                        )}
-                      </div>
+                          ))}
+                        </dl>
+                      </section>
                     )}
 
                     {/* Badges Card */}
                     <UserBadges />
 
                     <PlanckPassInventory
+                      className="rounded-2xl border-zinc-200 p-4 shadow-none sm:p-5"
                       onEquippedChange={cosmetics.setFromInventory}
                     />
                   </>
                 )}
-              </div>
+                <TeacherSubjectSetting />
+              </section>
             </div>
           </div>
         </main>

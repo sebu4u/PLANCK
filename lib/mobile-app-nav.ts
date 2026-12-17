@@ -164,6 +164,10 @@ export function isParentRoute(pathname: string | null | undefined): boolean {
   )
 }
 
+export function isCommunityRoute(pathname: string | null | undefined): boolean {
+  return pathname === "/comunitate"
+}
+
 export function isClassroomsRoute(pathname: string | null | undefined): boolean {
   if (!pathname) return false
   return pathname === "/classrooms" || pathname.startsWith("/classrooms/")
@@ -205,6 +209,7 @@ export function isMobileAppShellRoute(
     pathname.startsWith("/shop") ||
     isCastigaRoute(pathname) ||
     isClassroomsRoute(pathname) ||
+    isCommunityRoute(pathname) ||
     isProfesorRoute(pathname) ||
     isGrileRoute(pathname) ||
     isTesteRoute(pathname) ||
@@ -371,10 +376,10 @@ export const MOBILE_BOTTOM_NAV_ITEMS: MobileBottomNavItem[] = [
     isActive: (pathname) => isExerseazaRoute(pathname),
   },
   {
-    href: "/classrooms",
-    label: "Clasa mea",
+    href: "/comunitate",
+    label: "Comunitate",
     icon: Users,
-    isActive: (pathname) => isClassroomsRoute(pathname),
+    isActive: (pathname) => isCommunityRoute(pathname) || isClassroomsRoute(pathname),
   },
   {
     href: "/profil",

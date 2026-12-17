@@ -52,7 +52,7 @@ import { FirstPathUnlockOverlay } from "@/components/dashboard/first-path-unlock
 import type { FirstPathChoice } from "@/lib/learning-path-keys"
 import { MOBILE_BOTTOM_NAV_OFFSET_CLASS } from "@/lib/mobile-app-nav"
 import { useSocialProofTrigger } from "@/hooks/engagement/use-social-proof-trigger"
-import { PracticeSubjectSwitcher } from "@/components/exerseaza/practice-subject-switcher"
+import { InvataPersonalizedCourseEntry } from "@/components/invata/invata-personalized-course-entry"
 import { useProductGuideBlocking } from "@/components/product-guide/product-guide-blocking"
 import { usePlanckPassIntro } from "@/components/planckpass/planckpass-season-intro-gate"
 import { getDashboardPrimaryLearningPathSlug, practiceSubjectFromProfile } from "@/lib/practice-subject"
@@ -750,6 +750,8 @@ export function DashboardAuth() {
 
   if (!user) return null
 
+  const desktopSearch = isStudent ? <InvataPersonalizedCourseEntry className="mb-4 w-full shrink-0" /> : null
+
   return (
     <DashboardSidebarProvider>
       <Navigation />
@@ -854,6 +856,7 @@ export function DashboardAuth() {
 
                   {hasStudyPlan ? (
                     <DashboardStudyPlanColumn
+                      searchBar={desktopSearch}
                       userId={user.id}
                       profileGrade={profile?.grade}
                       preferredSubject={practiceSubjectFromProfile(profile)}
@@ -872,15 +875,7 @@ export function DashboardAuth() {
                     />
                   ) : (
                     <div className="xl:col-start-1 xl:row-start-1">
-                      {isStudent ? (
-                        <div className="mb-4">
-                          <PracticeSubjectSwitcher
-                            currentSubject={practiceSubjectFromProfile(profile)}
-                            className="flex justify-start"
-                            navigateOnChange={false}
-                          />
-                        </div>
-                      ) : null}
+                      {desktopSearch}
                       <DashboardGradeChart />
                     </div>
                   )}

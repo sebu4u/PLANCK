@@ -1,10 +1,14 @@
+import { TutoringCalendar, type CalendarParams } from "@/app/dashboard/tutoring-calendar"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { TeacherDashboard } from "@/components/dashboard/teacher-dashboard"
 import { normalizeUserType } from "@/lib/user-types"
 import { getTeacherDashboardOverview, getTeacherPendingHomeworkReviews, getTeacherPendingTests } from "@/lib/teacher/server"
 
-export default async function TeacherDashboardPage() {
+export default async function TeacherDashboardPage({ searchParams }: CalendarParams) {
+  const calendar = await TutoringCalendar(searchParams, true)
+  if (calendar) return calendar
+
   const supabase = await createClient()
   const {
     data: { user },

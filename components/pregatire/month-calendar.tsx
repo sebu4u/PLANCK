@@ -31,6 +31,7 @@ const WEEKDAY_SHORT_RO: Record<string, string> = {
 
 export function PregatireMonthCalendar({
   workshops,
+  deadlineDays,
   year,
   month,
   selectedDay,
@@ -45,6 +46,7 @@ export function PregatireMonthCalendar({
   className,
 }: {
   workshops: WorkshopPublic[]
+  deadlineDays?: ReadonlySet<string>
   year: number
   month: number
   selectedDay: string | null
@@ -202,24 +204,31 @@ export function PregatireMonthCalendar({
         {cells.map((cell) => {
           const subjects = byDay.get(cell.key) ?? []
           const selected = selectedDay === cell.key
+          const hasDeadline = deadlineDays?.has(cell.key) ?? false
+          const hasActivity = subjects.length > 0 || hasDeadline
           return (
             <button
               key={cell.key}
               type="button"
               onClick={() => onSelectDay(selected ? null : cell.key)}
+              aria-label={deadlineDays ? `${cell.key}${hasDeadline ? ", termen pentru o temă sau un test" : ""}${subjects.length ? ", pregătire" : ""}` : undefined}
+              aria-pressed={deadlineDays ? selected : undefined}
               className={cn(
                 "flex flex-col items-center rounded-lg px-1 transition-[min-height,padding,font-size] duration-300",
                 hideHeader || compact ? "min-h-[28px] py-1 text-xs" : "min-h-[44px] py-1.5 text-sm",
                 cell.inMonth ? "text-[#111827]" : "text-[#d1d5db]",
                 selected && "bg-[#111827] text-white",
-                !selected && subjects.length > 0 && "bg-[#f8fafc] hover:bg-[#f1f5f9]",
-                !selected && subjects.length === 0 && "hover:bg-[#f9fafb]",
+                !selected && hasActivity && "bg-[#f8fafc] hover:bg-[#f1f5f9]",
+                !selected && !hasActivity && "hover:bg-[#f9fafb]",
               )}
             >
               <span className="leading-none">{cell.day}</span>
-              {subjects.length > 0 ? (
+              {hasActivity ? (
                 <span className="mt-1 flex gap-0.5">
-                  {subjects.slice(0, 3).map((s) => (
+                  {hasDeadline ? (
+                    <span className={cn("h-1.5 w-1.5 rounded-full", selected ? "bg-white" : "bg-violet-600")} />
+                  ) : null}
+                  {subjects.slice(0, hasDeadline ? 2 : 3).map((s) => (
                     <span
                       key={s}
                       className="h-1.5 w-1.5 rounded-full"

@@ -29,7 +29,7 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const analytics = useAnalytics()
   const cookieManager = useCookieManager()
-  const { user, userType } = useAuth()
+  const { user, userType, loading } = useAuth()
   const lastIdentifiedUserId = useRef<string | null>(null)
 
   useEffect(() => {
@@ -161,6 +161,20 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
 
     void syncMarketingPixels()
   }, [pathname, cookieManager.hasMarketingConsent, user?.id, user?.email, user?.phone])
+
+  useEffect(() => {
+    if (!cookieManager.hasAnalyticsConsent || loading) return
+    if (!user && pathname === "/" && !viewedActivation.has("homepage")) {
+      viewedActivation.add("homepage")
+      trackFunnelEvent("homepage_view", { variant: "bac_check" })
+    }
+    if (!user) return
+    const days = Math.floor((Date.now() - Date.parse(user.created_at)) / 86_400_000)
+    if (days === 7 && !viewedActivation.has("day7:" + user.id)) {
+      viewedActivation.add("day7:" + user.id)
+      trackFunnelEvent("return_day_7", { $insert_id: "day7:" + user.id })
+    }
+  }, [cookieManager.hasAnalyticsConsent, loading, user, pathname])
 
   return <>{children}</>
 }

@@ -47,16 +47,19 @@ export const LEARNING_PATHS_TITLE =
 export const LEARNING_PATHS_DESCRIPTION =
   "Parcurge trasee structurate pe capitole, lecții și itemi (video, grile, probleme, teste) pentru fizică, matematică, informatică și biologie. Pregătire pentru notă la clasă, BAC, admitere și olimpiade."
 
-export const HOME_TITLE = "Învață pentru BAC"
+export const HOME_TITLE = "Pregătire pentru BAC la fizică"
 
-export const HOME_HERO_HEADLINE = "Obține nota pe care o vrei"
+export const HOME_DESCRIPTION =
+  "Pregătește-te pentru BAC la fizică prin meditații online, simulări interactive, lecții, probleme explicate și subiecte cu bareme. Află gratuit ce ai de recapitulat."
+
+export const HOME_HERO_HEADLINE = "Sistemul ce te ajută să iei"
 
 export const HOME_HERO_HEADLINE_GRADIENT = "explicată simplu."
 
 export const HOME_HERO_SUBTITLE =
-  "Învață cu un tutor AI care se adaptează ritmului tău."
+  "Descoperă ce stăpânești, ce trebuie să recapitulezi și ce să înveți în continuare."
 
-export const HOME_HERO_SUBTITLE_MOBILE = "Învață cu un tutor AI personal."
+export const HOME_HERO_CTA = "Află-ți nivelul gratuit"
 
 export const PLANCKCODE_TITLE = "PlanckCode – IDE Online C++ & Python în Browser"
 

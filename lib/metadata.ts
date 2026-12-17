@@ -4,6 +4,7 @@ import {
   PLATFORM_KEYWORDS,
   PLATFORM_SITE_URL,
   HOME_TITLE,
+  HOME_DESCRIPTION,
   LEARNING_PATHS_DESCRIPTION,
   INSIGHT_DESCRIPTION,
   PLANCKCODE_DESCRIPTION,
@@ -136,15 +137,15 @@ export const pageMetadata: Record<string, Metadata> = {
   },
   home: {
     title: pageTitle(HOME_TITLE),
-    description: PLATFORM_DESCRIPTION,
-    keywords: PLATFORM_KEYWORDS,
+    description: HOME_DESCRIPTION,
+    keywords: "BAC fizică, meditații fizică, simulări fizică, probleme rezolvate, subiecte BAC fizică",
     openGraph: {
       title: `${HOME_TITLE}${BRAND_SUFFIX}`,
-      description: PLATFORM_DESCRIPTION,
+      description: HOME_DESCRIPTION,
     },
     twitter: {
       title: `${HOME_TITLE}${BRAND_SUFFIX}`,
-      description: PLATFORM_DESCRIPTION,
+      description: HOME_DESCRIPTION,
       images: [OG_IMAGE],
       card: 'summary_large_image',
     },

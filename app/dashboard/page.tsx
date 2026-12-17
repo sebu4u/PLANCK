@@ -1,9 +1,14 @@
+import { StudentHome } from "./student-home"
+import { TutoringCalendar, type CalendarParams } from "@/app/dashboard/tutoring-calendar"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { DashboardAuth } from "@/components/dashboard/dashboard-auth"
 import { normalizeUserType } from "@/lib/user-types"
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: CalendarParams) {
+  const calendar = await TutoringCalendar(searchParams, true)
+  if (calendar) return calendar
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -33,5 +38,6 @@ export default async function DashboardPage() {
     }
   }
 
-  return <DashboardAuth />
+  const tutoring = await StudentHome(await searchParams)
+  return tutoring ?? <DashboardAuth />
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Atom, Calculator, Code2 } from "lucide-react"
 import { DashboardGradeChart } from "@/components/dashboard/cards/dashboard-grade-chart"
@@ -14,14 +14,10 @@ import {
   mapNumericClassToLabel,
   mapProfileGradeToCatalogClass,
 } from "@/lib/catalog-class-labels"
-import {
-  getPracticeSubjectLabel,
-  type PracticeSubjectId,
-} from "@/lib/practice-subject"
+import type { PracticeSubjectId } from "@/lib/practice-subject"
 import { cn } from "@/lib/utils"
 
 type TabId = "progress" | "problems" | "review"
-type SubjectFilter = "toate" | PracticeSubjectId
 type ClassFilter = "toate" | 9 | 10 | 11 | 12
 type DifficultyFilter = "toate" | "Inițiere" | "Ușor" | "Mediu" | "Avansat" | "Concurs"
 
@@ -61,6 +57,7 @@ interface RecommendedProblem {
 }
 
 interface DashboardStudyPlanColumnProps {
+  searchBar: ReactNode
   userId: string
   profileGrade?: string | number | null
   preferredSubject: PracticeSubjectId
@@ -110,10 +107,12 @@ function difficultyDistance(value: string, target: string): number {
 function profileClassYear(grade: string | number | null | undefined): ClassFilter {
   const label = mapProfileGradeToCatalogClass(grade)
   if (!label) return "toate"
-  return CLASS_LABEL_TO_NUM[label]
+  const year = CLASS_LABEL_TO_NUM[label]
+  return year === 9 || year === 10 || year === 11 || year === 12 ? year : "toate"
 }
 
 export function DashboardStudyPlanColumn({
+  searchBar,
   userId,
   profileGrade,
   preferredSubject,
@@ -134,6 +133,7 @@ export function DashboardStudyPlanColumn({
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      {searchBar}
       <div className="mb-3 shrink-0 border-b border-[#ececec]">
         <div role="tablist" aria-label="Coloana de studiu" className="flex items-end gap-5">
           {TABS.map((item) => {
@@ -228,7 +228,6 @@ function StudyPlanProblemsPanel({
   profileGrade?: string | number | null
   preferredSubject: PracticeSubjectId
 }) {
-  const [subject, setSubject] = useState<SubjectFilter>(preferredSubject)
   const [classYear, setClassYear] = useState<ClassFilter>(() => profileClassYear(profileGrade))
   const [difficulty, setDifficulty] = useState<DifficultyFilter>("toate")
   const [problems, setProblems] = useState<RecommendedProblem[] | null>(null)
@@ -258,26 +257,15 @@ function StudyPlanProblemsPanel({
   const visible = useMemo(() => {
     if (!problems) return []
     return problems
-      .filter((problem) => subject === "toate" || problem.subject === subject)
+      .filter((problem) => problem.subject === preferredSubject)
       .filter((problem) => classYear === "toate" || problem.classYear === classYear)
       .filter((problem) => difficulty === "toate" || problem.difficulty === difficulty)
       .slice(0, 15)
-  }, [problems, subject, classYear, difficulty])
+  }, [problems, preferredSubject, classYear, difficulty])
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="mb-3 grid shrink-0 grid-cols-3 gap-2">
-        <FilterSelect
-          label="Materie"
-          value={subject}
-          onChange={(value) => setSubject(value as SubjectFilter)}
-          options={[
-            { value: "toate", label: "Toate" },
-            { value: "fizica", label: "Fizică" },
-            { value: "matematica", label: "Matematică" },
-            { value: "informatica", label: "Informatică" },
-          ]}
-        />
+      <div className="mb-3 grid shrink-0 grid-cols-2 gap-2">
         <FilterSelect
           label="Clasă"
           value={String(classYear)}
@@ -321,7 +309,7 @@ function StudyPlanProblemsPanel({
         ) : (
           <div className="flex flex-col gap-2.5">
             {visible.map((problem) => (
-              <ProblemRow key={`${problem.subject}-${problem.id}`} problem={problem} showSubject={subject === "toate"} />
+              <ProblemRow key={`${problem.subject}-${problem.id}`} problem={problem} />
             ))}
           </div>
         )}
@@ -359,7 +347,7 @@ function FilterSelect({
   )
 }
 
-function ProblemRow({ problem, showSubject }: { problem: RecommendedProblem; showSubject: boolean }) {
+function ProblemRow({ problem }: { problem: RecommendedProblem }) {
   const Icon = SUBJECT_ICON[problem.subject]
   const classLabel = mapNumericClassToLabel(problem.classYear)
 
@@ -378,11 +366,6 @@ function ProblemRow({ problem, showSubject }: { problem: RecommendedProblem; sho
         ) : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        {showSubject ? (
-          <span className="hidden text-[11px] font-semibold text-[#2c2f33]/55 xl:inline">
-            {getPracticeSubjectLabel(problem.subject)}
-          </span>
-        ) : null}
         <span
           className={cn(
             "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em]",

@@ -122,7 +122,7 @@ export function OnboardingAccountStep({
         </div>
       </div>
 
-      {emailOnly ? null : variant === "after-demo" ? (
+      {emailOnly || (variant === "default" && !onTryWithoutAccount) ? null : variant === "after-demo" ? (
         <button
           type="button"
           onClick={onGoHome}

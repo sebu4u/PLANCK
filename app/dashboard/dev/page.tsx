@@ -1,8 +1,12 @@
+import { TutoringCalendar, type CalendarParams } from "@/app/dashboard/tutoring-calendar"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { DevDashboard } from "@/components/dashboard/dev-dashboard"
 
-export default async function DevDashboardPage() {
+export default async function DevDashboardPage({ searchParams }: CalendarParams) {
+  const calendar = await TutoringCalendar(searchParams, true)
+  if (calendar) return calendar
+
   const supabase = await createClient()
   const {
     data: { user },

@@ -33,6 +33,7 @@ const nextConfig = {
     ],
   },
   experimental: {
+    serverActions: { bodySizeLimit: "5mb" },
     // Keep the on-disk Turbopack cache off. A stale `.next/dev` after Cursor is
     // killed is the usual reason localhost comes back stuck compiling.
     turbopackFileSystemCacheForDev: false,

@@ -3,12 +3,14 @@ import Link from "next/link"
 import { Facebook, Instagram, Youtube, Mail } from "lucide-react"
 
 interface FooterProps {
+  homepage?: boolean
   backgroundColor?: string
   borderColor?: string
   theme?: "dark" | "light"
 }
 
 export function Footer({
+  homepage = false,
   backgroundColor = "bg-black",
   borderColor = "border-gray-800",
   theme = "dark",
@@ -28,7 +30,9 @@ export function Footer({
           <div className="lg:col-span-1">
             <h3 className={`text-2xl font-bold mb-4 title-font ${sectionTitleClass}`}>PLANCK</h3>
             <p className={`mb-6 text-sm leading-relaxed ${bodyTextClass}`}>
-              Platforma educațională de fizică și informatică pentru liceeni. Învață, exersează și reușește!
+              {homepage
+                ? "Platforma educațională de fizică și informatică pentru liceeni. Învață, exersează și reușește!"
+                : "Pregătire pentru școală, BAC și admitere la fizică, matematică și informatică."}
             </p>
             <div className="flex gap-4">
               <Link
@@ -114,7 +118,7 @@ export function Footer({
               </li>
               <li>
                 <Link href="/pricing" className={linkClass}>
-                  Pricing
+                  {homepage ? "Pricing" : "Abonamente"}
                 </Link>
               </li>
               <li>

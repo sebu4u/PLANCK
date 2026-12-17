@@ -11,12 +11,16 @@ const FLOATING_WEEK_START = new Date(Date.UTC(2026, 8, 10, 12, 0, 0))
 export function FloatingWeekCalendar({
   visible,
   workshops,
+  deadlineDays,
+  weekAnchor,
   selectedDay,
   onSelectDay,
   onMonthChange,
 }: {
   visible: boolean
   workshops: WorkshopPublic[]
+  deadlineDays?: ReadonlySet<string>
+  weekAnchor?: Date
   selectedDay: string | null
   onSelectDay: (dayKey: string | null) => void
   onMonthChange: (year: number, month: number) => void
@@ -66,14 +70,15 @@ export function FloatingWeekCalendar({
         >
           <PregatireMonthCalendar
             workshops={workshops}
-            year={2026}
-            month={9}
+            deadlineDays={deadlineDays}
+            year={weekAnchor?.getUTCFullYear() ?? 2026}
+            month={weekAnchor ? weekAnchor.getUTCMonth() + 1 : 9}
             selectedDay={selectedDay}
             onSelectDay={onSelectDay}
             onMonthChange={onMonthChange}
             weekView
-            weekAnchor={FLOATING_WEEK_START}
-            weekAlignMonday={false}
+            weekAnchor={weekAnchor ?? FLOATING_WEEK_START}
+            weekAlignMonday={Boolean(weekAnchor)}
             compact={compact}
             hideHeader
             className="bg-white shadow-[0_8px_28px_rgba(15,23,42,0.12)]"

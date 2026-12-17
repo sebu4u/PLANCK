@@ -162,6 +162,14 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
       item_index: payload.itemIndex,
     })
   }, [initialPayload.chapterSlug, initialPayload.lessonSlug, payload.itemIndex])
+  useEffect(() => {
+    if (!user || !payload.isOnboardingLesson) return
+    trackFunnelEvent("first_lesson_started", {
+      lesson: payload.lessonSlug,
+      $insert_id: "first-lesson-started:" + user.id,
+    })
+  }, [user?.id, payload.isOnboardingLesson, payload.lessonSlug])
+
   const baselineCompletedIdsRef = useRef<Set<string>>(
     new Set(initialPayload.completedItemIdsForLesson ?? []),
   )
@@ -356,6 +364,10 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
 
   const goToNextItem = useCallback(async () => {
     if (payload.isOnboardingLesson && payload.isLastItem) {
+      if (user) trackFunnelEvent("first_lesson_completed", {
+        lesson: payload.lessonSlug,
+        $insert_id: "first-lesson-completed:" + user.id,
+      })
       openLessonCompletion(resolveCompletionFinishHref(payload, !user))
       return
     }

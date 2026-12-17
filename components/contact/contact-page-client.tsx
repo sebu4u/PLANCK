@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import {
   ArrowLeft,
@@ -65,6 +65,18 @@ export function ContactPageClient() {
   const [form, setForm] = useState<FormState>(INITIAL_FORM)
   const [submitting, setSubmitting] = useState(false)
   const [sent, setSent] = useState(false)
+  const [tutoring, setTutoring] = useState(false)
+
+  useEffect(() => {
+    if (window.location.hash !== "#meditatii") return
+    setTutoring(true)
+    setForm(prev => ({
+      ...prev,
+      subject: "cursuri",
+      message: prev.message || "Bună! Aș vrea să aflu programul și tariful meditațiilor pentru BAC la fizică.",
+    }))
+    document.getElementById("meditatii")?.scrollIntoView({ block: "start" })
+  }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -244,10 +256,12 @@ export function ContactPageClient() {
             </div>
           </aside>
 
-          <section className="rounded-[28px] bg-white p-6 shadow-[0_12px_40px_rgba(15,23,42,0.06)] ring-1 ring-black/5 sm:p-8">
-            <h2 className="text-2xl font-bold text-gray-900">Trimite-ne un mesaj</h2>
+          <section id="meditatii" className="scroll-mt-24 rounded-[28px] bg-white p-6 shadow-[0_12px_40px_rgba(15,23,42,0.06)] ring-1 ring-black/5 sm:p-8">
+            <h2 className="text-2xl font-bold text-gray-900">{tutoring ? "Meditații la fizică" : "Trimite-ne un mesaj"}</h2>
             <p className="mt-2 text-sm text-gray-500">
-              Completează formularul și mesajul tău ajunge direct la echipa PLANCK.
+              {tutoring
+                ? "Spune-ne în ce clasă ești și ce capitole vrei să lucrezi. Îți răspundem prin email."
+                : "Completează formularul și mesajul tău ajunge direct la echipa PLANCK."}
             </p>
 
             {sent ? (

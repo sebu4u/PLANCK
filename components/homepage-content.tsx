@@ -1,14 +1,18 @@
 "use client"
 
-
+import Image from "next/image"
+import { ArrowRight, BookOpen, FileText, PencilLine } from "lucide-react"
+import { HomepagePhysicsLab } from "@/components/homepage-physics-lab"
+import { FunnelCtaLink } from "@/components/funnel-cta-link"
 import { Footer } from "@/components/footer"
 import { ProgressNotification } from "@/components/progress-notification"
 import { useAuth } from "@/components/auth-provider"
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { HomePageHeroRedesign } from "@/components/homepage-hero-redesign"
-import { HomePageScrollNavbar } from "@/components/homepage-scroll-navbar"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { HeroReviews, HomePageHeroRedesign } from "@/components/homepage-hero-redesign"
 import { HomePagePlatformVideoSection } from "@/components/homepage-platform-video-section"
+import { HomepageLearningDemo } from "@/components/homepage-learning-demo"
 import { HomepagePickerSection } from "@/components/homepage-picker-section"
 import { HomepageLearnFeaturesSection } from "@/components/homepage-learn-features-section"
 import { HomePageSubjectsSection } from "@/components/homepage-subjects-section"
@@ -21,9 +25,83 @@ import { LandingTeachersSection } from "@/components/landing/teachers-section"
 import { Landing1LeuMariaTestimonialSection } from "@/components/landing-1leu/maria-testimonial-section"
 import { FAQSection } from "@/components/faq-section"
 
+const wrap = "mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24"
+const heading = "text-balance text-3xl font-black leading-tight tracking-tight sm:text-5xl"
+const materials = [
+  { icon: BookOpen, title: "Lecții de fizică", copy: "Reia teoria pe capitole și urmărește cum se aplică fiecare formulă.", href: "/invata/cursuri/fizica", action: "Deschide lecțiile" },
+  { icon: PencilLine, title: "Probleme explicate", copy: "Încearcă întâi pe hârtie. Apoi compară rezolvarea ta cu pașii din explicație.", href: "/probleme", action: "Alege o problemă" },
+  { icon: FileText, title: "Subiecte și bareme", copy: "Exersează pe variante din anii trecuți. Notează unde ai pierdut puncte și refă acele cerințe.", href: "/simulari-bac", action: "Vezi subiectele de BAC" },
+]
+
+// Keep the three navbar destinations available without adding them to the normal scroll.
+function HomepageNavDetails() {
+  const [section, setSection] = useState("")
+  useEffect(() => {
+    const sync = () => setSection(window.location.hash.slice(1))
+    sync()
+    window.addEventListener("hashchange", sync)
+    return () => window.removeEventListener("hashchange", sync)
+  }, [])
+
+  useEffect(() => {
+    if (section) document.getElementById(section)?.scrollIntoView({ block: "start" })
+  }, [section])
+
+  if (section === "simulari") return <HomepagePhysicsLab />
+  if (section === "meditatii") return (
+    <section id="meditatii" className={wrap + " grid scroll-mt-14 sm:scroll-mt-16 items-center gap-9 lg:grid-cols-2 lg:gap-16"}>
+      <figure>
+        <Image src="/images/team/sebi.jpg" alt="Sebastian Mițurcă" width={1890} height={1080}
+          sizes="(min-width: 1024px) 510px, 95vw" className="w-full rounded-3xl"/>
+        <figcaption className="mt-4 text-sm text-zinc-600">
+          <strong className="block text-lg text-[#19172d]">Sebastian Mițurcă</strong>
+          Fondator PLANCK și medaliat la Olimpiada Națională de Fizică
+        </figcaption>
+      </figure>
+      <div>
+        <p className="mb-4 text-sm font-bold text-violet-700">Meditații online la fizică · Google Meet</p>
+        <h2 className={heading}>Cum alegi formula când problema se schimbă?</h2>
+        <p className="mt-5 text-lg leading-relaxed text-zinc-700">
+          În simulare, corpul alunecă pe un plan fără frecare. Ce faci dacă la BAC apare și frecarea?
+        </p>
+        <p className="mt-4 leading-relaxed text-zinc-600">
+          La meditații desenăm forțele, alegem axele și scriem ecuațiile împreună. Apoi rezolvi o variantă singur.
+          Pe PLANCK găsești materialele ședinței, tema și feedbackul meu pentru următoarea întâlnire.
+        </p>
+        <FunnelCtaLink href="/contact#meditatii" ctaId="physics_tutoring" placement="home_tutoring" data-check-link=""
+          className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#6944e9] px-6 text-center font-bold text-white hover:bg-[#5733d2]">
+          Cere detalii despre meditații <ArrowRight size={17}/>
+        </FunnelCtaLink>
+      </div>
+    </section>
+  )
+  if (section === "materiale") return (
+    <section id="materiale" className="scroll-mt-14 sm:scroll-mt-16 bg-[#f7f6fc]">
+      <div className={wrap}>
+        <h2 className={heading + " text-center"}>Ce lucrezi între meditații</h2>
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {materials.map(({ icon: Icon, title, copy, href, action }) => (
+            <article key={href} className="flex flex-col rounded-3xl border border-violet-100 bg-white p-6 shadow-sm">
+              <Icon className="mb-5 text-violet-600" size={28}/>
+              <h3 className="text-xl font-bold">{title}</h3>
+              <p className="mb-6 mt-3 flex-1 leading-relaxed text-zinc-600">{copy}</p>
+              <FunnelCtaLink href={href} ctaId={href.slice(1)} placement="home_materials"
+                className="flex min-h-12 items-center justify-between rounded-xl bg-violet-50 px-4 font-bold text-violet-800 hover:bg-violet-100">
+                {action} <ArrowRight size={18}/>
+              </FunnelCtaLink>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+  return null
+}
+
 const HOME_SECTION_IDS = [
   "home-hero",
   "home-platform",
+  "home-learning-demo",
   "home-picker",
   "home-bac-game",
   "home-anywhere",
@@ -34,18 +112,8 @@ const HOME_SECTION_IDS = [
   "home-faq",
 ]
 
-/** Sections with dark backgrounds (gradient via background-image won't sample as bg-color). */
-const HOME_DARK_SECTION_IDS = new Set(["home-hero"])
-
-function HomeSectionIndicator() {
+function HomeSectionIndicator({ mobile }: { mobile: boolean }) {
   const [activeIndex, setActiveIndex] = useState(0)
-  const [mounted, setMounted] = useState(false)
-  const [isDarkBackground, setIsDarkBackground] = useState(true)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
   useEffect(() => {
     const elements = HOME_SECTION_IDS.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[]
     if (elements.length === 0) return
@@ -63,142 +131,65 @@ function HomeSectionIndicator() {
 
     elements.forEach((el) => observer.observe(el))
     return () => observer.disconnect()
-  }, [])
+  }, [mobile])
 
-  useEffect(() => {
-    const parseColor = (color: string): [number, number, number] | null => {
-      const rgbMatch = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i)
-      if (!rgbMatch) return null
-      return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])]
-    }
+  if (activeIndex === 0) return null
 
-    const findOpaqueBackground = (start: Element | null): [number, number, number] | null => {
-      let node: Element | null = start
-      while (node) {
-        const style = window.getComputedStyle(node)
-        const alpha = Number.parseFloat(style.backgroundColor.split(",")[3] ?? "1")
-        if (style.backgroundColor !== "transparent" && !Number.isNaN(alpha) && alpha > 0) {
-          const parsed = parseColor(style.backgroundColor)
-          if (parsed) return parsed
-        }
-        node = node.parentElement
-      }
-      const bodyColor = parseColor(window.getComputedStyle(document.body).backgroundColor)
-      return bodyColor ?? [255, 255, 255]
-    }
-
-    const evaluateBackground = () => {
-      const sampleX = Math.max(window.innerWidth - 20, 0)
-      const sampleY = Math.floor(window.innerHeight / 2)
-      const elAtPoint = document.elementFromPoint(sampleX, sampleY)
-      const rgb = findOpaqueBackground(elAtPoint)
-      if (!rgb) return
-
-      const [r, g, b] = rgb
-      const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-      setIsDarkBackground(luminance < 145)
-    }
-
-    evaluateBackground()
-
-    let rafId = 0
-    const onScrollOrResize = () => {
-      if (rafId) cancelAnimationFrame(rafId)
-      rafId = requestAnimationFrame(evaluateBackground)
-    }
-
-    window.addEventListener("scroll", onScrollOrResize, { passive: true })
-    window.addEventListener("resize", onScrollOrResize)
-
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId)
-      window.removeEventListener("scroll", onScrollOrResize)
-      window.removeEventListener("resize", onScrollOrResize)
-    }
-  }, [])
-
-  if (!mounted) return null
-
-  const activeIsDark =
-    HOME_DARK_SECTION_IDS.has(HOME_SECTION_IDS[activeIndex] ?? "") || isDarkBackground
-
-  return createPortal(
-    <div
-      className="fixed right-4 top-1/2 -translate-y-1/2 z-[90] hidden lg:flex flex-col gap-3 py-4 items-end pointer-events-none"
-      aria-label="Secțiuni homepage"
-    >
-      {HOME_SECTION_IDS.map((sectionId, index) => (
-        <div
-          key={sectionId}
-          className={`h-0.5 rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(0,0,0,0.22)] ${
-            index === activeIndex
-              ? activeIsDark
-                ? "w-8 bg-white"
-                : "w-8 bg-zinc-900"
-              : activeIsDark
-                ? "w-2 bg-zinc-600"
-                : "w-2 bg-zinc-300"
-          }`}
-        />
-      ))}
-    </div>,
-    document.body
+  return (
+    <>
+      <HomepageMobileReviewsBar />
+      {createPortal(
+        <div className="fixed right-4 top-1/2 -translate-y-1/2 z-[90] hidden lg:flex flex-col gap-3 py-4 items-end pointer-events-none" aria-label="Secțiuni homepage">
+          {HOME_SECTION_IDS.map((sectionId, index) => (
+            <div key={sectionId} className={`h-0.5 rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(0,0,0,0.22)] ${index === activeIndex ? "w-8 bg-zinc-900" : "w-2 bg-zinc-300"}`} />
+          ))}
+        </div>,
+        document.body
+      )}
+    </>
   )
 }
 
 export function HomePageContent() {
   const { user, loading } = useAuth()
+  const mobile = useIsMobile()
 
-  // Don't render homepage content if user is logged in or still loading
-  // This prevents the homepage flash before redirect
-  if (loading || user) {
-    return null
-  }
+  if (loading || user) return null
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-white pb-[3.75rem] text-gray-900 max-md:pb-[calc(3.75rem+env(safe-area-inset-bottom,0px))] md:pb-0">
-      <HomePageScrollNavbar />
-      <HomeSectionIndicator />
-
-      {/* Hero Section cu temă spațială */}
-      <section id="home-hero">
-        <HomePageHeroRedesign />
-      </section>
-
-      <HomepageHeroTestimonials />
-
-      <HomePagePlatformVideoSection />
-
-      <HomepagePickerSection />
-
-      <HomepageLearnFeaturesSection />
-
-      <HomePageSubjectsSection />
-
-      <HomePageLearningPathPreviewSection />
-
-      <HomePageMaiEficientSection />
-
-      <section id="home-reviews">
-        <LandingTeachersSection />
-        <Landing1LeuMariaTestimonialSection />
-      </section>
-
-      {/* FAQ Section */}
-      <section id="home-faq">
-        <FAQSection />
-      </section>
-
-
-
-      {/* Footer */}
-      <Footer backgroundColor="bg-[#111111]" borderColor="border-white/10" />
-
-      {/* Progress Notification */}
+    <div className="min-h-screen overflow-x-clip bg-white pb-[calc(3.75rem+env(safe-area-inset-bottom,0px))] text-[#19172d] md:pb-0">
+      <HomeSectionIndicator mobile={mobile} />
+      <main>
+        <HomePageHeroRedesign mobile={mobile} />
+        {mobile && (
+          <>
+            <HomepageLearningDemo />
+            <div className="mx-auto max-w-xl px-5 text-center sm:px-8">
+              <HeroReviews />
+            </div>
+          </>
+        )}
+        <HomepageNavDetails />
+        <div className="text-gray-900">
+          <HomepageHeroTestimonials />
+          <HomePagePlatformVideoSection />
+          {!mobile && <HomepageLearningDemo />}
+          <HomepagePickerSection />
+          <HomepageLearnFeaturesSection />
+          <HomePageSubjectsSection />
+          <HomePageLearningPathPreviewSection />
+          <HomePageMaiEficientSection />
+          <section id="home-reviews">
+            <LandingTeachersSection />
+            <Landing1LeuMariaTestimonialSection />
+          </section>
+          <section id="home-faq">
+            <FAQSection />
+          </section>
+        </div>
+      </main>
+      <Footer homepage backgroundColor="bg-[#111111]" borderColor="border-white/10" />
       <ProgressNotification />
-
-      <HomepageMobileReviewsBar />
     </div>
   )
 }
-

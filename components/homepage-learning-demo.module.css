@@ -1,0 +1,260 @@
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  grid-template: 100% / 100%;
+  height: 592px;
+  perspective: 1050px;
+  isolation: isolate;
+}
+
+.orbit {
+  position: absolute;
+  width: min(94%, 470px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 25% 35%, #f6f2ff, #e6deff 60%, #fff0e3);
+}
+
+.orbit::before, .orbit::after {
+  content: "";
+  position: absolute;
+  inset: 20% -8%;
+  transform: rotate(-32deg);
+  border: 1px solid #c6b6ff;
+  border-radius: 50%;
+}
+
+.orbit::after {
+  inset: 5% -3%;
+  transform: rotate(45deg);
+  border-color: #dacfff;
+}
+
+.orbit i {
+  position: absolute;
+  z-index: 1;
+  left: 3%;
+  top: 26%;
+  width: 10%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 20%, #eee6ff, #9771ff 37%, #5623c4 76%, #a884ff);
+  box-shadow: 0 12px 18px -8px #5527c953;
+}
+
+.orbit i:nth-child(2) {
+  left: 91%;
+  top: 60%;
+  width: 7%;
+  background: radial-gradient(circle at 30% 20%, #fff6cf, #ffad52 38%, #eb592d 80%);
+}
+
+.orbit i:nth-child(3) {
+  left: 12%;
+  top: 80%;
+  width: 4%;
+}
+
+.phone {
+  position: relative;
+  width: 288px;
+  height: 568px;
+  border-radius: 49px;
+  transform-style: preserve-3d;
+  transform: scale(var(--scale, 1)) var(--tilt, rotateX(5deg) rotateY(-14deg) rotateZ(-6deg));
+  transition: transform 480ms cubic-bezier(.2, .75, .25, 1);
+}
+
+.edge, .frame {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(120deg, #393747, #eeebfc 16%, #68647a 37%, #191923 58%, #bdbbcc 84%, #37333e);
+}
+
+.edge {
+  transform: translateZ(-6px);
+  box-shadow: 4px 26px 36px -12px #29145254, 6px 48px 80px -24px #44259845;
+}
+
+.edge::before, .edge::after {
+  content: "";
+  position: absolute;
+  top: 115px;
+  left: -3px;
+  width: 4px;
+  height: 40px;
+  border-radius: 4px;
+  background: linear-gradient(#aba9b6, #464451 12%, #66616d 95%, #111);
+  box-shadow: 0 52px #53505e;
+}
+
+.edge::after {
+  inset: 164px -3px auto auto;
+  height: 67px;
+  box-shadow: none;
+}
+
+.frame {
+  padding: 12px;
+  transform: translateZ(6px);
+  box-shadow: inset 0 0 0 1px #262531, inset 0 0 0 2px #ffffff90;
+}
+
+.glass {
+  position: relative;
+  height: 100%;
+  border-radius: 38px;
+  background: linear-gradient(#f5f2ff, white 20%);
+  box-shadow: 0 0 0 8px #0e0d13;
+  overflow: hidden;
+}
+
+.camera {
+  position: absolute;
+  left: 50%;
+  width: 78px;
+  height: 21px;
+  transform: translateX(-50%);
+  border-radius: 99px;
+  background: #07070b;
+}
+
+.camera::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  top: 6px;
+  width: 9px;
+  height: 9px;
+  background: radial-gradient(circle at 65% 35%, #506a95, #1b2032 35%, #07070b);
+  border-radius: 50%;
+}
+
+.scene {
+  animation: enter .4s ease-out both;
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+.answer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 45px;
+  padding: 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 13px;
+  border: 1.5px solid #e6e5ec;
+}
+
+.wrong { position: relative; animation: choose 3.5s both; }
+.wrong::after {
+  content: "";
+  position: absolute;
+  right: 38px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #7049ef;
+  box-shadow: 0 0 0 8px #7049ef40;
+  opacity: 0;
+  animation: tap .7s 1.65s both;
+}
+
+@keyframes tap {
+  0% { opacity: 0; transform: scale(1.6); }
+  55% { opacity: .8; transform: scale(.65); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+
+.correct { animation: reveal .3s 3.2s both; }
+.submit { animation: verify .45s 2.85s both; }
+.feedback, .answer svg { animation: enter .3s 3.24s both; }
+.answer svg { margin-left: auto; }
+
+@keyframes choose {
+  0%, 52% { background: white; border-color: #e6e5ec; }
+  59% { transform: scale(.96); }
+  66%, 91% { transform: scale(1); background: #ede8ff; color: #6235d0; border-color: #7049ef; }
+  100% { background: #fff1f2; color: #be123c; border-color: #fda4af; }
+}
+
+@keyframes reveal {
+  to { background: #d7fbea; color: #047857; border-color: #34d399; }
+}
+
+@keyframes verify {
+  45% { opacity: 1; transform: scale(.94); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.preview { transform: translateY(-30px); }
+.flight { animation: throwBall 5s .45s both; }
+.apex { animation: freezeFrame 5s .45s both; }
+
+/* Quadratic rise and fall, with a freeze frame at the top. */
+@keyframes throwBall {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  30%, 70% { transform: translateY(-167px); animation-timing-function: cubic-bezier(.333, 0, .667, .333); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes freezeFrame {
+  0%, 29%, 71%, 100% { opacity: 0; }
+  31%, 69% { opacity: 1; }
+}
+
+.score { animation: fillRing 1.3s .25s ease-out both; }
+@keyframes fillRing {
+  from { stroke-dasharray: 0 100; }
+}
+
+.timer {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: #7049ef;
+  animation: progress linear both;
+}
+
+@keyframes progress {
+  from { transform: scaleX(.1); }
+}
+
+.demo[data-running="false"] *, .demo[data-running="false"] .wrong::after { animation-play-state: paused; }
+
+@media (max-width: 900px) {
+  .stage { --scale: .9; height: 538px; }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .phone {
+    transform: scale(var(--scale)) var(--scroll-tilt, rotateX(12deg) rotateY(-24deg) rotateZ(-8deg));
+    transition: transform 120ms ease-out;
+  }
+}
+
+@media (max-width: 420px) {
+  .stage { --scale: .84; height: 496px; }
+}
+
+@media (max-width: 359px) {
+  .stage { --scale: .77; height: 464px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone { transition: none; transform: scale(var(--scale, 1)); }
+}
+
+.demo[data-still="true"] {
+  & *, .wrong::after { animation: none; }
+  .wrong { background: #fff1f2; color: #be123c; border-color: #fda4af; }
+  .correct { background: #d7fbea; color: #047857; border-color: #34d399; }
+  .submit { opacity: 0; }
+  .flight { transform: translateY(-167px); }
+}

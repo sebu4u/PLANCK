@@ -3,6 +3,7 @@ import dynamic from "next/dynamic"
 import { redirect } from "next/navigation"
 import { getClassroomDetailsForUser, requireAuthenticatedUser } from "@/lib/classrooms/server"
 import { getActiveClassroomSession } from "@/lib/classrooms/extra-server"
+import { RememberClassroomVisit } from "@/components/classrooms/remember-classroom-visit"
 import { ClassroomLiveBanner } from "@/components/classrooms/classroom-live-banner"
 
 const ClassroomAssignmentFab = dynamic(
@@ -39,6 +40,7 @@ export default async function ClassroomDetailLayout({
 
   return (
     <div className="space-y-6">
+      <RememberClassroomVisit userId={user.id} classroomId={classroom.id} />
       <ClassroomTabsNav classroomId={classroom.id} isTeacher={classroom.role === "teacher"} />
 
       <ClassroomDetailHeader

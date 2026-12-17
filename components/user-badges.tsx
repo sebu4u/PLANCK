@@ -62,13 +62,14 @@ export function UserBadges() {
           `)
           .eq('user_id', user.id)
           .order('earned_at', { ascending: false })
+          .overrideTypes<(Omit<UserBadge, "badge"> & { badge: GamificationBadge | null })[], { merge: false }>()
 
         if (error) {
           console.error('Error fetching badges:', error)
           return
         }
 
-        setUserBadges(badges || [])
+        setUserBadges((badges ?? []).filter((row): row is UserBadge => row.badge !== null))
         
         // Find next available badge
         const { data: allBadges } = await supabase
@@ -92,8 +93,8 @@ export function UserBadges() {
 
   if (loading) {
     return (
-      <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 shadow-[0_12px_30px_rgba(0,0,0,0.03)]">
-        <div className="flex items-center justify-center py-8">
+      <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+        <div className="flex items-center justify-center py-3">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-300 border-t-gray-700"></div>
         </div>
       </div>
@@ -101,38 +102,31 @@ export function UserBadges() {
   }
 
   return (
-    <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 shadow-[0_12px_30px_rgba(0,0,0,0.03)] transition-colors hover:border-[#d4d4d4]">
+    <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5 transition-colors hover:border-[#d4d4d4]">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-3">
           <Trophy className="w-5 h-5 text-yellow-500" />
-          <h3 className="text-lg font-semibold text-[#191919]">Badges</h3>
+          <h2 className="font-semibold text-zinc-900">Insigne</h2>
           <Badge className="bg-[#f1f1f1] text-[#444444] hover:bg-[#e9e9e9]">
             {userBadges.length}
           </Badge>
-        </div>
-        <div className="text-sm text-[#666666]">
-          {solvedCount} probleme rezolvate
         </div>
       </div>
 
       {/* Badges Grid */}
       {userBadges.length === 0 ? (
-        <div className="text-center py-12">
-          <div className="text-5xl mb-4">🎯</div>
-          <p className="mb-2 text-lg font-medium text-[#444444]">Nu ai câștigat încă niciun badge</p>
-          <p className="text-sm text-[#7f7f7f]">Rezolvă probleme pentru a câștiga badge-uri!</p>
-        </div>
+        <p className="text-sm text-zinc-500">Rezolvă probleme pentru a câștiga prima insignă.</p>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
           {userBadges.map((userBadge) => (
             <TooltipProvider key={userBadge.id}>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="group cursor-pointer">
-                    <div className="relative rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-4 transition-all duration-300 hover:border-[#d4d4d4] hover:shadow-lg hover:shadow-black/5">
+                    <div className="relative rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-3 transition-all duration-300 hover:border-[#d4d4d4] hover:shadow-lg hover:shadow-black/5">
                       <div className="text-center">
-                        <div className="text-4xl mb-2 animate-bounce-in">
+                        <div className="text-3xl mb-1 animate-bounce-in">
                           {userBadge.badge.icon}
                         </div>
                         <div className="truncate text-xs font-bold text-[#191919]">
@@ -171,7 +165,7 @@ export function UserBadges() {
       
       {/* Progress to Next Badge */}
       {nextBadge && (
-        <div className="mt-6 rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-4">
+        <div className="mt-3 rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-3">
           <div className="mb-3 flex items-center gap-2 text-sm font-medium text-[#444444]">
             <span className="text-xl">{nextBadge.icon}</span>
             <span>Progres către "{nextBadge.name}"</span>
