@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { useRouter } from "next/navigation"
 import { BookOpen, Check, ClipboardList, FileText, ListChecks, Loader2 } from "lucide-react"
 import { LatexRichText } from "@/components/classrooms/latex-rich-text"
@@ -129,13 +129,19 @@ export function DiagnosticRoadmapCard({
   )
 }
 
+export type MapStep = Pick<RoadmapNode, "id" | "kind" | "title" | "href" | "status" | "locked"> & {
+  imageUrl?: string | null
+  caption?: string
+  action?: ReactNode
+}
+
 function RoadmapSteps({
   nodes,
   current,
   currentIndex,
 }: {
-  nodes: RoadmapNode[]
-  current: RoadmapCurrentStep
+  nodes: MapStep[]
+  current: RoadmapCurrentStep | null
   currentIndex: number
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -160,13 +166,13 @@ function RoadmapSteps({
   )
 }
 
-function FilledVerticalRoadmap({
+export function FilledVerticalRoadmap({
   nodes,
   current,
   currentIndex,
 }: {
-  nodes: RoadmapNode[]
-  current: RoadmapCurrentStep
+  nodes: MapStep[]
+  current: RoadmapCurrentStep | null
   currentIndex: number
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
@@ -190,7 +196,7 @@ function FilledVerticalRoadmap({
       if (didRevealRef.current || scroller.clientHeight <= 0) return
       const previous = scroller.querySelector<HTMLElement>(`[data-step-index="${currentIndex - 1}"]`)
       const currentCard = scroller.querySelector<HTMLElement>(`[data-step-index="${currentIndex}"]`)
-      const target = previous ?? currentCard
+      const target = scroller.clientHeight < 360 ? currentCard : previous ?? currentCard
       if (!target) return
       const top =
         target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
@@ -211,7 +217,7 @@ function FilledVerticalRoadmap({
         ref={scrollerRef}
         tabIndex={0}
         onScroll={syncMask}
-        aria-label="Derulează pașii planului"
+        aria-label="Derulează pașii"
         className="h-full overflow-y-auto overscroll-contain outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
       >
@@ -226,8 +232,8 @@ function VerticalRoadmap({
   current,
   currentIndex,
 }: {
-  nodes: RoadmapNode[]
-  current: RoadmapCurrentStep
+  nodes: MapStep[]
+  current: RoadmapCurrentStep | null
   currentIndex: number
 }) {
   const sectionRef = useRef<HTMLElement | null>(null)
@@ -406,7 +412,7 @@ function nodePalette(status: RoadmapNodeStatus) {
   }
 }
 
-function PlanCircle({ node }: { node: RoadmapNode }) {
+function PlanCircle({ node }: { node: MapStep }) {
   const palette = nodePalette(node.status)
   const isCurrent = node.status === "current"
   const isDone = node.status === "done"
@@ -431,7 +437,9 @@ function PlanCircle({ node }: { node: RoadmapNode }) {
           )}
           style={{ height: NODE_SIZE - NODE_DEPTH }}
         >
-          {isDone ? (
+          {node.imageUrl ? (
+            <img src={node.imageUrl} alt="" className="relative h-14 w-14 object-contain" loading="lazy" />
+          ) : isDone ? (
             <Check className="relative z-[1] h-7 w-7" strokeWidth={3} aria-hidden />
           ) : (
             <KindIcon kind={node.kind} className="relative z-[1] h-7 w-7" />
@@ -442,13 +450,13 @@ function PlanCircle({ node }: { node: RoadmapNode }) {
   )
 }
 
-function PlanStep({
+export function PlanStep({
   node,
   index,
   current,
   isLeft,
 }: {
-  node: RoadmapNode
+  node: MapStep
   index: number
   current: RoadmapCurrentStep | null
   isLeft: boolean
@@ -474,14 +482,14 @@ function PlanCard({
   current,
   index,
 }: {
-  node: RoadmapNode
+  node: MapStep
   current: RoadmapCurrentStep | null
   index: number
 }) {
   const isCurrent = node.status === "current"
   const isDone = node.status === "done"
   const marker = { "data-step-card": "", "data-step-index": index, "data-map-card": node.id }
-  const chip = kindChip(node.kind)
+  const chip = node.caption ?? kindChip(node.kind)
 
   const shell = cn(
     "relative z-[3] flex flex-col rounded-2xl border-[3px] border-b-[6px] px-3",
@@ -523,6 +531,7 @@ function PlanCard({
           </span>
         )}
       </div>
+      {node.action}
       {isCurrent && current ? (
         <div className="mt-2">
           {current.gradeLift > 0 ? (
@@ -592,7 +601,7 @@ function zigzagPath(
   return `M ${ax} ${startY} L ${ax} ${midY} L ${bx} ${midY} L ${bx} ${endY}`
 }
 
-function readStudyPlanPaths(container: HTMLElement, nodes: RoadmapNode[]): { paths: string[]; width: number; height: number } | null {
+function readStudyPlanPaths(container: HTMLElement, nodes: MapStep[]): { paths: string[]; width: number; height: number } | null {
   if (nodes.length < 2 || container.clientWidth < 1) return null
 
   const containerRect = container.getBoundingClientRect()
@@ -634,7 +643,7 @@ function StudyPlanPath({
   nodes,
 }: {
   containerRef: RefObject<HTMLDivElement | null>
-  nodes: RoadmapNode[]
+  nodes: MapStep[]
 }) {
   const [paths, setPaths] = useState<string[]>([])
   const [size, setSize] = useState({ width: 0, height: 0 })

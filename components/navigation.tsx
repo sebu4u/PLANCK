@@ -10,7 +10,7 @@ import {
 } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
-import { Menu, Home, BookOpen, Calculator, Rocket, Search as SearchIcon, Loader2, ArrowUpRight, ArrowRight, ArrowLeft, Github, Chrome, Trophy, Users, NotebookPen, Library, KeyRound, User, Sparkles, MessageSquare, LogOut, UserPlus, ShoppingBag, Code, Route, Brain, Layers, Atom, Sigma, ListChecks } from "lucide-react"
+import { ChevronDown, Menu, Home, BookOpen, Calculator, Rocket, Search as SearchIcon, Loader2, ArrowUpRight, ArrowRight, ArrowLeft, Github, Chrome, Trophy, Users, NotebookPen, Library, KeyRound, User, Sparkles, MessageSquare, LogOut, UserPlus, ShoppingBag, Code, Route, Brain, Layers, Atom, Sigma, ListChecks } from "lucide-react"
 import { DesktopNavHoverLink, desktopNavItemClass, type DesktopNavCard } from "@/components/desktop-nav-hover-link"
 import { BlogNotificationsDropdown } from "@/components/blog/blog-notifications-dropdown"
 import { Button } from "@/components/ui/button"
@@ -129,7 +129,7 @@ const EXERSEAZA_NAV_ITEMS: DesktopNavCard[] = [
   },
 ]
 
-export function Navigation({ disableShadow = false }: { disableShadow?: boolean } = {}) {
+export function Navigation({ disableShadow = false, mobileStudyTitle }: { disableShadow?: boolean; mobileStudyTitle?: string } = {}) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [openDesktopMenu, setOpenDesktopMenu] = useState<"invata" | "exerseaza" | null>(null)
   const openDesktopNavMenu = useCallback((menuId: "invata" | "exerseaza") => {
@@ -667,30 +667,13 @@ export function Navigation({ disableShadow = false }: { disableShadow?: boolean 
   const isCatalogHubPage =
     isPracticeCatalogHubPage ||
     isInvataSubjectHub
-  const [planckPassExpanded, setPlanckPassExpanded] = useState(false)
-
-  useEffect(() => {
-    if (!isDashboardPage) {
-      setPlanckPassExpanded(false)
-      return
-    }
-    const sync = () =>
-      setPlanckPassExpanded(document.body.classList.contains("planckpass-expanded"))
-    sync()
-    const observer = new MutationObserver(sync)
-    observer.observe(document.body, { attributes: true, attributeFilter: ["class"] })
-    return () => observer.disconnect()
-  }, [isDashboardPage])
-
   const navbarElevationClass =
     disableShadow || isProblemDetailPage || isCoursePage
       ? "shadow-none"
       : showMobileFocusedShell
         ? "shadow-none burger:shadow-md"
         : isDashboardPage
-          ? planckPassExpanded
-            ? "shadow-[0_6px_20px_rgba(26,10,74,0.28)] transition-shadow duration-300 burger:shadow-md"
-            : "shadow-none transition-shadow duration-300 burger:shadow-md"
+          ? "shadow-none"
           : isPracticeCatalogHubPage
               ? "shadow-none"
               : isCatalogHubPage || isProfileRoute || isCastigaRoute(pathname) || isFlashcardRoute(pathname)
@@ -728,7 +711,10 @@ export function Navigation({ disableShadow = false }: { disableShadow?: boolean 
     }
     return () => document.body.classList.remove("mobile-app-shell")
   }, [showMobileAppShell])
-  const mobileShellNavSurfaceClass = showMobileAppShellNav
+  const mobileStudyHeader = mobileStudyTitle && isStudent && pathname === "/dashboard"
+  const mobileShellNavSurfaceClass = mobileStudyHeader
+    ? "bg-[#f5f5ff] md:bg-white border-transparent"
+    : showMobileAppShellNav
     ? isInformaticaProblemDetail
       ? "bg-[#ffffff] border-gray-200 burger:bg-[#181818] burger:border-gray-600"
       : useLightNav
@@ -827,6 +813,26 @@ export function Navigation({ disableShadow = false }: { disableShadow?: boolean 
                       {blogNotificationsBell}
                     </div>
                   </>
+                ) : mobileStudyHeader ? (
+                  <div className="flex w-full min-w-0 items-center gap-2">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button type="button" className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border border-[#dedbea] bg-white px-2 text-sm font-bold text-[#312d47] shadow-[0_3px_0_#e5e2ef]">
+                          {profile?.user_icon ? <img src={profile.user_icon} alt="" className="size-8 shrink-0 rounded-xl object-cover" /> : <BookOpen className="size-5 shrink-0 text-violet-600" />}
+                          <span className="truncate">{mobileStudyTitle}</span>
+                          <ChevronDown className="ml-auto size-4 shrink-0" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="z-[400] rounded-xl">
+                        <DropdownMenuItem asChild><Link href="/invata">Schimbă traseul</Link></DropdownMenuItem>
+                        <DropdownMenuItem asChild><Link href="/profil">Profilul meu · {userElo ?? 500} ELO</Link></DropdownMenuItem>
+                        <DropdownMenuItem asChild><Link href="/blog">Noutăți</Link></DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <div className="flex h-11 shrink-0 items-center overflow-hidden rounded-2xl border border-[#dedbea] bg-white px-1 shadow-[0_3px_0_#e5e2ef] [&>div]:gap-0 [&_button]:h-9 [&_button]:flex-row-reverse [&_button]:gap-1 [&_button]:rounded-none [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-2 [&_button]:py-0 [&_button]:shadow-none [&_button]:focus-visible:ring-inset [&_button+button]:border-l [&_button>span]:text-base [&_button>span]:leading-none">
+                      <NavbarKeysStreak />
+                    </div>
+                  </div>
                 ) : showMobileAppShellNav ? (
                   <>
                     <div className="flex min-w-0 flex-1 items-center gap-1 pr-2">

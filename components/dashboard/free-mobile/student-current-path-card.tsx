@@ -1,227 +1,149 @@
 "use client"
 
-import { type CSSProperties, type MouseEvent, useCallback, useEffect, useState } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowRight, CheckCircle2, Circle, Loader2, PlayCircle } from "lucide-react"
-import { PRESS_SHRINK_CLASS } from "@/lib/press-shrink"
-import { cn } from "@/lib/utils"
-import { supabase } from "@/lib/supabaseClient"
-import { getLearningPathChapterTheme } from "@/lib/learning-path-chapter-theme"
+import { ArrowRight, ChevronRight, Loader2 } from "lucide-react"
+import { FilledVerticalRoadmap, PlanStep, type MapStep } from "@/components/diagnostic/diagnostic-roadmap-card"
+import { LessonItemProgressBar } from "@/components/invata/lesson-item-progress-bar"
+import { markLearningPathUnlocksChanged } from "@/lib/learning-path-key-events"
+import { withDashboardItemReturn } from "@/lib/learning-path-item-return"
 import {
-  getCompletedLearningPathItemIdsForUser,
-  getLearningPathLessonItemAggregates,
-  getLearningPathLessonsByChapterId,
+  getLearningPathLessonHref,
   type LearningPathChapter,
+  type LearningPathChapterDashboardSnapshot,
   type LearningPathLesson,
 } from "@/lib/supabase-learning-paths"
-import { withDashboardItemReturn } from "@/lib/learning-path-item-return"
-import { LessonItemProgressBar } from "@/components/invata/lesson-item-progress-bar"
-import { DashboardDetailOverlay } from "@/components/dashboard/free-mobile/dashboard-detail-overlay"
+import { DashboardDetailOverlay } from "./dashboard-detail-overlay"
 
-interface StudentCurrentPathCardProps {
-  userId: string
+export interface DashboardPath {
   chapter: LearningPathChapter
-  level: number
-  hasStarted: boolean
-  resumeHref: string
-  lessonProgress?: { completed: number; total: number }
-  currentLessonTitle?: string | null
-  /** Spare path keys on the free plan. Null hides the chip (paid, or still loading). */
-  spareKeys?: number | null
+  lessons: Pick<LearningPathLesson, "id" | "slug" | "title" | "image_url">[]
+  snapshot: LearningPathChapterDashboardSnapshot
+  locked: boolean
 }
 
-interface DetailLessonRow {
-  id: string
-  title: string
-  completed: number
-  total: number
-  isCompleted: boolean
+class UnlockError extends Error {}
+
+export function pathErrorMessage(cause: unknown) {
+  return cause instanceof UnlockError ? cause.message : "Conexiunea a eșuat. Încearcă din nou."
+}
+
+export async function dashboardPathHref({ chapter, snapshot, locked }: Omit<DashboardPath, "lessons">) {
+  let href = snapshot.resumeHref
+  if (locked) {
+    const response = await fetch("/api/learning-path/unlock", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chapterId: chapter.id, includeStart: true }),
+    })
+    if (!response.ok) {
+      throw new UnlockError(response.status === 403
+        ? "Nu ai chei libere. Finalizează un traseu pentru a primi o cheie."
+        : "Nu am putut debloca traseul.")
+    }
+    const data = await response.json()
+    markLearningPathUnlocksChanged()
+    if (!snapshot.hasStarted && data.firstItemHref) href = data.firstItemHref
+  }
+  return withDashboardItemReturn(href)
 }
 
 export function StudentCurrentPathCard({
-  userId,
-  chapter,
-  level,
-  hasStarted,
-  resumeHref,
-  lessonProgress,
-  currentLessonTitle,
+  path,
+  mobile = false,
   spareKeys,
-}: StudentCurrentPathCardProps) {
-  const router = useRouter()
+}: {
+  path: DashboardPath | null
+  mobile?: boolean
+  spareKeys?: number | null
+}) {
   const [detailOpen, setDetailOpen] = useState(false)
-  const [isNavigating, setIsNavigating] = useState(false)
-  const [detailLessons, setDetailLessons] = useState<DetailLessonRow[] | null>(null)
-  const [detailLoading, setDetailLoading] = useState(false)
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const shell = "flex min-h-0 flex-col rounded-3xl border-2 border-[#e5e5e5] bg-white p-4 shadow-[0_8px_20px_rgba(0,0,0,0.02)]"
 
-  const theme = getLearningPathChapterTheme(chapter.accent_color)
-  const progress = lessonProgress ?? { completed: 0, total: 0 }
-
-  const loadDetail = useCallback(async () => {
-    if (detailLessons || detailLoading) return
-    setDetailLoading(true)
-    try {
-      const lessons = await getLearningPathLessonsByChapterId(chapter.id)
-      const lessonIds = lessons.map((lesson: LearningPathLesson) => lesson.id)
-      const { counts, itemIdsByLessonId } = await getLearningPathLessonItemAggregates(lessonIds)
-      const allItemIds = Object.values(itemIdsByLessonId).flat()
-      const completedItemIds = new Set(
-        await getCompletedLearningPathItemIdsForUser(supabase, userId, allItemIds),
-      )
-
-      const rows: DetailLessonRow[] = lessons.map((lesson: LearningPathLesson) => {
-        const total = counts[lesson.id] ?? 0
-        const itemIds = itemIdsByLessonId[lesson.id] ?? []
-        const completed = itemIds.filter((id) => completedItemIds.has(id)).length
-        return {
-          id: lesson.id,
-          title: lesson.title,
-          completed,
-          total,
-          isCompleted: total > 0 && completed >= total,
-        }
-      })
-
-      setDetailLessons(rows)
-    } catch (error) {
-      console.error("[StudentCurrentPathCard] Failed to load chapter detail:", error)
-      setDetailLessons([])
-    } finally {
-      setDetailLoading(false)
-    }
-  }, [chapter.id, detailLessons, detailLoading, userId])
-
-  useEffect(() => {
-    if (detailOpen) void loadDetail()
-  }, [detailOpen, loadDetail])
-
-  const handleCardClick = () => setDetailOpen(true)
-
-  const handleCta = (event: MouseEvent) => {
-    event.stopPropagation()
-    if (isNavigating) return
-    setIsNavigating(true)
-    router.push(withDashboardItemReturn(resumeHref))
+  if (!path || !path.lessons.length) {
+    return <a className={shell + " font-bold text-violet-700"} href="/invata">Alege un traseu →</a>
   }
 
-  return (
-    <>
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={handleCardClick}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault()
-            handleCardClick()
-          }
-        }}
-        className={cn(
-          PRESS_SHRINK_CLASS,
-          "w-full cursor-pointer rounded-3xl border-2 border-[#e5e5e5] bg-white p-4 text-left shadow-[0_8px_20px_rgba(0,0,0,0.02)]",
-        )}
+  const { chapter, lessons, snapshot, locked } = path
+  const { currentLessonId, finished, hasStarted, currentLessonProgress: progress } = snapshot
+  const index = Math.max(0, lessons.findIndex((lesson) => lesson.id === currentLessonId))
+  const fraction = progress.total ? progress.completed / progress.total : 0
+  const percent = finished ? 100 : Math.floor(100 * (index + fraction) / lessons.length)
+
+  async function resume() {
+    setBusy(true)
+    setError("")
+    try {
+      router.push(await dashboardPathHref({ chapter, snapshot, locked }))
+    } catch (cause) {
+      setBusy(false)
+      setError(pathErrorMessage(cause))
+    }
+  }
+
+  const action = (
+    <div className="mt-2">
+      {progress.total > 0 && !finished && (
+        <LessonItemProgressBar completed={progress.completed} total={progress.total} className="mb-2" />
+      )}
+      <button
+        type="button"
+        disabled={busy}
+        onClick={resume}
+        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border-[3px] border-b-[5px] border-[#c68a00] border-b-[#9a6800] bg-[#ffe579] px-1 text-sm font-bold text-[#3d2800] transition hover:bg-white active:translate-y-0.5 disabled:opacity-70"
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9aa0b4]">
-              {hasStarted ? "Traseul tău curent" : "Traseu recomandat"}
-            </p>
-            <h3 className="mt-0.5 truncate text-lg font-bold text-[#111111]">{chapter.title}</h3>
-            {currentLessonTitle ? (
-              <p className="mt-0.5 truncate text-sm text-[#6b7280]">{currentLessonTitle}</p>
-            ) : null}
-          </div>
-          {chapter.icon_url ? (
-            <img
-              src={chapter.icon_url}
-              alt=""
-              className="h-14 w-14 shrink-0 rounded-2xl object-contain"
-              loading="lazy"
-              draggable={false}
-            />
-          ) : null}
-        </div>
+        {locked ? "Deblochează" : finished ? "Recapitulează" : hasStarted ? "Continuă" : "Începe"}
+        {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
+      </button>
+      {error && <p role="alert" className="mt-2 text-xs font-semibold">{error}</p>}
+    </div>
+  )
+  const nodes: MapStep[] = lessons.map((lesson, i) => ({
+    id: lesson.id,
+    title: lesson.title,
+    kind: "chapter",
+    imageUrl: lesson.image_url || chapter.icon_url,
+    status: i === index ? "current" : i < index ? "done" : "upcoming",
+    locked: i > index,
+    href: i < index && !locked ? withDashboardItemReturn(getLearningPathLessonHref(chapter, lesson)) : "",
+    caption: i === index && finished ? "Finalizat" : i === index && progress.total
+      ? `${progress.completed}/${progress.total} pași · Nivel ${snapshot.currentLevel}`
+      : `Lecția ${i + 1}`,
+    action: i === index ? action : null,
+  }))
 
-        <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[#6b7280]">
-          <span>Nivel {level}</span>
-          <span className="text-[#d0d0d0]">•</span>
-          <span>
-            {progress.total > 0 ? `${progress.completed}/${progress.total} lecție` : "Lecție nouă"}
-          </span>
-          {typeof spareKeys === "number" ? (
-            <>
-              <span className="text-[#d0d0d0]">•</span>
-              <span className="font-semibold" style={{ color: theme.accent }}>
-                {spareKeys === 1 ? "1 cheie liberă" : `${spareKeys} chei libere`}
-              </span>
-            </>
-          ) : null}
-        </div>
-        <LessonItemProgressBar completed={progress.completed} total={progress.total} className="mt-2" />
-
-        <button
-          type="button"
-          aria-busy={isNavigating}
-          onClick={handleCta}
-          className={cn(
-            "dashboard-start-glow mt-4 inline-flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold text-white shadow-[0_4px_0_var(--lp-accent-dark)] transition-[transform,box-shadow,opacity] active:translate-y-0.5 active:shadow-[0_2px_0_var(--lp-accent-dark)]",
-            isNavigating && "pointer-events-none opacity-70",
-          )}
-          style={
-            {
-              "--lp-accent-light": theme.accentLight,
-              "--lp-accent": theme.accent,
-              "--lp-accent-dark": theme.accentDark,
-              backgroundImage: "linear-gradient(to right, var(--lp-accent-light), var(--lp-accent))",
-            } as CSSProperties
-          }
-        >
-          <span className="relative z-[1] inline-flex items-center justify-center gap-2">
-            {isNavigating ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            ) : (
-              <>
-                {hasStarted ? "Continuă" : "Start"}
-                <ArrowRight className="h-4 w-4" />
-              </>
-            )}
-          </span>
-        </button>
+  const map = <FilledVerticalRoadmap nodes={nodes} current={null} currentIndex={index} />
+  return (
+    <section className={shell + (mobile ? "" : " h-full overflow-hidden")}>
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#74798b]">
+          {finished ? "Traseu finalizat" : hasStarted ? "Traseul tău" : "Traseu recomandat"}
+        </p>
+        <span className="text-sm font-bold">{percent}%</span>
       </div>
-
-      <DashboardDetailOverlay open={detailOpen} onClose={() => setDetailOpen(false)} title={chapter.title}>
-        {detailLoading || !detailLessons ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-5 w-5 animate-spin text-[#9a9a9a]" />
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {detailLessons.map((lesson) => (
-              <div
-                key={lesson.id}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl border px-3 py-2.5",
-                  lesson.isCompleted
-                    ? "border-emerald-200 bg-emerald-50/70"
-                    : "border-[#ececec] bg-[#fafafa]",
-                )}
-              >
-                {lesson.isCompleted ? (
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
-                ) : lesson.completed > 0 ? (
-                  <PlayCircle className="h-5 w-5 shrink-0 text-[#6e4ef2]" />
-                ) : (
-                  <Circle className="h-5 w-5 shrink-0 text-[#c9c9c9]" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-[#2a2a2a]">{lesson.title}</p>
-                  <LessonItemProgressBar completed={lesson.completed} total={lesson.total} className="mt-1.5" />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </DashboardDetailOverlay>
-    </>
+      <h2 className="mt-1 shrink-0 text-lg font-bold leading-tight text-[#111]">{chapter.title}</h2>
+      <div className="mt-2 h-2 shrink-0 overflow-hidden rounded-full bg-[#eee]">
+        <div className="h-full rounded-full bg-emerald-500" style={{ width: percent + "%" }} />
+      </div>
+      <div className="mt-2 flex shrink-0 flex-wrap items-center justify-between gap-1 text-xs font-semibold text-[#666]">
+        <span>{finished ? lessons.length : index}/{lessons.length} lecții finalizate</span>
+        {typeof spareKeys === "number" && <span>{spareKeys === 1 ? "1 cheie liberă" : `${spareKeys} chei libere`}</span>}
+      </div>
+      {mobile ? (
+        <>
+          <div className="mt-4"><PlanStep node={nodes[index]} index={index} current={null} isLeft /></div>
+          <button type="button" onClick={() => setDetailOpen(true)} className="mt-2 flex min-h-11 items-center justify-center gap-1 text-sm font-bold text-violet-700">
+            Vezi tot traseul <ChevronRight className="size-4" />
+          </button>
+          <DashboardDetailOverlay open={detailOpen} onClose={() => setDetailOpen(false)} title={chapter.title}>
+            <div className="flex h-[54dvh] flex-col">{map}</div>
+          </DashboardDetailOverlay>
+        </>
+      ) : map}
+      <a href="/invata" className="shrink-0 py-2 text-center text-sm font-semibold text-[#666] hover:underline">Toate traseele</a>
+    </section>
   )
 }

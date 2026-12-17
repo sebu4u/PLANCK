@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 
 interface DiagnosticStartCardProps {
   /** `inline` sits in the mobile dashboard scroll. `dock` is the desktop corner card. */
-  variant?: "inline" | "dock"
+  variant?: "inline" | "dock" | "panel"
   hidden?: boolean
 }
 
@@ -59,7 +59,7 @@ export function DiagnosticStartCard({ variant = "dock", hidden = false }: Diagno
 
   if (hidden || !visible) return null
 
-  const compact = variant === "inline"
+  const compact = variant !== "dock"
   const percent =
     progress && progress.total > 0
       ? Math.min(100, Math.round((progress.answered / progress.total) * 100))
@@ -82,7 +82,7 @@ export function DiagnosticStartCard({ variant = "dock", hidden = false }: Diagno
   return (
     <div
       className={cn(
-        compact
+        variant === "panel" ? "w-full" : compact
           ? "md:hidden"
           : "fixed bottom-6 right-6 z-[300] hidden w-[22rem] md:block",
       )}

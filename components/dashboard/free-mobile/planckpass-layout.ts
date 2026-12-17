@@ -46,5 +46,5 @@ export function planckPassDesktopCardSide(tier: number): "left" | "right" {
   return x - Math.floor(x) >= 0.5 ? "right" : "left"
 }
 
-/** Body class while PLANCKPASS band is open (navbar shadow on dashboard). */
+/** Body class while the PLANCKPASS band is open. */
 export const PLANCKPASS_EXPANDED_BODY_CLASS = "planckpass-expanded"

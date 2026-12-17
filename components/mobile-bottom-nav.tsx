@@ -209,7 +209,9 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
               "relative flex min-w-0 flex-1 items-center justify-center rounded-full transition-colors",
               isDark
                 ? selected ? "bg-sky-400/15 text-sky-200" : "text-white/75"
-                : selected ? "bg-sky-50 text-sky-700" : "text-zinc-600",
+                : selected && pathname === "/dashboard" && !isTeacher && !isParent
+                  ? "bg-violet-100 text-violet-700"
+                  : selected ? "bg-sky-50 text-sky-700" : "text-zinc-600",
             )
             const tabClusterClass = cn(
               PRESS_SHRINK_CLASS,

@@ -207,6 +207,7 @@ export const LEARNING_PATH_ITEMS_PER_LEVEL = 6
 export interface LearningPathChapterDashboardSnapshot {
   currentLevel: number
   previewLessons: LearningPathLesson[]
+  finished: boolean
   hasStarted: boolean
   resumeHref: string
   /** Current/next lesson item progress (completed items / total items), for progress bars. */
@@ -226,6 +227,7 @@ export async function getLearningPathChapterDashboardSnapshot(
     return {
       currentLevel: 1,
       previewLessons: [],
+      finished: false,
       hasStarted: false,
       resumeHref: "/invata",
       currentLessonProgress: { completed: 0, total: 0 },
@@ -310,6 +312,7 @@ export async function getLearningPathChapterDashboardSnapshot(
   return {
     currentLevel,
     previewLessons,
+    finished: !foundIncomplete,
     currentLessonProgress,
     currentLessonId,
     currentLessonTitle,

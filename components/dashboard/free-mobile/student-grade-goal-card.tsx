@@ -423,7 +423,7 @@ export function StudentGradeGoalCard({
               compact ? "text-[10px]" : "text-[11px]",
             )}
           >
-            Nota dorită
+            {targetGrade == null ? "Țintă sugerată" : "Nota dorită"}
           </p>
           <p
             className={cn(

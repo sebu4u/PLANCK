@@ -219,7 +219,7 @@ function StudyPlanReviewPanel() {
   )
 }
 
-function StudyPlanProblemsPanel({
+export function StudyPlanProblemsPanel({
   userId,
   profileGrade,
   preferredSubject,

@@ -9,9 +9,11 @@ import { supabase } from "@/lib/supabaseClient"
 export function DashboardGradeChart({
   className,
   fill = false,
+  compact = true,
 }: {
   className?: string
   fill?: boolean
+  compact?: boolean
 }) {
   const { user, userElo } = useAuth()
   const [targetGrade, setTargetGrade] = useState<number | null>(null)
@@ -47,7 +49,7 @@ export function DashboardGradeChart({
 
   return (
     <StudentGradeGoalCard
-      compact
+      compact={compact}
       fill={fill}
       className={className}
       currentGrade={currentGrade}

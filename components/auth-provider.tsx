@@ -236,7 +236,9 @@ const AuthProviderInner = ({ children }: { children: ReactNode }) => {
       return
     }
 
-    setProfileSyncedUserId(null)
+    // Supabase can re-emit SIGNED_IN on tab focus. Keep the current account's
+    // dashboard mounted while its profile refreshes in the background.
+    setProfileSyncedUserId((syncedId) => syncedId === user.id ? syncedId : null)
     const { data } = await supabase
       .from("profiles")
       .select(PROFILE_SELECT)
