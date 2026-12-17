@@ -1,5 +1,6 @@
 "use client"
 
+import mobileStyles from "@/components/dashboard/free-mobile/mobile-dashboard.module.css"
 import { useCallback, useEffect, useRef, useState, useMemo } from "react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
@@ -771,7 +772,7 @@ export function DashboardAuth() {
             </div>
           </div>
 
-          <a href="/insight/chat" className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-4 z-[120] flex items-center gap-1.5 rounded-full bg-[#5934cb] py-2 pl-2 pr-3 text-xs font-bold text-white shadow-lg md:hidden">
+          <a href="/insight/chat" className={mobileStyles.assistant}>
             <img src={PROBLEMS_BG_AVATAR_SRC} alt="" className="size-7 rounded-full bg-white object-contain" />
             Întreabă Insight
           </a>

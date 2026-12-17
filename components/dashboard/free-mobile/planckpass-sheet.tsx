@@ -1,5 +1,6 @@
 "use client"
 
+import mobileStyles from "@/components/dashboard/free-mobile/mobile-dashboard.module.css"
 import {
   useCallback,
   useEffect,
@@ -291,7 +292,8 @@ export function PlanckPassMobileShell({ children, className }: PlanckPassMobileS
       {/* White dashboard sheet — rounded only while pass is open */}
       <div
         className={cn(
-          "relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f5f5ff] transition-[border-radius,box-shadow] duration-500 motion-reduce:transition-none",
+          mobileStyles.surface,
+          "relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden transition-[border-radius,box-shadow] duration-500 motion-reduce:transition-none",
           !collapsed && "rounded-t-[2.25rem] shadow-[0_-8px_24px_rgba(26,10,74,0.22)]",
         )}
       >

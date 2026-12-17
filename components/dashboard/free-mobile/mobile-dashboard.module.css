@@ -1,0 +1,88 @@
+.surface {
+  background-color: #f5f5ff;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto clamp(40px, 15vw, 64px);
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 32px);
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: linear-gradient(110deg, #ebe4ff, #def2ff);
+  color: #38354b;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.summary > span:first-child { white-space: nowrap }
+.summary b { font-size: 24px; line-height: 28px; color: #6239d7 }
+.summary > span:nth-child(2) {
+  color: #5233b5;
+  background: rgb(255 255 255 / 70%);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.summary > svg { width: 100%; max-width: 64px; height: auto; max-height: 32px }
+@media (max-width: 339px) {
+  .summary { grid-template-columns: 1fr auto }
+  .summary > svg { display: none }
+}
+
+.assistant {
+  display: none;
+  position: fixed;
+  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  right: 16px;
+  z-index: 120;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 8px 8px;
+  background: #5934cb;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 5px 16px rgb(65 41 140 / 22%);
+  border-radius: 999px;
+}
+.assistant img { width: 28px; height: 28px; border-radius: 50%; background: white; object-fit: contain }
+
+@media (max-width: 767px) {
+  .assistant { display: flex }
+  .topbar { background: #f5f5ff }
+}
+@media (min-width: 768px) {
+  .topbar { background: white }
+}
+.title, .counters {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  background: white;
+  border: 1px solid #dedbea;
+  border-radius: 16px;
+  box-shadow: 0 3px #e5e2ef;
+}
+.title { min-width: 0; flex: 1; gap: 8px; padding: 0 8px; color: #312d47; font-size: 14px; font-weight: 700 }
+.counters { flex: none; overflow: hidden; padding: 0 4px }
+.counters > div { gap: 0 }
+.counters button {
+  height: 34px;
+  flex-direction: row-reverse;
+  gap: 4px;
+  border: 0;
+  border-radius: 0;
+  padding: 0 8px;
+  background: transparent;
+  box-shadow: none;
+}
+.counters button + button { border-left: 1px solid #e8e5f1 }
+.counters button > span { font-size: 16px; line-height: 1 }
+.counters button:focus-visible { outline: 2px solid #7050ed; outline-offset: -2px }

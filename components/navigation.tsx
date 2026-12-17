@@ -1,5 +1,6 @@
 "use client"
 
+import mobileStyles from "@/components/dashboard/free-mobile/mobile-dashboard.module.css"
 import {
   useCallback,
   useEffect,
@@ -713,7 +714,7 @@ export function Navigation({ disableShadow = false, mobileStudyTitle }: { disabl
   }, [showMobileAppShell])
   const mobileStudyHeader = mobileStudyTitle && isStudent && pathname === "/dashboard"
   const mobileShellNavSurfaceClass = mobileStudyHeader
-    ? "bg-[#f5f5ff] md:bg-white border-transparent"
+    ? mobileStyles.topbar
     : showMobileAppShellNav
     ? isInformaticaProblemDetail
       ? "bg-[#ffffff] border-gray-200 burger:bg-[#181818] burger:border-gray-600"
@@ -817,7 +818,7 @@ export function Navigation({ disableShadow = false, mobileStudyTitle }: { disabl
                   <div className="flex w-full min-w-0 items-center gap-2">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button type="button" className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border border-[#dedbea] bg-white px-2 text-sm font-bold text-[#312d47] shadow-[0_3px_0_#e5e2ef]">
+                        <button type="button" className={mobileStyles.title}>
                           {profile?.user_icon ? <img src={profile.user_icon} alt="" className="size-8 shrink-0 rounded-xl object-cover" /> : <BookOpen className="size-5 shrink-0 text-violet-600" />}
                           <span className="truncate">{mobileStudyTitle}</span>
                           <ChevronDown className="ml-auto size-4 shrink-0" />
@@ -829,7 +830,7 @@ export function Navigation({ disableShadow = false, mobileStudyTitle }: { disabl
                         <DropdownMenuItem asChild><Link href="/blog">Noutăți</Link></DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                    <div className="flex h-11 shrink-0 items-center overflow-hidden rounded-2xl border border-[#dedbea] bg-white px-1 shadow-[0_3px_0_#e5e2ef] [&>div]:gap-0 [&_button]:h-9 [&_button]:flex-row-reverse [&_button]:gap-1 [&_button]:rounded-none [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-2 [&_button]:py-0 [&_button]:shadow-none [&_button]:focus-visible:ring-inset [&_button+button]:border-l [&_button>span]:text-base [&_button>span]:leading-none">
+                    <div className={mobileStyles.counters}>
                       <NavbarKeysStreak />
                     </div>
                   </div>

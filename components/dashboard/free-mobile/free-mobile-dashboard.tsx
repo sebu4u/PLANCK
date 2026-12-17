@@ -1,5 +1,6 @@
 "use client"
 
+import mobileStyles from "@/components/dashboard/free-mobile/mobile-dashboard.module.css"
 import { useEffect, useState } from "react"
 import { useAuth } from "@/components/auth-provider"
 import { useDashboardCurrentGrade } from "@/hooks/use-dashboard-current-grade"
@@ -46,20 +47,20 @@ export function FreeMobileDashboard({
   ).join(" ")
 
   return (
-    <div className="mobile-bottom-nav-pad bg-[#f5f5ff]">
+    <div className={`mobile-bottom-nav-pad ${mobileStyles.surface}`}>
       <MobileStatSheet label="Progresul tău" showTitle trigger={
         <button type="button"
-          className="mx-4 mb-3 flex w-[calc(100%-2rem)] items-center gap-2 rounded-[18px] bg-gradient-to-r from-[#ebe4ff] to-[#def2ff] px-3 py-2.5 text-left">
-          <span className="mr-auto text-[13px] font-medium text-[#38354b]">
+          className={mobileStyles.summary}>
+          <span>
             <span className="block text-xs text-[#706e84]">
               <b className="mr-1 text-[24px] leading-7 text-[#6239d7]">{formatGrade(grade).replace(".", ",")}</b>/10
             </span>
             Notă estimată
           </span>
-          <span className="rounded-md bg-white/70 px-2 py-1 text-xs font-bold text-[#5233b5]">
+          <span>
             {targetGrade != null ? `Țintă ${formatGrade(targetGrade).replace(".", ",")}` : "Vezi evoluția"}
           </span>
-          <svg className="w-[16%]" viewBox="0 0 64 32" aria-hidden="true">
+          <svg width="64" height="32" viewBox="0 0 64 32" aria-hidden="true">
             <polyline points={points} fill="none" stroke="#7050ed" strokeWidth="2.8" strokeLinecap="round" strokeDasharray="5 5" />
           </svg>
         </button>
