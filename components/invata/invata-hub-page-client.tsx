@@ -119,7 +119,7 @@ export function InvataHubPageClient(props: InvataHubPageClientProps) {
 
   return (
     <>
-      <div className="sm:hidden">
+      <div data-insight-subject={subjectFilter} data-insight-activity={tab} className="sm:hidden">
         <InvataHubMain>
           <div className="px-5 pt-5">
             <InvataHubTabBar

@@ -1,6 +1,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import dynamic from "next/dynamic"
+import { mobilePage, mobileInsightPages } from "@/lib/mobile-insight"
+import { PROBLEMS_BG_AVATAR_SRC } from "@/lib/planck-catalog-avatar"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -20,6 +23,8 @@ import { useAuth } from "@/components/auth-provider"
 import { CosmeticsAvatarFrame } from "@/components/planckpass/cosmetics-avatar-frame"
 import { useEquippedCosmetics } from "@/components/planckpass/planckpass-inventory"
 import { useToast } from "@/hooks/use-toast"
+
+const MobileInsight = dynamic(() => import("./mobile-insight"), { ssr: false })
 
 const PROFILE_MENU_ITEMS: Array<{
   id: string
@@ -50,6 +55,9 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [compact, setCompact] = useState(false)
+  const [insightOpen, setInsightOpen] = useState(false)
+  const [insightLoaded, setInsightLoaded] = useState(false)
+  const page = user && !isTeacher && !isParent ? mobilePage(pathname) : null
   const isDark = variant === "dark"
 
   const navItems = isTeacher
@@ -64,11 +72,13 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
 
   useEffect(() => {
     setMenuOpen(false)
+    setInsightOpen(false)
 
     const mobile = window.matchMedia("(max-width: 947px)")
     // Some pages scroll inside their own panel instead of the document.
     const positions = new WeakMap<Element, number>()
     const onScroll = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest("[data-insight-sheet]")) return
       const panel = event.target === document ? document.scrollingElement : event.target
       if (!(panel instanceof Element) || panel.scrollHeight <= panel.clientHeight) return
 
@@ -81,6 +91,7 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
     }
 
     const syncViewport = () => {
+      if (!mobile.matches) setInsightOpen(false)
       document.removeEventListener("scroll", onScroll, true)
       setCompact(false)
       if (mobile.matches) {
@@ -191,6 +202,10 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
 
   return (
     <>
+      {page && user && insightLoaded && (
+        <MobileInsight key={user.id} page={page} open={insightOpen} onOpenChange={setInsightOpen}
+          name={profile?.nickname || profile?.name?.split(" ")[0] || ""} />
+      )}
       <nav
         aria-label="Navigare principală"
         className={cn(
@@ -200,6 +215,18 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
           isDark ? "bg-[#181818]/80 ring-white/10" : "bg-white/80",
         )}
       >
+        {page && (
+          <button type="button" aria-haspopup="dialog" aria-expanded={insightOpen}
+            data-mobile-insight={compact ? "compact" : "expanded"}
+            onClick={() => { setInsightLoaded(true); setInsightOpen(true) }}
+            className={cn(
+              "absolute bottom-[calc(100%+6px)] right-0 flex h-12 origin-bottom-right items-center gap-2 rounded-full bg-[#5934cb] pl-2 pr-4 text-[13px] font-bold text-white shadow-[0_5px_16px_rgb(65_41_140/22%)] transition-transform ease-out motion-reduce:transition-none burger:hidden",
+              compact ? "scale-[.84] duration-300" : "duration-200",
+            )}>
+            <img src={PROBLEMS_BG_AVATAR_SRC} alt="" className="size-8 rounded-full bg-white object-contain" />
+            {mobileInsightPages[page][0]}
+          </button>
+        )}
         <div className="flex h-full">
           {navItems.map(({ href, label, icon: Icon, isActive, elevated, imageSrc, hideLabel, showDot }) => {
             const active = isActive(pathname)

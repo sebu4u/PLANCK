@@ -74,8 +74,15 @@
 /* Mobile app shell: reserve space for fixed bottom nav (<948px, authenticated app routes) */
 @layer utilities {
   @media (max-width: 947px) {
+    body.mobile-app-shell:has([data-mobile-insight]) {
+      --insight-space: 54px;
+      --insight-calendar-offset: 54px;
+    }
+    body.mobile-app-shell:has([data-mobile-insight="compact"]) {
+      --insight-calendar-offset: 34px;
+    }
     body.mobile-app-shell .mobile-bottom-nav-pad {
-      padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(4.5rem + var(--insight-space, 0px) + env(safe-area-inset-bottom, 0px));
     }
 
     body.mobile-app-shell .mobile-bottom-nav-offset {

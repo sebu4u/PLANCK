@@ -59,13 +59,13 @@ export function FloatingWeekCalendar({
           animate={{ y: 0, opacity: 1, scale: compact ? 0.92 : 1 }}
           exit={{ y: 88, opacity: 0 }}
           transition={{ type: "spring", damping: 24, stiffness: 320 }}
-          className="pointer-events-auto fixed z-[250] burger:hidden"
+          className="pointer-events-auto fixed z-[250] transition-[bottom] duration-300 motion-reduce:transition-none burger:hidden"
           style={{
             originX: 0.5,
             originY: 1,
             left: 12,
             right: 12,
-            bottom: "calc(4.5rem + 12px + env(safe-area-inset-bottom, 0px))",
+            bottom: "calc(4.5rem + 12px + var(--insight-calendar-offset, 0px) + env(safe-area-inset-bottom, 0px))",
           }}
         >
           <PregatireMonthCalendar

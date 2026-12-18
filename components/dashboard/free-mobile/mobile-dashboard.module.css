@@ -36,26 +36,7 @@
   .summary > svg { display: none }
 }
 
-.assistant {
-  display: none;
-  position: fixed;
-  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
-  right: 16px;
-  z-index: 120;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px 8px 8px;
-  background: #5934cb;
-  color: white;
-  font-size: 12px;
-  font-weight: 700;
-  box-shadow: 0 5px 16px rgb(65 41 140 / 22%);
-  border-radius: 999px;
-}
-.assistant img { width: 28px; height: 28px; border-radius: 50%; background: white; object-fit: contain }
-
 @media (max-width: 767px) {
-  .assistant { display: flex }
   .topbar { background: #f5f5ff }
 }
 @media (min-width: 768px) {

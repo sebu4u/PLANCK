@@ -9,6 +9,8 @@ type SearchInput = {
   requestText?: string;
   limit?: number;
   skipTables?: ReadonlyArray<string>;
+  /** For a generic practice request, topic terms rank exercises but are optional. */
+  practiceSubject?: 'fizica' | 'matematica' | 'informatica';
 };
 
 type RequestedResourceKind = 'problem' | 'lesson' | 'quiz' | 'any';
@@ -561,6 +563,13 @@ export async function searchPlanckContentCatalog(
   const perTableLimit = Math.max(CATALOG_QUERY_LIMIT_FLOOR, Math.min(limit * 4, CATALOG_QUERY_LIMIT));
   const skipTables = new Set(input.skipTables ?? []);
 
+  if (input.practiceSubject) {
+    const table = { fizica: 'problems', matematica: 'math_problems', informatica: 'coding_problems' }[input.practiceSubject];
+    for (const other of ['problems', 'math_problems', 'coding_problems', 'quiz_questions', 'fizica_lessons', 'learning_path_lessons', 'lessons']) {
+      if (other !== table) skipTables.add(other);
+    }
+  }
+
   const catalogStartedAt = Date.now();
 
   const readOptional = <T,>(table: string, reader: () => Promise<T[]>): Promise<T[]> =>
@@ -621,14 +630,14 @@ export async function searchPlanckContentCatalog(
         perTableLimit
       )
     ),
-    readTable<any>(
+    skipTables.has('fizica_lessons') ? [] : readTable<any>(
       supabase,
       'fizica_routes',
       'id,slug,title,order_index,is_active',
       (query) => query.eq('is_active', true).order('order_index', { ascending: true }),
       50
     ),
-    readTable<any>(
+    skipTables.has('fizica_lessons') ? [] : readTable<any>(
       supabase,
       'fizica_chapters',
       'id,route_id,slug,title,order_index,is_active,icon_url',
@@ -837,7 +846,7 @@ export async function searchPlanckContentCatalog(
       return { candidate, score, hasMatch }
     })
     .filter(({ hasMatch }) => {
-      if (terms.length === 0) return true
+      if (input.practiceSubject || terms.length === 0) return true
       return hasMatch
     })
     .map((entry) => ({ ...entry, score: entry.score + scoreTiebreakJitter(entry.candidate) }))

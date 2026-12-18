@@ -1,13 +1,12 @@
 "use client"
 
-import mobileStyles from "@/components/dashboard/free-mobile/mobile-dashboard.module.css"
 import { useCallback, useEffect, useRef, useState, useMemo } from "react"
+import { MobilePathMenu } from "./free-mobile/mobile-path-menu"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
 import { useSubscriptionPlan } from "@/hooks/use-subscription-plan"
 import { supabase } from "@/lib/supabaseClient"
-import { PROBLEMS_BG_AVATAR_SRC } from "@/lib/planck-catalog-avatar"
 import { Navigation } from "@/components/navigation"
 import { LoadingVideoOverlay } from "@/components/loading-video-overlay"
 import { DashboardClientWrapper } from "@/components/dashboard/dashboard-client-wrapper"
@@ -107,6 +106,7 @@ export function DashboardAuth() {
     dashboardLevelByChapter: Record<string, number>
     dashboardHasStartedByChapter: Record<string, boolean>
     dashboardLessonProgressByChapter: Record<string, { completed: number; total: number }>
+    pathCatalog: DashboardLearningPathsData["catalog"]
     dashboardPaths: DashboardPath[]
 } | null>(null)
 
@@ -265,7 +265,7 @@ export function DashboardAuth() {
           const cached = sessionStorage.getItem(cacheKey)
           if (cached) {
             const { data, timestamp } = JSON.parse(cached)
-            if (data?.dashboardPaths && Date.now() - timestamp < cacheExpiry) {
+            if (data?.pathCatalog && data.dashboardPaths && Date.now() - timestamp < cacheExpiry) {
               setDashboardData(data)
               setLoading(false)
               isInitialLoadRef.current = false
@@ -743,7 +743,15 @@ export function DashboardAuth() {
 
   return (
     <DashboardSidebarProvider>
-      <Navigation mobileStudyTitle={isStudent ? studyRoadmap?.current?.chapterTitle || activePath?.chapter.title || "Planul meu" : undefined} />
+      <Navigation mobileStudyMenu={isStudent && (
+        <MobilePathMenu
+          title={studyRoadmap?.current?.chapterTitle || activePath?.chapter.title || "Planul meu"}
+          avatar={profile?.user_icon}
+          userId={user.id}
+          chapters={dashboardData.pathCatalog.filter(entry => entry.unlocked || isAdmin || isDev).map(entry => entry.chapter)}
+          paths={paths}
+        />
+      )} />
 
       {/* Main Container - Fixed Height matching viewport minus header */}
       <div className="h-[100dvh] pt-16 overflow-hidden bg-[#ffffff] relative flex flex-row">
@@ -752,7 +760,7 @@ export function DashboardAuth() {
         {/* Content Wrapper - takes remaining width */}
         <div className="flex-1 h-full transition-all duration-300 bg-[#ffffff] flex flex-col min-w-0">
           {/* Mobile — same FreeMobileDashboard hub for free + plus/premium */}
-          <div className="m-0 flex flex-1 min-h-0 flex-col overflow-hidden bg-white md:hidden">
+          <div data-insight-chapter={activePath?.chapter.id} className="m-0 flex flex-1 min-h-0 flex-col overflow-hidden bg-white md:hidden">
             <div className="flex-1 min-h-0 overflow-hidden overscroll-none bg-white">
               <main className="flex h-full min-h-0 flex-col overflow-hidden p-0 animate-fade-in-up">
                 <div className="mx-auto flex h-full min-h-0 w-full flex-col">
@@ -772,10 +780,6 @@ export function DashboardAuth() {
             </div>
           </div>
 
-          <a href="/insight/chat" className={mobileStyles.assistant}>
-            <img src={PROBLEMS_BG_AVATAR_SRC} alt="" className="size-7 rounded-full bg-white object-contain" />
-            Întreabă Insight
-          </a>
           {/* Desktop — PlanckPass right panel (free + paid) */}
           <PlanckPassDesktopShell className="hidden md:flex flex-1 min-h-0 w-full">
             <DesktopStudyDashboard
@@ -1359,6 +1363,7 @@ async function fetchContinueLearning(): Promise<ContinueLearningItem[]> {
 }
 
 interface DashboardLearningPathsData {
+  catalog: { chapter: LearningPathChapter; unlocked: boolean }[]
   chapters: LearningPathChapter[]
   lessonsByChapter: Record<string, LearningPathLesson[]>
   startHrefByChapterId: Record<string, string>
@@ -1376,6 +1381,7 @@ function dashboardLearningPathPatch(learningPathsData: DashboardLearningPathsDat
     dashboardLevelByChapter: learningPathsData.levelByChapterId,
     dashboardHasStartedByChapter: learningPathsData.hasStartedByChapterId,
     dashboardLessonProgressByChapter: learningPathsData.lessonProgressByChapterId,
+    pathCatalog: learningPathsData.catalog,
     dashboardPaths: learningPathsData.paths,
   }
 }
@@ -1569,6 +1575,10 @@ async function fetchDashboardLearningPaths(
   )
 
   return {
+    catalog: chapters.map(chapter => ({
+      chapter: withChapterIllustration(chapter),
+      unlocked: unlockedChapterIds.includes(chapter.id),
+    })),
     chapters: selectedChapters.map(withChapterIllustration),
     lessonsByChapter,
     startHrefByChapterId,

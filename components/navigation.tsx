@@ -130,7 +130,7 @@ const EXERSEAZA_NAV_ITEMS: DesktopNavCard[] = [
   },
 ]
 
-export function Navigation({ disableShadow = false, mobileStudyTitle }: { disableShadow?: boolean; mobileStudyTitle?: string } = {}) {
+export function Navigation({ disableShadow = false, mobileStudyMenu }: { disableShadow?: boolean; mobileStudyMenu?: React.ReactNode } = {}) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [openDesktopMenu, setOpenDesktopMenu] = useState<"invata" | "exerseaza" | null>(null)
   const openDesktopNavMenu = useCallback((menuId: "invata" | "exerseaza") => {
@@ -712,7 +712,7 @@ export function Navigation({ disableShadow = false, mobileStudyTitle }: { disabl
     }
     return () => document.body.classList.remove("mobile-app-shell")
   }, [showMobileAppShell])
-  const mobileStudyHeader = mobileStudyTitle && isStudent && pathname === "/dashboard"
+  const mobileStudyHeader = mobileStudyMenu && isStudent && pathname === "/dashboard"
   const mobileShellNavSurfaceClass = mobileStudyHeader
     ? mobileStyles.topbar
     : showMobileAppShellNav
@@ -816,20 +816,7 @@ export function Navigation({ disableShadow = false, mobileStudyTitle }: { disabl
                   </>
                 ) : mobileStudyHeader ? (
                   <div className="flex w-full min-w-0 items-center gap-2">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button type="button" className={mobileStyles.title}>
-                          {profile?.user_icon ? <img src={profile.user_icon} alt="" className="size-8 shrink-0 rounded-xl object-cover" /> : <BookOpen className="size-5 shrink-0 text-violet-600" />}
-                          <span className="truncate">{mobileStudyTitle}</span>
-                          <ChevronDown className="ml-auto size-4 shrink-0" />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="z-[400] rounded-xl">
-                        <DropdownMenuItem asChild><Link href="/invata">Schimbă traseul</Link></DropdownMenuItem>
-                        <DropdownMenuItem asChild><Link href="/profil">Profilul meu · {userElo ?? 500} ELO</Link></DropdownMenuItem>
-                        <DropdownMenuItem asChild><Link href="/blog">Noutăți</Link></DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    {mobileStudyMenu}
                     <div className={mobileStyles.counters}>
                       <NavbarKeysStreak />
                     </div>

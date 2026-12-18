@@ -216,7 +216,9 @@ export function CommunityHub({ userId, classrooms, assignments, tutoringLabel }:
   }
 
   return (
-    <div className={cn(
+    <div data-insight-activity={tab}
+      data-insight-deadlines={weekTasks.filter(task => task.kind === "assignment").map(task => task.day).join(",")}
+      className={cn(
       "mx-auto max-w-6xl px-4 pb-6 pt-4 sm:px-6 burger:flex burger:h-full burger:flex-col burger:gap-4 burger:pb-4",
       tab === "pregatiri" && "pb-24 burger:pb-4",
     )}>

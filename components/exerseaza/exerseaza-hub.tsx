@@ -420,7 +420,7 @@ export function ExerseazaHub({
   }, [authLoading, user?.id])
 
   return (
-    <div className="flex h-full min-h-0 flex-row">
+    <div data-insight-subject={subject} className="flex h-full min-h-0 flex-row">
       <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[260px] flex-col bg-white lg:flex">
         <div className="catalog-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5">
           <SidebarTabs
