@@ -147,7 +147,8 @@ export default async function InvataLessonDetailPage({
   }
 
   const displayLesson = withLessonIllustration(chapter, lesson)
-  const access = await getLearningPathAccessForUser(supabase, user, chapter)
+  const access = await getLearningPathAccessForUser(supabase, user, chapter, lesson.id)
+  if (access.dailyLimit === "blocked") redirect("/invata?tab=trasee&dailyLimit=1")
   if (access.mode === "browse") redirect("/invata?tab=trasee")
   const showRealContent = access.mode === "full"
 

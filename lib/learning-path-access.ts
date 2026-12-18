@@ -1,3 +1,4 @@
+import { todayPathLesson } from "@/lib/daily-path-lesson"
 import type { SupabaseClient, User } from "@supabase/supabase-js"
 import { ONBOARDING_CUSTOM_LESSON_CHAPTER_SLUG } from "@/lib/onboarding-custom-lesson"
 import { createClient } from "@/lib/supabase/server"
@@ -16,6 +17,7 @@ export interface LearningPathAccess {
   isAdmin: boolean
   isDev: boolean
   /** Guest on an official path: unlocking requires an account. */
+  dailyLimit?: "available" | "used" | "blocked"
   needsAuth: boolean
 }
 
@@ -52,19 +54,21 @@ function accessResult(
  */
 export async function getLearningPathAccess(
   chapter?: ChapterLike | null,
+  lessonId?: string,
 ): Promise<LearningPathAccess> {
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
-  return getLearningPathAccessForUser(supabase, user, chapter)
+  return getLearningPathAccessForUser(supabase, user, chapter, lessonId)
 }
 
 export async function getLearningPathAccessForUser(
   supabase: SupabaseClient,
   user: User | null,
   chapter?: ChapterLike | null,
+  lessonId?: string,
 ): Promise<LearningPathAccess> {
   if (chapter?.slug === ONBOARDING_CUSTOM_LESSON_CHAPTER_SLUG) {
     return accessResult("full", user?.id ?? null)
@@ -87,14 +91,22 @@ export async function getLearningPathAccessForUser(
     return accessResult("full", user.id, { isDev: true })
   }
 
+  const fullAccess = async (): Promise<LearningPathAccess> => {
+    const access = accessResult("full", user.id)
+    if (!lessonId || actor.isPaid) return access
+    const completed = await todayPathLesson(user.id)
+    access.dailyLimit = !completed ? "available" : completed === lessonId ? "used" : "blocked"
+    return access
+  }
+
   if (chapter?.is_personalized === true && chapter.generated_by_user_id === user.id) {
-    return accessResult("full", user.id)
+    return fullAccess()
   }
 
   if (chapter?.id) {
     const homeworkChapterIds = await getHomeworkChapterIds(supabase, user.id, ["published"])
     if (homeworkChapterIds.includes(chapter.id)) {
-      return accessResult("full", user.id)
+      return fullAccess()
     }
   }
 
@@ -103,7 +115,7 @@ export async function getLearningPathAccessForUser(
   }
 
   if (chapter?.id && (await isLearningPathChapterUnlocked(supabase, user.id, chapter.id))) {
-    return accessResult("full", user.id)
+    return fullAccess()
   }
 
   return accessResult("browse", user.id)

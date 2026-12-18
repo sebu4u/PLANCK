@@ -23,6 +23,8 @@ export async function GET(
         return NextResponse.json(result.payload, {
           headers: { "Cache-Control": "private, no-store" },
         })
+      case "daily_limit":
+        return NextResponse.json({ error: "daily_limit" }, { status: 403 })
       case "locked":
       case "key_locked":
         return NextResponse.json({ error: "locked" }, { status: 403 })

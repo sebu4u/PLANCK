@@ -1,6 +1,7 @@
 "use client"
 
 import { useLayoutEffect, useState } from "react"
+import { DailyLessonDrawer } from "@/components/invata/daily-lesson-offer"
 import { useSearchParams } from "next/navigation"
 import { InvataHubMain } from "@/components/invata/invata-hub-main"
 import { InvataPersonalizedCourseEntry } from "@/components/invata/invata-personalized-course-entry"
@@ -85,6 +86,7 @@ export function InvataHubPageClient(props: InvataHubPageClientProps) {
 
   return (
     <>
+      <DailyLessonDrawer />
       <div data-insight-activity={tab} className="sm:hidden">
         <InvataHubMain>
           <div className="px-5 pt-5">

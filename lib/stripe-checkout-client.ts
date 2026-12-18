@@ -13,6 +13,7 @@ export type StartPremiumCheckoutInput = {
   cancelPath?: string
   campaign?: "earlybird" | "back2school" | "blackfriday"
   onboardingTrial?: boolean
+  dailyLessonTrial?: boolean
 }
 
 export type StartPremiumCheckoutResult =
@@ -40,7 +41,7 @@ export async function startPremiumCheckout(
   metaPixel.trackCheckoutStart(offer)
   trackFunnelEvent("checkout_started", {
     interval: input.interval,
-    campaign: input.onboardingTrial ? "onboarding_trial" : input.campaign,
+    campaign: input.dailyLessonTrial ? "daily_lesson_trial" : input.onboardingTrial ? "onboarding_trial" : input.campaign,
   })
 
   const response = await fetch("/api/stripe/checkout", {
@@ -58,6 +59,7 @@ export async function startPremiumCheckout(
       ...(input.successPath ? { successPath: input.successPath } : {}),
       ...(input.cancelPath ? { cancelPath: input.cancelPath } : {}),
       ...(input.campaign ? { campaign: input.campaign } : {}),
+      ...(input.dailyLessonTrial ? { dailyLessonTrial: true } : {}),
       ...(input.onboardingTrial ? { onboardingTrial: true } : {}),
     }),
   })
@@ -78,7 +80,7 @@ export async function startPremiumCheckout(
     metaPixel.trackCheckoutSuccess(`applied_${input.interval}`)
     trackFunnelEvent("subscription_purchased", {
       interval: input.interval,
-      campaign: input.onboardingTrial ? "onboarding_trial" : input.campaign,
+      campaign: input.dailyLessonTrial ? "daily_lesson_trial" : input.onboardingTrial ? "onboarding_trial" : input.campaign,
       applied: true,
       $insert_id: `purchase:applied_${input.interval}`,
     })

@@ -98,6 +98,8 @@ export default async function InvataLessonItemPage({
     notFound()
   }
 
+  if (result.status === "daily_limit") redirect("/invata?tab=trasee&dailyLimit=1")
+
   if (result.status === "key_locked") {
     redirect("/invata?tab=trasee")
   }

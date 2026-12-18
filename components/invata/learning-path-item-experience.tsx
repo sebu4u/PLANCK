@@ -181,6 +181,7 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
     payload.itemIndex === 1
 
   const openLessonCompletion = useCallback((exitHref: string) => {
+    clearLearningPathItemCache()
     setCompletionExitHref(exitHref)
     setShowLessonCompletion(true)
   }, [])
@@ -509,6 +510,7 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
             computeLearningPathLessonEloTotal(payload.items)
           }
           itemIds={payload.items.map((lessonItem) => lessonItem.id)}
+          dailyLessonId={payload.dailyLessonAvailable && payload.isLastItem ? payload.lessonId : undefined}
           showOfferPhase={payload.isOnboardingLesson && Boolean(user)}
           onContinue={dismissLessonCompletion}
         />

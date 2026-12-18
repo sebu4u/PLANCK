@@ -1,3 +1,5 @@
+import { todayPathLesson } from "@/lib/daily-path-lesson"
+import { getLearningPathActor } from "@/lib/learning-path-keys"
 import { NextRequest, NextResponse } from "next/server"
 
 import { createServerClientWithToken } from "@/lib/supabaseServer"
@@ -62,6 +64,7 @@ type CheckoutBody = {
   cancelPath?: string
   campaign?: string
   onboardingTrial?: boolean
+  dailyLessonTrial?: boolean
 }
 
 const FORBIDDEN_CARD_FIELDS = new Set([
@@ -156,10 +159,18 @@ export async function POST(req: NextRequest) {
     }
 
     const childId = typeof body?.childId === "string" ? body.childId.trim() : ""
-    const wantsOnboardingTrial = body?.onboardingTrial === true && !childId
+    const dailyTrial = body?.dailyLessonTrial === true && !childId
+    const wantsTrial = dailyTrial || (body?.onboardingTrial === true && !childId)
     const user = userData.user
 
-    if (wantsOnboardingTrial && !isOnboardingTrialOfferActive(user.created_at)) {
+    if (dailyTrial) {
+      const actor = await getLearningPathActor(supabase, user)
+      if (actor.isPaid || actor.isAdmin || actor.isDev || !(await todayPathLesson(user.id))) {
+        return NextResponse.json({ error: "Oferta necesită o lecție gratuită finalizată azi." }, { status: 403 })
+      }
+    }
+
+    if (!dailyTrial && wantsTrial && !isOnboardingTrialOfferActive(user.created_at)) {
       return NextResponse.json(
         { error: "Oferta de 7 zile gratuite a expirat." },
         { status: 400 },
@@ -176,13 +187,13 @@ export async function POST(req: NextRequest) {
       .maybeSingle()
 
     const wheelPrize =
-      childId || wantsOnboardingTrial
+      childId || wantsTrial
         ? null
         : await getUnusedPrizeForUser(user.id)
     const requestedShopCouponId =
       typeof body?.shopCouponId === "string" ? body.shopCouponId.trim() : ""
     let shopCoupon: ShopCouponView | null = null
-    if (!childId && !wantsOnboardingTrial && !wheelPrize && requestedShopCouponId) {
+    if (!childId && !wantsTrial && !wheelPrize && requestedShopCouponId) {
       shopCoupon = await getShopCouponByIdForUser(user.id, requestedShopCouponId)
       if (!shopCoupon) {
         return NextResponse.json(
@@ -201,10 +212,10 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    let interval = wantsOnboardingTrial
+    let interval = wantsTrial
       ? "week"
       : shopCoupon?.interval ?? resolveIntervalForPrize(parsedInterval, wheelPrize)
-    if (erikCode && !wantsOnboardingTrial && !childId && !wheelPrize && !shopCoupon) {
+    if (erikCode && !wantsTrial && !childId && !wheelPrize && !shopCoupon) {
       interval = "month"
     }
 
@@ -238,7 +249,7 @@ export async function POST(req: NextRequest) {
     // Wheel prizes take precedence and are applied as Stripe coupons, not shareable promo codes.
     let validPromotionCodeId: string | null = null
     if (
-      !wantsOnboardingTrial &&
+      !wantsTrial &&
       !childId &&
       requestedPromotionCodeId.startsWith("wheel:") &&
       !wheelPrize
@@ -254,7 +265,7 @@ export async function POST(req: NextRequest) {
       Boolean(erikCode) ||
       Boolean(wheelPrize) ||
       Boolean(shopCoupon)
-    if (requestedPromotionCodeId && !hasPersonalDiscount && !wantsOnboardingTrial) {
+    if (requestedPromotionCodeId && !hasPersonalDiscount && !wantsTrial) {
       try {
         const promotionCode = await stripe.promotionCodes.retrieve(requestedPromotionCodeId, {
           expand: ["promotion.coupon"],
@@ -282,7 +293,7 @@ export async function POST(req: NextRequest) {
       : null
 
     const canApplyCampaignCoupon =
-      !wantsOnboardingTrial && !wheelPrize && !shopCoupon && !validPromotionCodeId
+      !wantsTrial && !wheelPrize && !shopCoupon && !validPromotionCodeId
     const wantsEarlybird = interval === "year" && isEarlybirdActive()
     const wantsBlackFriday = interval === "month" && isBlackFridayActive()
     const wantsBackToSchool = interval === "month" && isBackToSchoolActive() && !wantsBlackFriday
@@ -330,7 +341,7 @@ export async function POST(req: NextRequest) {
     const isParentForChild = Boolean(childId)
 
     if (
-      wantsOnboardingTrial &&
+      wantsTrial &&
       !isParentForChild &&
       existingCustomerId &&
       existingSubscriptionId &&
@@ -469,6 +480,17 @@ export async function POST(req: NextRequest) {
           },
       isParentForChild ? null : wheelPrize
     )
+    if (dailyTrial) {
+      for await (const subscription of stripe.subscriptions.list({ customer: stripeCustomerId, status: "all" })) {
+        if (subscription.trial_start) {
+          return NextResponse.json(
+            { code: "TRIAL_USED", error: "Ai folosit deja perioada de probă." },
+            { status: 409 },
+          )
+        }
+      }
+    }
+
     const sharedMetadata = {
       ...(shopCoupon
         ? {
@@ -482,10 +504,10 @@ export async function POST(req: NextRequest) {
       ...(erikCode ? { promo_code: erikCode } : {}),
       ...(campaignCouponId && wantsBackToSchool ? { campaign: "back2school" } : {}),
       ...(campaignCouponId && wantsLaunch20 ? { campaign: "launch_20" } : {}),
-      ...(wantsOnboardingTrial ? { campaign: "onboarding_trial" } : {}),
+      ...(wantsTrial ? { campaign: dailyTrial ? "daily_lesson_trial" : "onboarding_trial" } : {}),
     }
 
-    const discountConfig = wantsOnboardingTrial
+    const discountConfig = wantsTrial
       ? {}
       : prizeDiscounts.couponId
         ? { discounts: [{ coupon: prizeDiscounts.couponId }] }
@@ -509,7 +531,7 @@ export async function POST(req: NextRequest) {
       metadata: sharedMetadata,
       subscription_data: {
         metadata: sharedMetadata,
-        ...(wantsOnboardingTrial
+        ...(wantsTrial
           ? { trial_period_days: 7 }
           : prizeDiscounts.trialPeriodDays
             ? { trial_period_days: prizeDiscounts.trialPeriodDays }

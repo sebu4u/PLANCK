@@ -5,6 +5,8 @@ import { AnimatePresence, motion } from "framer-motion"
 import { ChevronRight } from "lucide-react"
 import { FizicaLessonLeaderboardPhase } from "@/components/invata/fizica-lesson-leaderboard-phase"
 import { LessonPlanckPassPhase } from "@/components/invata/lesson-planckpass-phase"
+import { confirmedDailyLesson } from "@/app/invata/daily-lesson-status"
+import { DailyLessonOffer } from "@/components/invata/daily-lesson-offer"
 import { OnboardingLessonOfferPhase } from "@/components/invata/onboarding-lesson-offer-phase"
 import { fireFizicaLessonCompletionConfetti } from "@/lib/learning-path-confetti"
 import { playButtonClickSound } from "@/lib/platform-sounds"
@@ -16,6 +18,7 @@ interface FizicaLessonCompletionScreenProps {
   onContinue: () => void
   /** Adds a final "ofertă unică" phase after the PlanckPass screen (onboarding custom lessons only). */
   showOfferPhase?: boolean
+  dailyLessonId?: string
 }
 
 type CompletionScreen = "celebration" | "leaderboard" | "planckpass" | "offer"
@@ -25,8 +28,19 @@ export function FizicaLessonCompletionScreen({
   itemIds,
   onContinue,
   showOfferPhase = false,
+  dailyLessonId,
 }: FizicaLessonCompletionScreenProps) {
   const [screen, setScreen] = useState<CompletionScreen>("celebration")
+  const [showDailyOffer, setShowDailyOffer] = useState(false)
+  useEffect(() => {
+    if (!dailyLessonId) return
+    let cancelled = false
+    confirmedDailyLesson(dailyLessonId)
+      .then(confirmed => { if (!cancelled) setShowDailyOffer(confirmed) })
+      .catch(error => console.error("Daily lesson verification failed", error))
+    return () => { cancelled = true }
+  }, [dailyLessonId])
+
   const [phase, setPhase] = useState<"title" | "elo">("title")
   const [displayElo, setDisplayElo] = useState(0)
 
@@ -70,6 +84,7 @@ export function FizicaLessonCompletionScreen({
   }
 
   if (screen === "offer") {
+    if (showDailyOffer) return <DailyLessonOffer onClose={onContinue} />
     return <OnboardingLessonOfferPhase onDecline={onContinue} />
   }
 
@@ -77,7 +92,7 @@ export function FizicaLessonCompletionScreen({
     return (
       <LessonPlanckPassPhase
         itemIds={itemIds}
-        onClose={showOfferPhase ? () => setScreen("offer") : onContinue}
+        onClose={showOfferPhase || showDailyOffer ? () => setScreen("offer") : onContinue}
       />
     )
   }

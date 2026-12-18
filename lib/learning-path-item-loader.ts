@@ -76,12 +76,14 @@ export interface LearningPathItemPayload {
   subjectMapLessonTotalElo?: number
   /** Hidden onboarding chapter (see `ONBOARDING_CUSTOM_LESSON_CHAPTER_SLUG`): plain single lesson, own completion+offer flow. */
   isOnboardingLesson?: boolean
+  dailyLessonAvailable?: boolean
 }
 
 export type LearningPathItemLoadResult =
   | { status: "not_found" }
   | { status: "invalid_index" }
   | { status: "locked"; chapter: LearningPathChapter; lesson: LearningPathLesson }
+  | { status: "daily_limit" }
   | { status: "key_locked"; chapter: LearningPathChapter; lesson: LearningPathLesson }
   | { status: "ok"; payload: LearningPathItemPayload }
 
@@ -486,7 +488,8 @@ export async function loadLearningPathItemPayload(
   }
 
   const staticPayload = await applySessionCodingProblemGating(staticResult.payload)
-  const access = await getLearningPathAccess(staticPayload.chapter)
+  const access = await getLearningPathAccess(staticPayload.chapter, staticPayload.lessonId)
+  if (access.dailyLimit === "blocked") return { status: "daily_limit" }
   if (access.mode === "locked") {
     return {
       status: "locked",
@@ -527,6 +530,7 @@ export async function loadLearningPathItemPayload(
     status: "ok",
     payload: {
       ...staticPayload,
+      dailyLessonAvailable: access.dailyLimit === "available",
       initialCurrentItemCompleted,
       completedItemIdsForLesson,
       completedItemIdsForFizicaAssignment,
