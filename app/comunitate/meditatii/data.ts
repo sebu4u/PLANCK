@@ -1,20 +1,20 @@
+import { cache } from "react"
 import type { labels } from "./labels"
 import "server-only"
 import { redirect } from "next/navigation"
-import { createClient } from "@/lib/supabase/server"
+import { getVerifiedRequestUser } from "@/lib/supabase/server"
 import { getServiceRoleSupabase } from "@/lib/supabaseServiceRole"
 
 export const path = "/comunitate/meditatii"
 export const bucket = "private-tutoring"
-export async function identity(returnPath = path) {
-  const client = await createClient()
-  const { data: { user } } = await client.auth.getUser()
+export const identity = cache(async (returnPath = path) => {
+  const { supabase: client, user } = await getVerifiedRequestUser()
   if (!user) redirect("/login?redirect=" + returnPath)
-  const { data } = await client.from("profiles").select("is_admin").eq("user_id",user.id).maybeSingle()
+  const { data } = await client.from("profiles").select("is_admin,is_dev,is_mentor,user_type").eq("user_id",user.id).maybeSingle()
   const admin = data?.is_admin === true || user.app_metadata.role === "admin" ||
     !!process.env.ADMIN_EMAILS?.split(",").some(e => e.trim().toLowerCase() === user.email?.toLowerCase())
-  return { user, admin, get db() { return getServiceRoleSupabase() } }
-}
+  return { user, admin, profile: data, get db() { return getServiceRoleSupabase() } }
+})
 export type Identity = Awaited<ReturnType<typeof identity>>
 export type Student = { id:string, name:string, group_name:string|null, school_grade?:string|null, meet_url?:string|null, study_plan?:Record<string,number> }
 export async function roster({user,admin,db}:Identity):Promise<Student[]> {

@@ -236,11 +236,23 @@ export async function getLearningPathChapterDashboardSnapshot(
     }
   }
 
-  const lessonIds = lessons.map((lesson) => lesson.id)
-  const completedLessonIds = new Set(
-    await getCompletedLearningPathLessonIdsForUser(client, userId, lessonIds)
-  )
+  // Resume needs ordered IDs only. Avoid downloading every item's content on each visit.
+  async function orderedIds(lessonId: string): Promise<string[]> {
+    const { data, error } = await client.from("learning_path_lesson_items")
+      .select("id")
+      .eq("lesson_id", lessonId)
+      .eq("is_active", true)
+      .order("order_index")
+    if (error) console.error("Error fetching dashboard item IDs:", error)
+    return (data ?? []).map(({ id }) => id)
+  }
 
+  const [completedLessons, firstIds] = await Promise.all([
+    getCompletedLearningPathLessonIdsForUser(client, userId, lessons.map(({ id }) => id)),
+    orderedIds(firstLesson.id),
+  ])
+  const completedLessonIds = new Set(completedLessons)
+  let itemIds = firstIds
   let hasStarted = completedLessonIds.size > 0
   let currentLevel = 1
   let currentLessonIndex = 0
@@ -252,10 +264,10 @@ export async function getLearningPathChapterDashboardSnapshot(
 
   for (let lessonIndex = 0; lessonIndex < lessons.length; lessonIndex++) {
     const lesson = lessons[lessonIndex]
-    const items = await getLearningPathLessonItems(lesson.id)
+    if (lessonIndex > 0) itemIds = await orderedIds(lesson.id)
     const lessonHref = getLearningPathLessonHref(chapter, lesson)
 
-    if (!items.length) {
+    if (!itemIds.length) {
       if (!completedLessonIds.has(lesson.id)) {
         foundIncomplete = true
         currentLessonIndex = lessonIndex
@@ -271,40 +283,39 @@ export async function getLearningPathChapterDashboardSnapshot(
     const completedItemIds = await getCompletedLearningPathItemIdsForUser(
       client,
       userId,
-      items.map((item) => item.id)
+      itemIds
     )
 
     if (completedItemIds.length > 0) {
       hasStarted = true
     }
 
-    const nextItem = getNextIncompleteLearningPathItem(items, completedItemIds)
-    if (nextItem) {
+    const completed = new Set(completedItemIds)
+    const nextItemIndex = itemIds.findIndex((id) => !completed.has(id))
+    if (nextItemIndex >= 0) {
       foundIncomplete = true
       currentLessonIndex = lessonIndex
-      const nextItemIndex = items.findIndex((item) => item.id === nextItem.id)
       currentLevel =
-        Math.floor(Math.max(nextItemIndex, 0) / LEARNING_PATH_ITEMS_PER_LEVEL) + 1
-      resumeHref = getLearningPathItemHref(chapter, lesson, Math.max(nextItemIndex, 0))
+        Math.floor(nextItemIndex / LEARNING_PATH_ITEMS_PER_LEVEL) + 1
+      resumeHref = getLearningPathItemHref(chapter, lesson, nextItemIndex)
       currentLessonId = lesson.id
       currentLessonTitle = lesson.title
-      currentLessonProgress = { completed: completedItemIds.length, total: items.length }
+      currentLessonProgress = { completed: completedItemIds.length, total: itemIds.length }
       break
     }
   }
 
   if (!foundIncomplete && hasStarted) {
     const lastLesson = lessons[lessons.length - 1] ?? firstLesson
-    const lastItems = await getLearningPathLessonItems(lastLesson.id)
     currentLessonIndex = Math.max(lessons.length - 1, 0)
     currentLevel =
-      lastItems.length > 0
-        ? Math.ceil(lastItems.length / LEARNING_PATH_ITEMS_PER_LEVEL)
+      itemIds.length > 0
+        ? Math.ceil(itemIds.length / LEARNING_PATH_ITEMS_PER_LEVEL)
         : 1
     resumeHref = getLearningPathLessonHref(chapter, lastLesson)
     currentLessonId = lastLesson.id
     currentLessonTitle = lastLesson.title
-    currentLessonProgress = { completed: lastItems.length, total: lastItems.length }
+    currentLessonProgress = { completed: itemIds.length, total: itemIds.length }
   }
 
   const previewLessons = lessons.slice(currentLessonIndex, currentLessonIndex + 1)

@@ -15,12 +15,12 @@ export const metadata: Metadata = {
 export default async function CommunityPage() {
   const ctx = await identity("/comunitate")
   const { user } = ctx
-  const tutoringLabel = ctx.admin ? "Elevii mei" : (await roster(ctx).catch(() => [])).length ? "Pregătirea mea" : null
-
-  const [classrooms, assignments] = await Promise.all([
+  const [classrooms, assignments, students] = await Promise.all([
     getClassroomsForUser(user.id, { includeArchived: true }),
     getAssignmentsForUser(user.id),
+    ctx.admin ? [] : roster(ctx).catch(() => []),
   ])
+  const tutoringLabel = ctx.admin ? "Elevii mei" : students.length ? "Pregătirea mea" : null
   const classroomIds = new Set(classrooms.filter(({ archived_at }) => !archived_at).map(({ id }) => id))
 
   return (

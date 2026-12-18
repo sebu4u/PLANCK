@@ -443,7 +443,12 @@ export async function loadLearningPathItemPayload(
 
   const fizicaMapContext = options?.fizicaMapContext ?? null
   const subjectMapContext = options?.subjectMapContext ?? null
-  const cachedStaticResult = await loadCachedStaticLearningPathItemPayload(
+  // The thermodynamics migration reused lesson URLs while replacing the item
+  // IDs. Resolve positions from the active list, even for direct API requests.
+  const loadStatic = chapterSlug === "termodinamica" || fizicaMapContext?.routeSlug === "termodinamica"
+    ? loadCacheableStaticLearningPathItemPayload
+    : loadCachedStaticLearningPathItemPayload
+  const cachedStaticResult = await loadStatic(
     chapterSlug,
     lessonSlug,
     itemIndex,
@@ -477,7 +482,7 @@ export async function loadLearningPathItemPayload(
   }
 
   const staticPayload = await applySessionCodingProblemGating(staticResult.payload)
-  const access = await getLearningPathAccess(staticPayload.chapter, staticPayload.lesson)
+  const access = await getLearningPathAccess(staticPayload.chapter)
   if (access.mode === "locked") {
     return {
       status: "locked",

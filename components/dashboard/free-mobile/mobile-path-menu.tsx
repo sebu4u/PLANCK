@@ -2,12 +2,11 @@
 
 import { useRef, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { BookOpen, ChevronDown, ChevronRight, Loader2, Plus } from "lucide-react"
 import { Drawer } from "vaul"
 import { supabase } from "@/lib/supabaseClient"
 import { getLearningPathChapterDashboardSnapshot, getLearningPathLessonsByChapterId, type LearningPathChapter } from "@/lib/supabase-learning-paths"
-import { withDashboardItemReturn } from "@/lib/learning-path-item-return"
+import { withLessonIllustration } from "@/lib/learning-path-images"
 import type { DashboardPath } from "./student-current-path-card"
 import styles from "./mobile-dashboard.module.css"
 
@@ -16,33 +15,45 @@ interface Props {
   avatar?: string | null
   userId: string
   chapters: LearningPathChapter[]
+  onSelect: (path: DashboardPath) => void
   paths: DashboardPath[]
 }
 
-export function MobilePathMenu({ title, avatar, userId, chapters, paths }: Props) {
-  const router = useRouter()
+export function MobilePathMenu({ title, avatar, userId, chapters, paths, onSelect }: Props) {
+  const [open, setOpen] = useState(false)
   const request = useRef(0)
   const [pending, setPending] = useState<string>()
   const [error, setError] = useState(false)
 
-  function reset() {
+  function changeOpen(next: boolean) {
+    setOpen(next)
     request.current++
     setPending(undefined)
     setError(false)
   }
 
-  async function resume(chapter: LearningPathChapter) {
+  async function selectPath(chapter: LearningPathChapter) {
     const id = ++request.current
     setPending(chapter.id)
     setError(false)
     try {
-      const snapshot = paths.find(path => path.chapter.id === chapter.id)?.snapshot ??
-        await getLearningPathChapterDashboardSnapshot(
-          supabase, userId, chapter, await getLearningPathLessonsByChapterId(chapter.id),
-        )
-      if (id !== request.current) return
-      if (snapshot.resumeHref === "/invata") throw new Error("Missing lesson")
-      router.push(withDashboardItemReturn(snapshot.resumeHref))
+      let path = paths.find(entry => entry.chapter.id === chapter.id && entry.lessons.length)
+      if (!path) {
+        const lessons = await getLearningPathLessonsByChapterId(chapter.id)
+        if (id !== request.current) return
+        if (!lessons.length) throw new Error("Missing lessons")
+        const snapshot = await getLearningPathChapterDashboardSnapshot(supabase, userId, chapter, lessons)
+        if (id !== request.current) return
+        path = {
+          chapter, snapshot, locked: false,
+          lessons: lessons.map(({ id, slug, title, image_url }) =>
+            withLessonIllustration(chapter, { id, slug, title, image_url }),
+          ),
+        }
+      }
+      if (path.snapshot.resumeHref === "/invata") throw new Error("Missing lesson")
+      onSelect(path)
+      changeOpen(false)
     } catch {
       if (id === request.current) {
         setPending(undefined)
@@ -52,7 +63,7 @@ export function MobilePathMenu({ title, avatar, userId, chapters, paths }: Props
   }
 
   return (
-    <Drawer.Root onOpenChange={reset}>
+    <Drawer.Root open={open} onOpenChange={changeOpen}>
       <Drawer.Trigger className={styles.title}>
         {avatar ? <img src={avatar} alt="" className="size-8 shrink-0 rounded-xl object-cover" /> : <BookOpen className="size-5 shrink-0 text-violet-600" />}
         <span className="truncate">{title}</span>
@@ -70,7 +81,7 @@ export function MobilePathMenu({ title, avatar, userId, chapters, paths }: Props
               {chapters.map(chapter => {
                 const current = chapter.title === title
                 return (
-                  <button key={chapter.id} type="button" disabled={!!pending} onClick={() => resume(chapter)}
+                  <button key={chapter.id} type="button" disabled={!!pending} onClick={() => selectPath(chapter)}
                     aria-current={current || undefined}
                     className={`flex items-center gap-3 rounded-2xl border border-b-[3px] p-3 text-left font-semibold active:translate-y-px ${current ? "border-violet-500 bg-violet-50" : "border-zinc-200 bg-white"}`}>
                     {chapter.icon_url ? <img alt="" src={chapter.icon_url} className="size-12 shrink-0 object-contain mix-blend-multiply" /> : <BookOpen className="size-8 shrink-0 text-violet-600" />}
@@ -82,7 +93,7 @@ export function MobilePathMenu({ title, avatar, userId, chapters, paths }: Props
             </div>
           </div>
           {error && <p role="alert" className="mt-2 text-sm text-red-700">Nu am putut deschide traseul. Încearcă din nou.</p>}
-          <Link href="/invata" onClick={reset} className="mt-5 flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-2xl border-b-4 border-violet-800 bg-violet-600 py-3 font-bold text-white">
+          <Link href="/invata" onClick={() => changeOpen(false)} className="mt-5 flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-2xl border-b-4 border-violet-800 bg-violet-600 py-3 font-bold text-white">
             <Plus size={20} /> Adaugă traseu
           </Link>
         </Drawer.Content>

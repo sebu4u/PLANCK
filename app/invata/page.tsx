@@ -84,15 +84,13 @@ export default async function InvataPage({
     .filter((chapter) => chapter.is_personalized === true)
     .flatMap((chapter) => (allLessonsByChapter[chapter.id] ?? []).map((lesson) => lesson.id))
 
-  const publicItemCounts = await getCachedPublicLearningPathLessonItemCounts(visiblePublicLessonIds)
-  const personalizedItemCounts =
-    visiblePersonalizedLessonIds.length > 0
-      ? await getLearningPathLessonItemCountsByLessonIds(
-          visiblePersonalizedLessonIds,
-          supabase,
-        )
-      : {}
-  const itemCountsByLessonId = { ...publicItemCounts, ...personalizedItemCounts }
+  const [publicItemCounts, personalizedItemCounts] = await Promise.all([
+    getCachedPublicLearningPathLessonItemCounts(visiblePublicLessonIds),
+    visiblePersonalizedLessonIds.length
+      ? getLearningPathLessonItemCountsByLessonIds(visiblePersonalizedLessonIds, supabase)
+      : {},
+  ])
+  const itemCountsByLessonId: Record<string, number> = { ...publicItemCounts, ...personalizedItemCounts }
 
   const lessonProgressByLessonId: Record<string, { completed: number; total: number }> = {}
   for (const lessonId of [...visiblePublicLessonIds, ...visiblePersonalizedLessonIds]) {

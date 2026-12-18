@@ -6,7 +6,7 @@ import { MarkLearningPathLessonProgress } from "@/components/invata/mark-learnin
 import { LearningPathLessonPage } from "@/components/invata/learning-path-lesson-page"
 import { LearningPathLessonLockedPreview } from "@/components/invata/learning-path-lesson-locked-preview"
 import { generateMetadata as generatePageMetadata, dynamicTitleSegment } from "@/lib/metadata"
-import { getLearningPathAccess } from "@/lib/learning-path-access"
+import { getLearningPathAccessForUser } from "@/lib/learning-path-access"
 import { withLessonIllustration } from "@/lib/learning-path-images"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabaseAdmin"
@@ -24,13 +24,6 @@ import {
   learningPathUrlNeedsCanonicalRedirect,
 } from "@/lib/supabase-learning-paths"
 import { sanitizeTestContentJson } from "@/lib/learning-path-test"
-import { cookies } from "next/headers"
-import {
-  GUEST_LEARNING_PATH_PROGRESS_COOKIE,
-  getGuestCompletedItemIdsForLesson,
-  parseGuestLearningPathProgress,
-} from "@/lib/guest-learning-path-cookie"
-
 export const dynamic = "force-dynamic"
 
 async function resolveOwnedPersonalizedLessonContext(
@@ -154,9 +147,9 @@ export default async function InvataLessonDetailPage({
   }
 
   const displayLesson = withLessonIllustration(chapter, lesson)
-  const access = await getLearningPathAccess(chapter, lesson)
-  const showRealContent = access.mode === "full" || access.mode === "browse"
-  const itemGate = access.mode === "full" ? "open" : access.needsAuth ? "auth" : "locked"
+  const access = await getLearningPathAccessForUser(supabase, user, chapter)
+  if (access.mode === "browse") redirect("/invata?tab=trasee")
+  const showRealContent = access.mode === "full"
 
   const canonicalRedirect = learningPathUrlNeedsCanonicalRedirect(chapterSlug, lessonSlug, chapter, lesson)
   if (canonicalRedirect) {
@@ -178,33 +171,15 @@ export default async function InvataLessonDetailPage({
   let initialSelectedItemId: string | null = items[0]?.id ?? null
   let completedItemIdList: string[] = []
 
-  let guestProgressMap = parseGuestLearningPathProgress(undefined)
-  if (!user && access.mode === "browse") {
-    const cookieStore = await cookies()
-    guestProgressMap = parseGuestLearningPathProgress(
-      cookieStore.get(GUEST_LEARNING_PATH_PROGRESS_COOKIE)?.value
+  if (items.length > 0 && user) {
+    const completedItemIds = await getCompletedLearningPathItemIdsForUser(
+      supabase,
+      user.id,
+      items.map((item) => item.id)
     )
-  }
-  const guestLessonCompleted =
-    !user && access.mode === "browse"
-      ? getGuestCompletedItemIdsForLesson(guestProgressMap, lesson.id)
-      : []
-
-  if (items.length > 0) {
-    if (user) {
-      const completedItemIds = await getCompletedLearningPathItemIdsForUser(
-        supabase,
-        user.id,
-        items.map((item) => item.id)
-      )
-      completedItemIdList = Array.from(completedItemIds)
-      initialSelectedItemId =
-        getNextIncompleteLearningPathItem(items, completedItemIds)?.id ?? items[items.length - 1]?.id ?? null
-    } else if (access.mode === "browse") {
-      completedItemIdList = guestLessonCompleted
-      initialSelectedItemId =
-        getNextIncompleteLearningPathItem(items, guestLessonCompleted)?.id ?? items[items.length - 1]?.id ?? null
-    }
+    completedItemIdList = Array.from(completedItemIds)
+    initialSelectedItemId =
+      getNextIncompleteLearningPathItem(items, completedItemIds)?.id ?? items[items.length - 1]?.id ?? null
   }
 
   return (
@@ -220,7 +195,7 @@ export default async function InvataLessonDetailPage({
               nextLesson={nextLesson}
               initialSelectedItemId={initialSelectedItemId}
               completedItemIds={completedItemIdList}
-              itemGate={itemGate}
+              itemGate="open"
             />
             {items.length === 0 ? <MarkLearningPathLessonProgress lessonId={lesson.id} /> : null}
           </>

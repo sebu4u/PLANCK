@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
@@ -27,3 +28,10 @@ export async function createClient() {
         }
     )
 }
+
+// React shares this verification only within the current server render.
+export const getVerifiedRequestUser = cache(async () => {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    return { supabase, user }
+})

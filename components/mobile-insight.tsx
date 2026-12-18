@@ -27,21 +27,21 @@ function Resource({ item, close }: { item: PlanckResourceReference; close: () =>
   const problem = item.type === "problem" || item.type === "quiz"
   const label = path ? "Traseu recomandat" : plan ? "Următorul pas" : problem ? "Exersează" : current ? "Următoarea lecție" : "Lecție recomandată"
   return (
-    <Link href={item.url} onClick={close} className="mt-3 block w-[92%] rounded-[24px] border border-b-[3px] border-sky-500 bg-[#c4e6ff] p-4 text-[#145894]">
-      <span className="flex items-center gap-1.5 text-xs font-bold">{problem ? <Target size={16}/> : <BookOpen size={16}/>} {label}</span>
-      <strong className="mt-1 block text-lg leading-tight">{item.title}</strong>
-      <span className="mt-1 block text-xs">{[item.subtitle, item.difficulty].filter(Boolean).join(" · ")}</span>
+    <Link href={item.url} onClick={close} className={styles.resource}>
+      <span className={styles.resourceLabel}>{problem ? <Target size={16}/> : <BookOpen size={16}/>} {label}</span>
+      <strong className={styles.resourceTitle}>{item.title}</strong>
+      <span className={styles.resourceDetail}>{[item.subtitle, item.difficulty].filter(Boolean).join(" · ")}</span>
       {typeof total === "number" && total > 0 && typeof completed === "number" && (
-        <div className="mt-3 flex items-center gap-2 text-xs font-bold">
-          <div className="flex h-1.5 flex-1 gap-1" aria-hidden>
+        <div className={styles.progress}>
+          <div className={styles.track} aria-hidden>
             {Array.from({ length: Math.min(total, 10) }, (_, i) =>
-              <span key={i} className="flex-1 overflow-hidden rounded-full bg-sky-800/15">
-                <span className="block h-full bg-sky-700" style={{width: Math.min(100, Math.max(0, (completed / total * Math.min(total, 10) - i) * 100)) + "%"}} />
+              <span key={i} className={styles.segment}>
+                <span className={styles.fill} style={{width: Math.min(100, Math.max(0, (completed / total * Math.min(total, 10) - i) * 100)) + "%"}} />
               </span>)}
           </div>{completed}/{total}
         </div>
       )}
-      <span className="mt-4 block rounded-2xl bg-[#155fa5] py-3 text-center font-bold text-white">
+      <span className={styles.resourceAction}>
         {locked ? "Vezi traseele" : problem ? "Rezolvă" : current && completed ? "Continuă" : "Începe"}
       </span>
     </Link>
@@ -248,7 +248,7 @@ export default function MobileInsight({ page, name, open, onOpenChange }: Props)
               <button type="button" className={button + " rounded-full"} disabled={busy} aria-expanded={tips} aria-label="Sugestii" onClick={() => setTips(!tips)}><Plus className={tips ? "rotate-45" : ""}/></button>
               <div className="flex min-w-0 flex-1 items-center rounded-full bg-zinc-100 p-1 pl-4">
                 <input className="min-w-0 flex-1 bg-transparent text-base outline-none" aria-label="Mesaj pentru Insight" placeholder="Scrie-i lui Insight" value={input} onChange={e => setInput(e.target.value)}/>
-                <button aria-label="Trimite" disabled={!input.trim() || busy} className="grid size-10 place-items-center rounded-full bg-[#5934cb] text-white disabled:opacity-60"><ArrowUp size={21}/></button>
+                <button aria-label="Trimite" disabled={!input.trim() || busy} className={styles.send}><ArrowUp size={21}/></button>
               </div>
             </form>
           </footer>}

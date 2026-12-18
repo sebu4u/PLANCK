@@ -8,26 +8,14 @@ import { useAuth } from "@/components/auth-provider"
 import { useSubscriptionPlan } from "@/hooks/use-subscription-plan"
 import { supabase } from "@/lib/supabaseClient"
 import { Navigation } from "@/components/navigation"
-import { LoadingVideoOverlay } from "@/components/loading-video-overlay"
+import { TabLoading } from "@/components/tab-loading"
 import { DashboardClientWrapper } from "@/components/dashboard/dashboard-client-wrapper"
 import { DashboardSidebarProvider } from "@/components/dashboard/dashboard-sidebar-context"
-import type { RecommendedLesson } from "@/components/dashboard/cards/learn-physics-card"
-import type {
-  UserStats,
-  DailyChallenge,
-  RoadmapStep,
-  Recommendation,
-  ContinueLearningItem,
-  Achievement,
-  LearningInsights,
-  UserTask,
-  DashboardUpdate,
-  Project,
-} from "@/lib/dashboard-data"
+import type { UserStats } from "@/lib/dashboard-data"
 import { withDashboardItemReturn } from "@/lib/learning-path-item-return"
 import {
   getLearningPathChapters,
-  getLearningPathLessonsByChapterId,
+  getLearningPathLessonsByChapterIds,
   getLastWorkedLearningPathChapterIdForUser,
   getLearningPathChapterDashboardSnapshot,
   getLearningPathResumeHrefForUser,
@@ -81,25 +69,13 @@ export function DashboardAuth() {
   const realtimeUpdateTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const [showWelcomeBack, setShowWelcomeBack] = useState(false)
   const [welcomeCtaLoading, setWelcomeCtaLoading] = useState(false)
+  const [mobileSelection, setMobileSelection] = useState<{ userId: string; path: DashboardPath } | null>(null)
   const [studyRoadmap, setStudyRoadmap] = useState<DiagnosticRoadmap | null | undefined>(undefined)
   const [showPrizeWheel, setShowPrizeWheel] = useState(false)
   const [showOpenWheelNudge, setShowOpenWheelNudge] = useState(false)
   const [firstPathChoices, setFirstPathChoices] = useState<FirstPathChoice[]>([])
   const [dashboardData, setDashboardData] = useState<{
     stats: UserStats
-    recommendedLessons: RecommendedLesson[]
-    challenge: DailyChallenge | null
-    roadmap: RoadmapStep[]
-    recommendations: Recommendation[]
-    continueItems: ContinueLearningItem[]
-    achievements: Achievement[]
-    insights: LearningInsights
-    tasks: UserTask[]
-    updates: DashboardUpdate[]
-    eloTodayGain: number
-    eloWeekGain: number
-    eloHistory: number[]
-    lastProject: Project | null
     dashboardLearningPaths: LearningPathChapter[]
     dashboardLessonsByChapter: Record<string, LearningPathLesson[]>
     dashboardStartHrefByChapter: Record<string, string>
@@ -268,46 +244,18 @@ export function DashboardAuth() {
             if (data?.pathCatalog && data.dashboardPaths && Date.now() - timestamp < cacheExpiry) {
               setDashboardData(data)
               setLoading(false)
-              isInitialLoadRef.current = false
-              isFetchingRef.current = false
-              // Cache can predate a path unlock. Refresh the cards, and keep the
-              // rest of the snapshot updating quietly.
-              void refreshDashboardLearningPaths(profile?.preferred_materie)
-              fetchDashboardDataBackground(user.id, cacheKey, true, profile?.preferred_materie)
-              return
             }
           }
         }
 
-        // Fetch ALL data before showing the dashboard
-        const [
-          statsData,
-          recommendedLessonsData,
-          challengeData,
-          roadmapData,
-          recommendationsData,
-          achievementsData,
-          tasksData,
-          updatesData,
-          eloQuickStats,
-          eloHistoryData,
-          learningPathsData,
-        ] = await Promise.all([
+        // Maintain the daily challenge without blocking the study dashboard.
+        void supabase.rpc("ensure_daily_challenge_for_today").then(({ error }) => {
+          if (error) console.warn("Daily challenge unavailable", error.message)
+        })
+        const [statsData, learningPathsData] = await Promise.all([
           fetchUserStats(user.id),
-          fetchRandomLessons(),
-          fetchDailyChallenge(user.id),
-          fetchUserRoadmap(user.id),
-          fetchRecommendations(user.id),
-          fetchAchievements(user.id),
-          fetchUserTasks(user.id),
-          fetchDashboardUpdates(),
-          fetchEloQuickStats(user.id),
-          fetchEloHistory(user.id),
           fetchDashboardLearningPaths(user.id, profile?.preferred_materie),
         ])
-
-        const continueLearningData = await fetchContinueLearning()
-        const lastProjectData = await fetchLastProject(user.id)
 
         let freshLearningPaths = learningPathsData
         let staleToken = staleTokenAtStart
@@ -324,19 +272,6 @@ export function DashboardAuth() {
         // Set complete data all at once
         const completeData = {
           stats: statsData,
-          recommendedLessons: recommendedLessonsData,
-          challenge: challengeData,
-          roadmap: roadmapData,
-          recommendations: recommendationsData,
-          continueItems: continueLearningData,
-          achievements: achievementsData,
-          insights: getLearningInsightsPlaceholder(),
-          tasks: tasksData,
-          updates: updatesData,
-          eloTodayGain: eloQuickStats.todayGain,
-          eloWeekGain: eloQuickStats.weekGain,
-          eloHistory: eloHistoryData,
-          lastProject: lastProjectData,
           ...dashboardLearningPathPatch(freshLearningPaths),
         }
 
@@ -367,97 +302,6 @@ export function DashboardAuth() {
       }
     }
 
-    const fetchDashboardDataBackground = async (
-      userId: string,
-      cacheKey: string,
-      silent: boolean = false,
-      preferredMaterie?: string | null,
-    ) => {
-      const staleTokenAtStart = readLearningPathUnlocksStaleToken()
-      const unlockEpochAtStart = readLearningPathUnlockEpoch()
-      try {
-        // Fetch all data in parallel for cache update
-        const [
-          statsData,
-          recommendedLessonsData,
-          challengeData,
-          roadmapData,
-          recommendationsData,
-          achievementsData,
-          tasksData,
-          updatesData,
-          eloQuickStats,
-          eloHistoryData,
-          learningPathsData,
-        ] = await Promise.all([
-          fetchUserStats(userId),
-          fetchRandomLessons(),
-          fetchDailyChallenge(userId),
-          fetchUserRoadmap(userId),
-          fetchRecommendations(userId),
-          fetchAchievements(userId),
-          fetchUserTasks(userId),
-          fetchDashboardUpdates(),
-          fetchEloQuickStats(userId),
-          fetchEloHistory(userId),
-          fetchDashboardLearningPaths(userId, preferredMaterie),
-        ])
-
-        const continueLearningData = await fetchContinueLearning()
-        const lastProjectData = await fetchLastProject(userId)
-        if (
-          readLearningPathUnlocksStaleToken() !== staleTokenAtStart ||
-          readLearningPathUnlockEpoch() !== unlockEpochAtStart
-        ) {
-          return
-        }
-
-        const fullData = {
-          stats: statsData,
-          recommendedLessons: recommendedLessonsData,
-          challenge: challengeData,
-          roadmap: roadmapData,
-          recommendations: recommendationsData,
-          continueItems: continueLearningData,
-          achievements: achievementsData,
-          insights: getLearningInsightsPlaceholder(),
-          tasks: tasksData,
-          updates: updatesData,
-          eloTodayGain: eloQuickStats.todayGain,
-          eloWeekGain: eloQuickStats.weekGain,
-          eloHistory: eloHistoryData,
-          lastProject: lastProjectData,
-          ...dashboardLearningPathPatch(learningPathsData),
-        }
-
-        // Silent mode still refreshes path cards. The old snapshot stayed on screen
-        // until a full reload because only sessionStorage was updated.
-        if (silent) {
-          const pathPatch = dashboardLearningPathPatch(learningPathsData)
-          setDashboardData((prev) => (prev ? { ...prev, ...pathPatch } : prev))
-          if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
-            sessionStorage.setItem(cacheKey, JSON.stringify({
-              data: fullData,
-              timestamp: Date.now(),
-            }))
-          }
-        } else {
-          // Update UI only if not in silent mode (for realtime updates)
-          setDashboardData(fullData)
-
-          // Cache in dev mode
-          if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
-            sessionStorage.setItem(cacheKey, JSON.stringify({
-              data: fullData,
-              timestamp: Date.now(),
-            }))
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching background dashboard data:', error)
-      }
-    }
-
     fetchDashboardData()
 
     // Subscribe to realtime updates for user_stats
@@ -483,23 +327,8 @@ export function DashboardAuth() {
           // Debounce realtime updates to prevent rapid flickering
           realtimeUpdateTimeoutRef.current = setTimeout(async () => {
             try {
-              const [updatedStats, eloQuickStats] = await Promise.all([
-                fetchUserStats(user.id),
-                fetchEloQuickStats(user.id),
-              ])
-
-              const updatedEloHistory = await fetchEloHistory(user.id)
-              setDashboardData((prev) => {
-                if (!prev) return null
-                return {
-                  ...prev,
-                  stats: updatedStats,
-                  eloTodayGain: eloQuickStats.todayGain,
-                  eloWeekGain: eloQuickStats.weekGain,
-                  eloHistory: updatedEloHistory,
-                  lastProject: prev.lastProject, // Preserve existing
-                }
-              })
+              const stats = await fetchUserStats(user.id)
+              setDashboardData((prev) => prev ? { ...prev, stats } : prev)
             } catch (error) {
               // Silently handle errors in realtime updates to prevent unhandled errors
               console.warn('Error updating dashboard stats from realtime:', error)
@@ -517,7 +346,6 @@ export function DashboardAuth() {
       }
       supabase.removeChannel(statsChannel)
       isFetchingRef.current = false
-      isInitialLoadRef.current = true
       isInitialLoadRef.current = true
     }
   }, [user?.id, authLoading, router, profile?.grade])
@@ -724,10 +552,9 @@ export function DashboardAuth() {
   const profilePending = Boolean(user) && profileSyncedUserId !== user?.id
   const studyPlanPending = isStudent && studyRoadmap === undefined
 
-  // Keep the overlay up until we know which dashboard to show, so a study plan
-  // does not flash the default layout first.
+  // Keep navigation available while the study plan loads.
   if (authLoading || profilePending || loading || !dashboardData || studyPlanPending) {
-    return <LoadingVideoOverlay zIndex={600} />
+    return <TabLoading />
   }
 
   if (!user) return null
@@ -741,14 +568,24 @@ export function DashboardAuth() {
   const activePath = selected ? { ...selected, locked: selected.locked && !isPaid && !isAdmin && !isDev } : null
 
 
+  const mobileChapters = dashboardData.pathCatalog
+    .filter(entry => entry.unlocked || isAdmin || isDev)
+    .map(entry => entry.chapter)
+  const chosenPath = mobileSelection?.userId === user.id &&
+    mobileChapters.some(chapter => chapter.id === mobileSelection.path.chapter.id)
+    ? mobileSelection.path : null
+  const mobilePath = chosenPath ?? activePath
+  const mobilePlan = chosenPath ? null : studyRoadmap ?? null
+
   return (
     <DashboardSidebarProvider>
       <Navigation mobileStudyMenu={isStudent && (
         <MobilePathMenu
-          title={studyRoadmap?.current?.chapterTitle || activePath?.chapter.title || "Planul meu"}
+          onSelect={path => setMobileSelection({ userId: user.id, path })}
+          title={mobilePlan?.current?.chapterTitle || mobilePath?.chapter.title || "Planul meu"}
           avatar={profile?.user_icon}
           userId={user.id}
-          chapters={dashboardData.pathCatalog.filter(entry => entry.unlocked || isAdmin || isDev).map(entry => entry.chapter)}
+          chapters={mobileChapters}
           paths={paths}
         />
       )} />
@@ -760,19 +597,19 @@ export function DashboardAuth() {
         {/* Content Wrapper - takes remaining width */}
         <div className="flex-1 h-full transition-all duration-300 bg-[#ffffff] flex flex-col min-w-0">
           {/* Mobile — same FreeMobileDashboard hub for free + plus/premium */}
-          <div data-insight-chapter={activePath?.chapter.id} className="m-0 flex flex-1 min-h-0 flex-col overflow-hidden bg-white md:hidden">
+          <div data-insight-chapter={mobilePath?.chapter.id} className="m-0 flex flex-1 min-h-0 flex-col overflow-hidden bg-white md:hidden">
             <div className="flex-1 min-h-0 overflow-hidden overscroll-none bg-white">
               <main className="flex h-full min-h-0 flex-col overflow-hidden p-0 animate-fade-in-up">
                 <div className="mx-auto flex h-full min-h-0 w-full flex-col">
                   <PlanckPassMobileShell>
                     <FreeMobileDashboard
-                      path={activePath}
+                      path={mobilePath}
                       rank={dashboardData.stats.rank}
                       problemsSolvedTotal={dashboardData.stats.problems_solved_total}
                       hideDiagnosticStart={
                         firstPathGate !== "closed" || showPrizeWheel || showWelcomeBack || showOpenWheelNudge
                       }
-                      studyRoadmap={studyRoadmap ?? null}
+                      studyRoadmap={mobilePlan}
                     />
                   </PlanckPassMobileShell>
                 </div>
@@ -907,459 +744,6 @@ async function fetchUserStats(userId: string): Promise<UserStats> {
   }
 
   return data as UserStats
-}
-
-interface EloQuickStats {
-  todayGain: number
-  weekGain: number
-}
-
-async function fetchEloQuickStats(userId: string): Promise<EloQuickStats> {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const weekAgo = new Date(today)
-  weekAgo.setDate(weekAgo.getDate() - 6)
-
-  const { data: solvedProblems, error } = await supabase
-    .from('solved_problems')
-    .select('problem_id, solved_at')
-    .eq('user_id', userId)
-    .gte('solved_at', weekAgo.toISOString())
-
-  if (error || !solvedProblems || solvedProblems.length === 0) {
-    return { todayGain: 0, weekGain: 0 }
-  }
-
-  const problemIds = Array.from(new Set(solvedProblems.map(sp => sp.problem_id)))
-
-  if (problemIds.length === 0) {
-    return { todayGain: 0, weekGain: 0 }
-  }
-
-  const { data: problems } = await supabase
-    .from('problems')
-    .select('id, difficulty')
-    .in('id', problemIds)
-
-  const difficultyToElo: Record<string, number> = {
-    'Ușor': 200,
-    'Mediu': 300,
-    'Avansat': 450,
-    Easy: 200,
-    Medium: 300,
-    Hard: 450,
-    Difficult: 450,
-  }
-
-  const eloByProblemId = new Map<string, number>()
-  problems?.forEach((p: any) => {
-    const elo = difficultyToElo[p.difficulty] ?? 200
-    eloByProblemId.set(p.id, elo)
-  })
-
-  let todayGain = 0
-  let weekGain = 0
-
-  for (const sp of solvedProblems as any[]) {
-    const solvedAt = new Date(sp.solved_at)
-    const elo = eloByProblemId.get(sp.problem_id) ?? 200
-
-    if (solvedAt >= weekAgo) {
-      weekGain += elo
-    }
-    if (solvedAt >= today) {
-      todayGain += elo
-    }
-  }
-
-  return { todayGain, weekGain }
-}
-
-async function fetchEloHistory(userId: string): Promise<number[]> {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  // Get current ELO
-  const { data: userStats } = await supabase
-    .from('user_stats')
-    .select('elo')
-    .eq('user_id', userId)
-    .single()
-
-  const currentElo = userStats?.elo || 500
-
-  // Get all solved problems from the last 7 days
-  const sevenDaysAgo = new Date(today)
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6) // 6 days ago + today = 7 days
-
-  const { data: solvedProblems } = await supabase
-    .from('solved_problems')
-    .select('problem_id, solved_at')
-    .eq('user_id', userId)
-    .gte('solved_at', sevenDaysAgo.toISOString())
-    .order('solved_at', { ascending: true })
-
-  if (!solvedProblems || solvedProblems.length === 0) {
-    // If no problems solved, return array with current ELO for all days
-    return Array(7).fill(currentElo)
-  }
-
-  // Get problem difficulties
-  const problemIds = Array.from(new Set(solvedProblems.map(sp => sp.problem_id)))
-  const { data: problems } = await supabase
-    .from('problems')
-    .select('id, difficulty')
-    .in('id', problemIds)
-
-  const difficultyToElo: Record<string, number> = {
-    'Ușor': 200,
-    'Mediu': 300,
-    'Avansat': 450,
-    Easy: 200,
-    Medium: 300,
-    Hard: 450,
-    Difficult: 450,
-  }
-
-  const eloByProblemId = new Map<string, number>()
-  problems?.forEach((p: any) => {
-    const elo = difficultyToElo[p.difficulty] ?? 200
-    eloByProblemId.set(p.id, elo)
-  })
-
-  // Group solved problems by day (ELO gained per day)
-  const eloByDay = new Map<string, number>()
-
-  for (const sp of solvedProblems as any[]) {
-    const solvedAt = new Date(sp.solved_at)
-    const dayKey = solvedAt.toISOString().split('T')[0]
-    const elo = eloByProblemId.get(sp.problem_id) ?? 200
-    eloByDay.set(dayKey, (eloByDay.get(dayKey) || 0) + elo)
-  }
-
-  // Calculate ELO at the end of each day for the last 7 days
-  // Start from 7 days ago and work forward to today
-  const eloHistory: number[] = []
-
-  // Calculate total ELO gained in the last 7 days
-  let totalGained = 0
-  for (let i = 0; i < 7; i++) {
-    const date = new Date(today)
-    date.setDate(date.getDate() - (6 - i))
-    const dayKey = date.toISOString().split('T')[0]
-    totalGained += eloByDay.get(dayKey) || 0
-  }
-
-  // ELO 7 days ago = current ELO - total gains
-  // Ensure it's at least 500 (minimum starting ELO)
-  let eloAtStartOfPeriod = Math.max(500, currentElo - totalGained)
-
-  // Build history by adding gains day by day
-  for (let i = 0; i < 7; i++) {
-    const date = new Date(today)
-    date.setDate(date.getDate() - (6 - i))
-    const dayKey = date.toISOString().split('T')[0]
-    const eloGained = eloByDay.get(dayKey) || 0
-
-    // ELO at end of this day = ELO at start + gains
-    eloAtStartOfPeriod += eloGained
-    eloHistory.push(eloAtStartOfPeriod)
-  }
-
-  return eloHistory
-}
-
-async function fetchRandomLessons(): Promise<RecommendedLesson[]> {
-  const { getRandomLessonsForDashboard } = await import('@/lib/supabase-physics')
-  const { slugify } = await import('@/lib/slug')
-
-  const lessons = await getRandomLessonsForDashboard(2)
-
-  return lessons.map(lesson => ({
-    ...lesson,
-    slug: slugify(lesson.title),
-  }))
-}
-
-async function fetchDailyChallenge(userId: string): Promise<DailyChallenge | null> {
-  const today = formatLocalDate(new Date())
-
-  // Ensure challenge exists for today
-  await supabase.rpc('ensure_daily_challenge_for_today')
-
-  const { data: challenge, error } = await supabase
-    .from('daily_challenges')
-    .select('*')
-    .eq('active_date', today)
-    .single()
-
-  if (error || !challenge) {
-    return {
-      id: 'placeholder',
-      title: 'Rezolvă problema de cinematică',
-      description: 'O problemă clasică de mișcare rectilinie uniform variată.',
-      difficulty: 'Medium',
-      bonus_elo: 10,
-      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-      is_completed: false,
-    }
-  }
-
-  const { data: userChallenge } = await supabase
-    .from('user_challenges')
-    .select('completed')
-    .eq('user_id', userId)
-    .eq('challenge_id', challenge.id)
-    .maybeSingle()
-
-  // Check if user already solved this problem in the past
-  const { data: solved } = await supabase
-    .from('solved_problems')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('problem_id', challenge.problem_id)
-    .maybeSingle()
-
-  // Load problem details for display (ID, class, difficulty, snippet)
-  const { data: problem } = await supabase
-    .from('problems')
-    .select('id, class, difficulty, statement, title')
-    .eq('id', challenge.problem_id)
-    .single()
-
-  const isCompleted = userChallenge?.completed || !!solved
-
-  const classLabel =
-    problem?.class != null
-      ? `Clasa a ${problem.class}-a`
-      : null
-
-  const baseText = (problem?.statement || problem?.title || challenge.description || '').trim()
-  const snippet = baseText.length > 140 ? `${baseText.slice(0, 140)}…` : baseText
-
-  return {
-    id: challenge.id,
-    title: `Problema ${problem?.id || challenge.problem_id}${classLabel ? ` • ${classLabel}` : ''}`,
-    description: snippet,
-    difficulty: challenge.difficulty,
-    bonus_elo: challenge.bonus_elo,
-    expires_at: challenge.expires_at,
-    is_completed: isCompleted,
-    // pentru cardul DailyChallenge (Solve Now)
-    problem_id: problem?.id || challenge.problem_id,
-  }
-}
-
-async function fetchUserRoadmap(userId: string): Promise<RoadmapStep[]> {
-  const { data, error } = await supabase
-    .from('learning_roadmap')
-    .select('*')
-    .eq('user_id', userId)
-    .order('step_number', { ascending: true })
-
-  if (error || !data || data.length === 0) {
-    return [
-      {
-        id: '1',
-        step_number: 1,
-        title: 'Bazele Mecanicii',
-        description: 'Începe cu conceptele fundamentale',
-        category: 'Mecanică',
-        total_items: 10,
-        completed_items: 3,
-        is_locked: false,
-        is_completed: false,
-      },
-      {
-        id: '2',
-        step_number: 2,
-        title: 'Cinematica',
-        description: 'Studiază mișcarea corpurilor',
-        category: 'Mecanică',
-        total_items: 15,
-        completed_items: 0,
-        is_locked: false,
-        is_completed: false,
-      },
-    ]
-  }
-
-  return data.map((step: any) => ({
-    id: step.id,
-    step_number: step.step_number,
-    title: step.title,
-    description: step.description,
-    category: step.category,
-    total_items: step.total_items,
-    completed_items: 0,
-    is_locked: step.is_locked,
-    is_completed: false,
-  }))
-}
-
-async function fetchRecommendations(userId: string): Promise<Recommendation[]> {
-  const { data, error } = await supabase
-    .from('recommendations')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('is_active', true)
-    .order('priority', { ascending: true })
-    .limit(3)
-
-  if (error || !data || data.length === 0) {
-    return [
-      {
-        id: '1',
-        type: 'lesson',
-        title: 'Lecția 10.2 – Legea gazelor',
-        description: 'Continuă cu teoria gazelor perfecte',
-        target_url: '/invata/cursuri',
-        reason: 'Bazat pe progresul tău recent',
-        priority: 1,
-      },
-    ]
-  }
-
-  return data as Recommendation[]
-}
-
-async function fetchAchievements(userId: string): Promise<Achievement[]> {
-  const { data, error } = await supabase
-    .from('user_badges')
-    .select(`
-      id,
-      earned_at,
-      badges:badge_id (
-        name,
-        description,
-        icon,
-        color
-      )
-    `)
-    .eq('user_id', userId)
-    .order('earned_at', { ascending: false })
-    .limit(5)
-
-  if (error || !data || data.length === 0) {
-    return [
-      {
-        id: '1',
-        name: 'First 10 problems solved',
-        description: 'Ai rezolvat primele 10 probleme',
-        icon: '⭐',
-        color: 'bg-yellow-500',
-        earned_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-      },
-    ]
-  }
-
-  return data.map((item: any) => ({
-    id: item.id,
-    name: item.badges.name,
-    description: item.badges.description,
-    icon: item.badges.icon,
-    color: item.badges.color,
-    earned_at: item.earned_at,
-  }))
-}
-
-async function fetchUserTasks(userId: string): Promise<UserTask[]> {
-  const today = formatLocalDate(new Date())
-
-  const { data, error } = await supabase
-    .from('user_tasks')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('task_date', today)
-
-  if (error || !data || data.length === 0) {
-    return [
-      { id: '1', task_type: 'solve_problem', task_description: 'Rezolvă 1 problemă', is_completed: false },
-      { id: '2', task_type: 'learn_minutes', task_description: 'Învață 10 minute', is_completed: false },
-      { id: '3', task_type: 'open_sketch', task_description: 'Deschide Sketch', is_completed: false },
-    ]
-  }
-
-  return data as UserTask[]
-}
-
-async function fetchDashboardUpdates(): Promise<DashboardUpdate[]> {
-  const { data, error } = await supabase
-    .from('dashboard_updates')
-    .select('*')
-    .eq('is_global', true)
-    .order('created_at', { ascending: false })
-    .limit(3)
-
-  if (error || !data || data.length === 0) {
-    return [
-      { id: '1', title: 'New challenge available', description: null, type: 'challenge' },
-      { id: '2', title: 'New lesson: Termodinamica 11.1', description: null, type: 'lesson' },
-    ]
-  }
-
-  return data as DashboardUpdate[]
-}
-
-async function fetchContinueLearning(): Promise<ContinueLearningItem[]> {
-  try {
-    // Import functions dynamically to avoid server-side issues
-    const { getAllGrades, getChaptersByGradeId, getLessonSummariesByChapterId } = await import('@/lib/supabase-physics')
-    const { slugify } = await import('@/lib/slug')
-
-    // Get all grades
-    const grades = await getAllGrades()
-
-    if (!grades || grades.length === 0) {
-      return getContinueLearningPlaceholder()
-    }
-
-    const items: ContinueLearningItem[] = []
-
-    // Get lessons from first 2 grades, first 2 chapters each
-    for (const grade of grades.slice(0, 2)) {
-      const chapters = await getChaptersByGradeId(grade.id)
-
-      if (!chapters || chapters.length === 0) continue
-
-      // Get lessons from first 2 chapters of this grade
-      for (const chapter of chapters.slice(0, 2)) {
-        const lessons = await getLessonSummariesByChapterId(chapter.id)
-
-        if (!lessons || lessons.length === 0) continue
-
-        // Get first 2 lessons from this chapter
-        const lessonsToAdd = lessons.slice(0, 2)
-
-        for (const lesson of lessonsToAdd) {
-          if (items.length >= 4) break // Limit to 4 items total
-
-          const slug = slugify(lesson.title)
-          items.push({
-            type: 'lesson' as const,
-            title: lesson.title,
-            description: `${grade.name} - ${chapter.title}`,
-            url: `/invata/cursuri/${grade.subject || 'fizica'}/${slug}`,
-          })
-        }
-
-        if (items.length >= 4) break
-      }
-
-      if (items.length >= 4) break
-    }
-
-    // If we have items, return them
-    if (items.length > 0) {
-      return items
-    }
-
-    // Fallback to placeholder
-    return getContinueLearningPlaceholder()
-  } catch (error) {
-    console.error('Error fetching continue learning items:', error)
-    return getContinueLearningPlaceholder()
-  }
 }
 
 interface DashboardLearningPathsData {
@@ -1549,9 +933,10 @@ async function fetchDashboardLearningPaths(
   const levelByChapterId: Record<string, number> = {}
   const hasStartedByChapterId: Record<string, boolean> = {}
   const lessonProgressByChapterId: Record<string, { completed: number; total: number }> = {}
+  const lessonsById = await getLearningPathLessonsByChapterIds(selectedChapters.map(({ id }) => id))
   const paths = await Promise.all(
     selectedChapters.map(async (chapter) => {
-      const lessons = await getLearningPathLessonsByChapterId(chapter.id)
+      const lessons = lessonsById[chapter.id] ?? []
       const snapshot = await getLearningPathChapterDashboardSnapshot(
         supabase,
         userId,
@@ -1588,59 +973,5 @@ async function fetchDashboardLearningPaths(
     paths: paths.sort(
       (a, b) => Number(b.chapter.id === lastWorkedChapterId) - Number(a.chapter.id === lastWorkedChapterId),
     ),
-  }
-}
-
-function formatLocalDate(d: Date): string {
-  const year = d.getFullYear()
-  const month = String(d.getMonth() + 1).padStart(2, "0")
-  const day = String(d.getDate()).padStart(2, "0")
-  return `${year}-${month}-${day}`
-}
-
-function getContinueLearningPlaceholder(): ContinueLearningItem[] {
-  return [
-    {
-      type: 'lesson',
-      title: 'Vezi toate lecțiile',
-      description: 'Explorează cursurile disponibile',
-      url: '/invata/cursuri',
-    },
-  ]
-}
-
-function getLearningInsightsPlaceholder(): LearningInsights {
-  return {
-    total_time_minutes: 12,
-    problems_solved_week: 8,
-    average_difficulty: 2.3,
-    weekly_activity: [0, 1, 2, 1, 3, 2, 1],
-  }
-}
-
-// Local function to fetch last project using shared supabase client
-// This avoids creating multiple GoTrueClient instances
-async function fetchLastProject(userId: string): Promise<Project | null> {
-  try {
-    const { data, error } = await supabase
-      .from('projects')
-      .select('id, name, updated_at')
-      .eq('user_id', userId)
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-
-    if (error) {
-      // It's normal to have no projects, so don't log error if it's just no rows
-      if (error.code !== 'PGRST116') {
-        console.error('Error fetching last project:', error)
-      }
-      return null
-    }
-
-    return data as Project
-  } catch (error) {
-    console.error('Error in fetchLastProject:', error)
-    return null
   }
 }

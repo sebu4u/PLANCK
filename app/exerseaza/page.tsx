@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache"
 import { Navigation } from "@/components/navigation"
 import { ExerseazaHub } from "@/components/exerseaza/exerseaza-hub"
 import { CatalogThemeProvider } from "@/components/catalog-theme-provider"
@@ -6,35 +7,23 @@ import { getAssignmentsForUser } from "@/lib/classrooms/server"
 import { fetchExerseazaCountsBySubject } from "@/lib/exerseaza-counts"
 import { generateMetadata } from "@/lib/metadata"
 import { practiceSubjectFromProfile } from "@/lib/practice-subject"
-import { createClient } from "@/lib/supabase/server"
+import { getVerifiedRequestUser } from "@/lib/supabase/server"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = generateMetadata("exerseaza")
 export const revalidate = 21600
 
+const getPublicCounts = unstable_cache(fetchExerseazaCountsBySubject, ["practice-counts"], { revalidate: 300 })
+
 export default async function ExerseazaPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { supabase, user } = await getVerifiedRequestUser()
 
-  let initialSubjectProfile: {
-    user_type?: string | null
-    teaching_materie?: string | null
-    preferred_materie?: string | null
-  } | null = null
-  if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("preferred_materie, teaching_materie, user_type")
-      .eq("user_id", user.id)
-      .maybeSingle()
-    initialSubjectProfile = profile
-  }
-
-  const [countsBySubject, assignments] = await Promise.all([
-    fetchExerseazaCountsBySubject(),
-    user ? getAssignmentsForUser(user.id) : Promise.resolve([]),
+  const [countsBySubject, assignments, { data: initialSubjectProfile }] = await Promise.all([
+    getPublicCounts(),
+    user ? getAssignmentsForUser(user.id) : [],
+    user
+      ? supabase.from("profiles").select("preferred_materie, teaching_materie, user_type").eq("user_id", user.id).maybeSingle()
+      : { data: null },
   ])
 
   return (

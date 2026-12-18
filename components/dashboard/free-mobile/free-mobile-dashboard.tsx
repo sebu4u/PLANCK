@@ -69,7 +69,7 @@ export function FreeMobileDashboard({
         <p className="my-4 text-sm font-bold">Probleme rezolvate · {problemsSolvedTotal}</p>
         <StudentLeaderboardCard studentName={profile?.nickname || profile?.name || "Tu"} elo={elo} rank={rank} />
       </MobileStatSheet>
-      <StudyPanel mobile key={studyRoadmap?.current?.href ?? path?.snapshot.currentLessonId}
+      <StudyPanel mobile key={studyRoadmap?.current?.href ?? path?.chapter.id}
         plan={studyRoadmap} path={path} userId={user?.id ?? ""} profileGrade={profile?.grade}
         subject={practiceSubjectFromProfile(profile)} hideDiagnostic={hideDiagnosticStart} />
     </div>

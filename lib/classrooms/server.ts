@@ -11,7 +11,7 @@ import {
 import { getLearningPathItemHref } from "@/lib/learning-path-routes"
 import { slugify } from "@/lib/slug"
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { createClient } from "@/lib/supabase/server"
+import { getVerifiedRequestUser } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabaseAdmin"
 import type {
   AssignmentKind,
@@ -100,10 +100,7 @@ function mapAssignmentListFields(row: Record<string, unknown>) {
 }
 
 async function getAuthenticatedContext() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { supabase, user } = await getVerifiedRequestUser()
 
   return {
     supabase,

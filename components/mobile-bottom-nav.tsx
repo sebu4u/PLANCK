@@ -6,7 +6,7 @@ import styles from "./mobile-bottom-nav.module.css"
 import { mobilePage, mobileInsightPages } from "@/lib/mobile-insight"
 import { PROBLEMS_BG_AVATAR_SRC } from "@/lib/planck-catalog-avatar"
 import Image from "next/image"
-import Link from "next/link"
+import Link, { useLinkStatus } from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { createPortal } from "react-dom"
 import type { LucideIcon } from "lucide-react"
@@ -45,6 +45,11 @@ export type MobileBottomNavVariant = "light" | "dark"
 
 interface MobileBottomNavProps {
   variant?: MobileBottomNavVariant
+}
+
+function PendingTab() {
+  const { pending } = useLinkStatus()
+  return pending ? <span aria-hidden className="absolute inset-0 rounded-full bg-current opacity-10" /> : null
 }
 
 export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
@@ -346,6 +351,7 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
                   ? { [PRODUCT_GUIDE_ANCHOR_ATTR]: "pregatiri-nav" }
                   : {})}
               >
+                <PendingTab />
                 <span className={tabClusterClass}>
                 <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                   {imageSrc ? (

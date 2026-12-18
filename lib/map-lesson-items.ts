@@ -367,7 +367,6 @@ export async function fetchMapLessonItems(options: {
           accessClient,
           options.user ?? null,
           context.chapter,
-          context.lesson,
         )
         locked = access.mode !== "full"
       }

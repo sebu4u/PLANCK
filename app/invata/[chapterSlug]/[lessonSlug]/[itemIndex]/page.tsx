@@ -32,7 +32,7 @@ export async function generateMetadata({
     return generatePageMetadata("learning-paths")
   }
 
-  const access = await getLearningPathAccess(chapter, lesson)
+  const access = await getLearningPathAccess(chapter)
   if (access.mode === "locked" || access.mode === "browse") {
     return generatePageMetadata("learning-paths")
   }
@@ -99,7 +99,7 @@ export default async function InvataLessonItemPage({
   }
 
   if (result.status === "key_locked") {
-    redirect(getCanonicalLearningPathLessonPath(result.chapter, result.lesson))
+    redirect("/invata?tab=trasee")
   }
 
   if (result.status === "locked") {

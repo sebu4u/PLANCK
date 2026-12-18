@@ -363,3 +363,18 @@
   .mobile .map article::before, .mobile .map article::after { inset-inline: calc(1% + var(--size) / 2 - 2px) }
   .mobile .card button { font-size: 14px }
 }
+
+@keyframes lessonPop {
+  from { opacity: 0; transform: translateY(10px) scale(.9) }
+  70% { opacity: 1; transform: scale(1.025) }
+  to { opacity: 1; transform: none }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile .map .pair article {
+    animation: lessonPop 300ms ease-out 260ms backwards;
+  }
+  .mobile .map .pair:first-child article { animation-delay: 50ms }
+  .mobile .map .pair:nth-child(2) article:first-of-type { animation-delay: 190ms }
+  .mobile .map .pair:first-child article:nth-of-type(2) { animation-delay: 120ms }
+}
