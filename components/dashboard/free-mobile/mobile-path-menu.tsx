@@ -59,8 +59,8 @@ export function MobilePathMenu({ title, avatar, userId, chapters, paths }: Props
         <ChevronDown className="ml-auto size-4 shrink-0" />
       </Drawer.Trigger>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-[650] bg-black/35 backdrop-blur-[2px]" />
-        <Drawer.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-[651] mx-auto flex max-h-[85dvh] max-w-lg flex-col rounded-t-3xl bg-white px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-zinc-800 outline-none">
+        <Drawer.Overlay className={styles.pathOverlay} />
+        <Drawer.Content aria-describedby={undefined} className={styles.pathSheet}>
           <div className="mx-auto mt-3 h-1 w-12 shrink-0 rounded-full bg-zinc-400" />
           <Drawer.Title className="my-5 text-center text-lg font-bold">Traseele tale</Drawer.Title>
           <div className="min-h-0 overflow-y-auto overscroll-contain pb-1">

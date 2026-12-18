@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import dynamic from "next/dynamic"
+import styles from "./mobile-bottom-nav.module.css"
 import { mobilePage, mobileInsightPages } from "@/lib/mobile-insight"
 import { PROBLEMS_BG_AVATAR_SRC } from "@/lib/planck-catalog-avatar"
 import Image from "next/image"
@@ -206,28 +207,24 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
         <MobileInsight key={user.id} page={page} open={insightOpen} onOpenChange={setInsightOpen}
           name={profile?.nickname || profile?.name?.split(" ")[0] || ""} />
       )}
-      <nav
-        aria-label="Navigare principală"
-        className={cn(
-          "fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom,0px))] z-[300] mx-auto rounded-full p-1 shadow-[0_6px_24px_rgba(15,23,42,0.14)] ring-1 ring-black/5 backdrop-blur-xl burger:hidden",
-          "transition-[height,max-width] ease-out motion-reduce:transition-none",
-          compact ? "h-[3.25rem] max-w-[19rem] duration-300" : "h-16 max-w-[26rem] duration-200",
-          isDark ? "bg-[#181818]/80 ring-white/10" : "bg-white/80",
-        )}
-      >
+      <div className={styles.dock} data-compact={compact}>
         {page && (
           <button type="button" aria-haspopup="dialog" aria-expanded={insightOpen}
             data-mobile-insight={compact ? "compact" : "expanded"}
             onClick={() => { setInsightLoaded(true); setInsightOpen(true) }}
-            className={cn(
-              "absolute bottom-[calc(100%+6px)] right-0 flex h-12 origin-bottom-right items-center gap-2 rounded-full bg-[#5934cb] pl-2 pr-4 text-[13px] font-bold text-white shadow-[0_5px_16px_rgb(65_41_140/22%)] transition-transform ease-out motion-reduce:transition-none burger:hidden",
-              compact ? "scale-[.84] duration-300" : "duration-200",
-            )}>
-            <img src={PROBLEMS_BG_AVATAR_SRC} alt="" className="size-8 rounded-full bg-white object-contain" />
-            {mobileInsightPages[page][0]}
+            className={styles.insight}>
+            <img src={PROBLEMS_BG_AVATAR_SRC} alt="" />
+            <span>{mobileInsightPages[page][0]}</span>
           </button>
         )}
-        <div className="flex h-full">
+        <nav
+          aria-label="Navigare principală"
+          className={cn(
+            styles.bar,
+            "rounded-full p-1 shadow-[0_6px_24px_rgba(15,23,42,0.14)] ring-1 ring-black/5 backdrop-blur-xl",
+            isDark ? "bg-[#181818]/80 ring-white/10" : "bg-white/80",
+          )}
+        >
           {navItems.map(({ href, label, icon: Icon, isActive, elevated, imageSrc, hideLabel, showDot }) => {
             const active = isActive(pathname)
             const isProfileTab = href === "/profil"
@@ -386,8 +383,8 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
               </Link>
             )
           })}
-        </div>
-      </nav>
+        </nav>
+      </div>
       {profileMenu}
     </>
   )
