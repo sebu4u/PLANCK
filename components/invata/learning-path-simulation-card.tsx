@@ -26,7 +26,44 @@ function isSimulationMessage(value: unknown): value is SimulationMessage {
   return type === "learning-path-simulation-state" || type === "trajectory-simulation-state"
 }
 
+function CircuitLab({ src, title }: { src: string; title: string }) {
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [height, setHeight] = useState(560)
+
+  useEffect(() => {
+    const iframe = frame.current
+    if (!iframe) return
+    const observer = new ResizeObserver(([entry]) => {
+      const next = Math.ceil(entry.target.getBoundingClientRect().height)
+      if (next > 0) setHeight(next + 2)
+    })
+    // The local document can already be loaded by the time React hydrates.
+    const observeContent = () => {
+      observer.disconnect()
+      const main = iframe.contentDocument?.querySelector("main")
+      if (main) observer.observe(main)
+    }
+    observeContent()
+    iframe.addEventListener("load", observeContent)
+    return () => {
+      observer.disconnect()
+      iframe.removeEventListener("load", observeContent)
+    }
+  }, [])
+
+  return (
+    <div className="mx-auto w-full min-w-0 max-w-[472px] rounded-3xl border border-[#e1e1e5] bg-white p-3 shadow-sm sm:p-4">
+      <h2 className="mb-2 text-lg font-bold text-[#292142]">{title}</h2>
+      <iframe ref={frame} title={title} src={src} style={{ height }} className="block w-full border-0"
+        sandbox="allow-scripts allow-same-origin" />
+    </div>
+  )
+}
+
 export function LearningPathSimulationCard({ embedUrl, title }: LearningPathSimulationCardProps) {
+  const circuit = /^https:\/\/planck\.academy(\/simulations\/circuite-electrice\/index\.html\?lab=[a-z-]+)$/.exec(embedUrl)
+  if (circuit) return <CircuitLab key={circuit[1]} src={circuit[1]} title={title} />
+
   // Use the bundled lab on preview deployments too. These labs are controlled
   // by sliders and have their own explanation and reset, with no playback.
   const lab = /^https:\/\/planck\.academy(\/simulations\/termodinamica\/index\.html\?lab=[a-z-]+)$/.exec(embedUrl)

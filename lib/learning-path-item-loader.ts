@@ -443,9 +443,13 @@ export async function loadLearningPathItemPayload(
 
   const fizicaMapContext = options?.fizicaMapContext ?? null
   const subjectMapContext = options?.subjectMapContext ?? null
-  // The thermodynamics migration reused lesson URLs while replacing the item
-  // IDs. Resolve positions from the active list, even for direct API requests.
-  const loadStatic = chapterSlug === "termodinamica" || fizicaMapContext?.routeSlug === "termodinamica"
+  // Rebuilt chapters reuse numeric URLs with different item IDs.
+  const liveOrder =
+    chapterSlug === "termodinamica" ||
+    chapterSlug === "circuite-electrice" ||
+    fizicaMapContext?.routeSlug === "termodinamica" ||
+    fizicaMapContext?.routeSlug === "electricitate"
+  const loadStatic = liveOrder
     ? loadCacheableStaticLearningPathItemPayload
     : loadCachedStaticLearningPathItemPayload
   const cachedStaticResult = await loadStatic(

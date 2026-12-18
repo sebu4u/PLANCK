@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLANCK · Laborator de circuite</title>
+<style>
+*{box-sizing:border-box}
+body{-webkit-text-size-adjust:100%;margin:0 auto;max-width:440px;font:500 14px/1.4 system-ui,sans-serif;color:#231e38;font-variant-numeric:tabular-nums}
+p,form{margin:0}
+main{padding:2px}
+#goal{font-weight:650;margin-bottom:10px}
+svg{display:block;width:100%;height:auto}
+#values{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#values span{flex:1 1 auto;padding:7px 5px;text-align:center;border-radius:10px;background:#eeeaff;color:#5526ac;font-weight:720;white-space:nowrap;font-size:13px}
+label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:5px;font-weight:600}
+output{color:#5d2ec5;font-weight:720}
+input{width:100%;min-width:0;margin:0;height:44px;accent-color:#7240d7;cursor:pointer}
+select,button{background:white;border:1px solid #d6c9f4;border-radius:12px;padding:8px;color:#5627ad;font:inherit;min-height:44px;max-width:100%;cursor:pointer}
+select{font-size:16px;margin:4px 0 10px}
+footer{display:flex;align-items:center;gap:10px;border-top:1px solid #e8e4f4;padding:10px 0 2px}
+#note{flex:1;font-size:13px}
+button{font-weight:650;padding:8px 12px}
+@media(max-width:300px){body{font-size:13px}#values span{font-size:12px}}
+</style>
+<body>
+<main>
+<p id="goal"></p>
+<div id="scene"></div>
+<div id="values" role="status"></div>
+<form><section></section><footer><p id="note"></p><button type="reset">Reia</button></footer></form>
+</main>
+<script type="module">
+import {labs,format,svg} from "./models.mjs"
+const get = s => document.querySelector(s)
+const key = new URLSearchParams(location.search).get("lab")
+const lab = Object.hasOwn(labs,key) ? labs[key] : labs.circuit
+get("#goal").textContent = lab.goal
+const controls = lab.controls.map(([name,unit,min,max,step,start])=>{
+  const label=document.createElement("label")
+  const choice=Array.isArray(unit)
+  const field=document.createElement(choice?"select":"input")
+  const output=document.createElement("output")
+  field.setAttribute("aria-label",name)
+  label.append(name)
+  if(choice){
+    unit.forEach((value,i)=>field.add(new Option(value,i,i===start,i===start)))
+  }else{
+    field.type="range"
+    Object.assign(field,{min,max,step,defaultValue:start,value:start})
+    label.append(output)
+  }
+  label.append(field)
+  get("section").append(label)
+  return ()=>{
+    const x=Number(field.value)
+    if(!choice){
+      output.value=format(x)+" "+unit
+      field.setAttribute("aria-valuetext",output.value)
+    }
+    return x
+  }
+})
+function update(){
+  const {drawing,values,note}=lab.run(...controls.map(read=>read()))
+  get("#scene").innerHTML=svg(drawing,lab.goal)
+  get("#values").replaceChildren(...values.map(value=>{
+    const span=document.createElement("span")
+    span.textContent=value
+    return span
+  }))
+  get("#note").textContent=note
+}
+get("form").oninput=update
+get("form").onreset=()=>setTimeout(update,0)
+update()
+</script>
+</body>
+</html>
