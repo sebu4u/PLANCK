@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="300" viewBox="0 0 360 200" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" role="img" aria-label="Transferul energiei într-un motor">
+  <rect width="360" height="200" rx="14" fill="#f7f5fd"/>
+  <text x="117" y="24" fill="#bc431d" font-size="14">Sursa caldă</text>
+  <text x="117" y="188" fill="#19669a" font-size="14">Sursa rece</text>
+  <path d="M117 32V71M111 64L117 71L123 64" stroke="#bc431d" stroke-width="4" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M117 125V164M111 157L117 164L123 157" stroke="#19669a" stroke-width="4" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="177" y="55" fill="#bc431d" font-size="14">1000 J</text>
+  <text x="170" y="151" fill="#19669a" font-size="14">650 J</text>
+  <path d="M60 77H174V119H60Z" stroke="#693bc2" stroke-width="2" fill="#e7dcff" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="117" y="104" fill="#693bc2" font-size="16">Motor</text>
+  <path d="M180 98H324M315 92L324 98L315 104" stroke="#00735b" stroke-width="4" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="251" y="86" fill="#00735b" font-size="14">L = 350 J</text>
+</svg>

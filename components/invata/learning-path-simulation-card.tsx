@@ -27,6 +27,21 @@ function isSimulationMessage(value: unknown): value is SimulationMessage {
 }
 
 export function LearningPathSimulationCard({ embedUrl, title }: LearningPathSimulationCardProps) {
+  // Use the bundled lab on preview deployments too. These labs are controlled
+  // by sliders and have their own explanation and reset, with no playback.
+  const lab = /^https:\/\/planck\.academy(\/simulations\/termodinamica\/index\.html\?lab=[a-z-]+)$/.exec(embedUrl)
+  if (lab) {
+    return (
+      <div className="mx-auto w-full max-w-[440px] rounded-3xl border border-[#e1e1e5] bg-white p-3.5 shadow-sm sm:p-5">
+        <h2 className="mb-3 text-lg font-bold text-[#292142]">{title}</h2>
+        <iframe title={title} src={lab[1]} className="h-[460px] w-full" sandbox="allow-scripts allow-same-origin" />
+      </div>
+    )
+  }
+  return <PlaybackSimulation embedUrl={embedUrl} title={title} />
+}
+
+function PlaybackSimulation({ embedUrl, title }: LearningPathSimulationCardProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [label, setLabel] = useState(DEFAULT_LABEL)
   const [paused, setPaused] = useState(false)

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="300" viewBox="0 0 360 200" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" role="img" aria-label="Forțele pe piston">
+  <rect width="360" height="200" rx="14" fill="#f7f5fd"/>
+  <path d="M80 43V180H280V43" stroke="#292142" stroke-width="3" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M83 94H277V178H83Z" stroke="none" stroke-width="0" fill="#e8defc" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M83 89H277" stroke="#292142" stroke-width="10" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M180 157V96M174 104L180 96L186 104" stroke="#693bc2" stroke-width="4" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="211" y="142" fill="#693bc2" font-size="17">pS</text>
+  <path d="M123 39V80M117 72L123 80L129 72M237 39V80M231 72L237 80L243 72" stroke="#bc431d" stroke-width="3" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="123" y="28" fill="#bc431d" font-size="16">pₐₜₘ S</text>
+  <text x="237" y="28" fill="#bc431d" font-size="16">mg</text>
+  <text x="114" y="158" fill="#693bc2" font-size="14">gaz</text>
+</svg>

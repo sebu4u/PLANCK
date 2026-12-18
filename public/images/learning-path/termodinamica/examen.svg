@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="300" viewBox="0 0 360 200" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" role="img" aria-label="Ciclu în coordonate p–T">
+  <rect width="360" height="200" rx="14" fill="#f7f5fd"/>
+  <path d="M55 25V170H332M51 31L55 24L59 31M326 166L333 170L326 174" stroke="#292142" stroke-width="2" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="44" y="17" fill="#292142" font-size="14">p (kPa)</text>
+  <text x="329" y="192" fill="#292142" font-size="14">T (K)</text>
+  <text x="43" y="185" fill="#292142" font-size="14">0</text>
+  <path d="M55 110H265" stroke="#998fb4" stroke-width="1" fill="none" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="32" y="114" fill="#292142" font-size="13">100</text>
+  <path d="M55 50H265" stroke="#998fb4" stroke-width="1" fill="none" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="32" y="54" fill="#292142" font-size="13">200</text>
+  <path d="M160 110V170" stroke="#998fb4" stroke-width="1" fill="none" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="160" y="189" fill="#292142" font-size="13">300</text>
+  <path d="M265 110V170" stroke="#998fb4" stroke-width="1" fill="none" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="265" y="189" fill="#292142" font-size="13">600</text>
+  <path d="M55 170L160 110" stroke="#9b8cb5" stroke-width="1" fill="none" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M160 110L265 50V110Z" stroke="#693bc2" stroke-width="3" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M203 78L216 78L210 89M260 76L265 84L270 76M213 105L204 110L213 115" stroke="#693bc2" stroke-width="2" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="160" cy="110" r="4" fill="#693bc2"/>
+  <text x="148" y="104" fill="#693bc2" font-size="14">A</text>
+  <circle cx="265" cy="50" r="4" fill="#693bc2"/>
+  <text x="278" y="55" fill="#693bc2" font-size="14">B</text>
+  <circle cx="265" cy="110" r="4" fill="#693bc2"/>
+  <text x="278" y="115" fill="#693bc2" font-size="14">C</text>
+</svg>

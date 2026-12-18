@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="300" viewBox="0 0 360 200" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" role="img" aria-label="Bilanț energetic">
+  <rect width="360" height="200" rx="14" fill="#f7f5fd"/>
+  <path d="M119 49H241V151H119Z" stroke="#693bc2" stroke-width="2" fill="#e9e1ff" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="180" y="88" fill="#292142" font-size="14">Gaz</text>
+  <text x="180" y="115" fill="#693bc2" font-size="16">ΔU = 300 J</text>
+  <path d="M15 100H113M104 94L113 100L104 106" stroke="#bc431d" stroke-width="4" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M247 100H345M336 94L345 100L336 106" stroke="#00735b" stroke-width="4" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="64" y="85" fill="#bc431d" font-size="14">Q = 500 J</text>
+  <text x="296" y="85" fill="#00735b" font-size="14">L = 200 J</text>
+</svg>

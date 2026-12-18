@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="300" viewBox="0 0 360 200" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" role="img" aria-label="Lucru mecanic pe un segment">
+  <rect width="360" height="200" rx="14" fill="#f7f5fd"/>
+  <path d="M55 25V170H332M51 31L55 24L59 31M326 166L333 170L326 174" stroke="#292142" stroke-width="2" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="44" y="17" fill="#292142" font-size="14">p (kPa)</text>
+  <text x="329" y="192" fill="#292142" font-size="14">V (L)</text>
+  <text x="43" y="185" fill="#292142" font-size="14">0</text>
+  <path d="M130 50V170" stroke="#998fb4" stroke-width="1" fill="none" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="130" y="189" fill="#292142" font-size="13">1</text>
+  <path d="M280 50V170" stroke="#998fb4" stroke-width="1" fill="none" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="280" y="189" fill="#292142" font-size="13">3</text>
+  <path d="M55 110H280" stroke="#998fb4" stroke-width="1" fill="none" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="32" y="114" fill="#292142" font-size="13">100</text>
+  <path d="M55 50H280" stroke="#998fb4" stroke-width="1" fill="none" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="32" y="54" fill="#292142" font-size="13">200</text>
+  <path d="M130 170V110H280V170" stroke="#dacafd" stroke-width="0" fill="#dacafd" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M130 110H280V50Z" stroke="#b398f1" stroke-width="0" fill="#b398f1" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M130 110L280 50" stroke="#693bc2" stroke-width="3" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="130" cy="110" r="4" fill="#693bc2"/>
+  <text x="118" y="104" fill="#693bc2" font-size="14">A</text>
+  <circle cx="280" cy="50" r="4" fill="#693bc2"/>
+  <text x="293" y="55" fill="#693bc2" font-size="14">B</text>
+  <text x="205" y="145" fill="#292142" font-size="14">200 J</text>
+  <text x="244" y="99" fill="#292142" font-size="14">100 J</text>
+</svg>

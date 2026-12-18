@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="300" viewBox="0 0 360 200" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" role="img" aria-label="Izocoră, izobară și izotermă">
+  <rect width="360" height="200" rx="14" fill="#f7f5fd"/>
+  <g transform="translate(0,0)">
+  <text x="63" y="28" fill="#693bc2" font-size="14">V fix</text>
+  <path d="M21 45V155H108" stroke="#292142" stroke-width="2" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="11" y="51" fill="#292142" font-size="14">p</text>
+  <text x="103" y="173" fill="#292142" font-size="14">V</text>
+  <path d="M63 56V137" stroke="#19669a" stroke-width="3" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(118,0)">
+  <text x="63" y="28" fill="#693bc2" font-size="14">p fix</text>
+  <path d="M21 45V155H108" stroke="#292142" stroke-width="2" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="11" y="51" fill="#292142" font-size="14">p</text>
+  <text x="103" y="173" fill="#292142" font-size="14">V</text>
+  <path d="M31 96H98" stroke="#00735b" stroke-width="3" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(236,0)">
+  <text x="63" y="28" fill="#693bc2" font-size="14">T fix</text>
+  <path d="M21 45V155H108" stroke="#292142" stroke-width="2" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="11" y="51" fill="#292142" font-size="14">p</text>
+  <text x="103" y="173" fill="#292142" font-size="14">V</text>
+  <path d="M35 55C41 103 55 130 102 139" stroke="#bc431d" stroke-width="3" fill="none" stroke-dasharray="none" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>
