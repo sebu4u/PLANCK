@@ -1,4 +1,4 @@
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validateEnvOrThrow } from './lib/env-validate.mjs'
 
@@ -25,6 +25,18 @@ const nextConfig = {
   turbopack: {
     root: __dirname,
   },
+  webpack(config, { dev }) {
+    if (!dev) {
+      // Tailwind also depends on class names in TSX, including newly added
+      // files. Re-scan them even when the CI build restores a webpack cache.
+      config.module.rules.push({
+        test: /[\\/]app[\\/]globals\.css$/,
+        enforce: 'pre',
+        loader: join(__dirname, 'scripts', 'refresh-tailwind.cjs'),
+      })
+    }
+    return config
+  },
   outputFileTracingRoot: __dirname,
   outputFileTracingExcludes: {
     '*': [
@@ -33,6 +45,7 @@ const nextConfig = {
     ],
   },
   experimental: {
+    webpackBuildWorker: true,
     serverActions: { bodySizeLimit: "5mb" },
     // Keep the on-disk Turbopack cache off. A stale `.next/dev` after Cursor is
     // killed is the usual reason localhost comes back stuck compiling.

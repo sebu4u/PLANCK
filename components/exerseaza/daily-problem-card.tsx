@@ -1,3 +1,4 @@
+import practice from "@/components/exerseaza/practice.module.css"
 import type { ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -5,10 +6,10 @@ import { ArrowRight, Sparkles } from "lucide-react"
 
 export function DailyProblemCard({ title, detail, href }: { title?: ReactNode; detail?: string; href?: string }) {
   return (
-    <section className="rounded-3xl bg-gradient-to-br from-[#075fa9] to-[#06468c] px-4 pb-5 pt-4 text-white">
+    <section className={`${practice.daily} rounded-3xl px-4 pb-5 pt-4`}>
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="inline-flex items-center gap-1.5 rounded-lg bg-[#fff1c4] px-2.5 py-1 text-xs font-bold text-[#954400]">
+          <h2 className={`${practice.badge} inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold`}>
             <Sparkles size={14} aria-hidden /> Problema zilei
           </h2>
           <p className="mt-2 line-clamp-2 break-words text-xl font-bold leading-tight">
@@ -22,7 +23,7 @@ export function DailyProblemCard({ title, detail, href }: { title?: ReactNode; d
           width={108} height={108} alt="" className="w-[30%] max-w-28 shrink-0 drop-shadow-lg" />
       </div>
       <Link href={href ?? "/probleme"} prefetch={href ? undefined : false}
-        className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[#e1f1ff] font-bold text-[#064c90] shadow-[0_4px_0_#85caff] transition-transform active:translate-y-1 active:shadow-none">
+        className={`${practice.action} mt-4 flex min-h-11 items-center justify-center gap-2 rounded-2xl font-bold transition-transform active:translate-y-1`}>
         Rezolvă problema <ArrowRight size={18} aria-hidden />
       </Link>
     </section>

@@ -39,7 +39,11 @@ function TabViews({ pathname, children }: { pathname: string; children: ReactNod
     <>
       <Register.Provider value={register}>
         <Restoring.Provider value={ready}>
-          <div className="contents" data-tab-route={ready ? "ready" : "loading"}>{children}</div>
+          {/* Keep the router mounted for streamed updates, but remove its
+              full-height layouts from flow as soon as the tab owns the page. */}
+          <div style={{ display: ready ? "none" : "contents" }} data-tab-route={ready ? "ready" : "loading"}>
+            {children}
+          </div>
         </Restoring.Provider>
       </Register.Provider>
       {Object.entries(views).map(([href, content]) => (
@@ -75,9 +79,9 @@ export function MobileTabPage({ href, children }: { href: string; children: Reac
   useLayoutEffect(() => {
     register?.({ href, content: children })
   }, [register, href, children])
-  return register ? <span hidden data-tab-slot="" /> : children
+  return register ? null : children
 }
 
 export function MobileTabLoading({ children }: { children: ReactNode }) {
-  return useContext(Restoring) ? <span hidden data-tab-slot="" /> : children
+  return useContext(Restoring) ? null : children
 }

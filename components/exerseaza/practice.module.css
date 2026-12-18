@@ -1,0 +1,30 @@
+.surface {
+  background-color: #f5f5ff;
+}
+
+@media (min-width: 1024px) {
+  .surface {
+    background-color: #f5f4f2;
+  }
+}
+
+.daily {
+  background-color: #06468c;
+  background-image: linear-gradient(to bottom right, #075fa9, #06468c);
+  color: white;
+}
+
+.badge {
+  background-color: #fff1c4;
+  color: #954400;
+}
+
+.action {
+  background-color: #e1f1ff;
+  color: #064c90;
+  box-shadow: 0 4px 0 #85caff;
+}
+
+.action:active {
+  box-shadow: none;
+}

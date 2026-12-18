@@ -1,5 +1,6 @@
 "use client"
 
+import practice from "@/components/exerseaza/practice.module.css"
 import { useTabFreshness } from "@/hooks/use-tab-freshness"
 import { useEffect, useState, type ReactNode } from "react"
 import Image from "next/image"
@@ -324,7 +325,7 @@ export function ExerseazaHub({
       </aside>
 
       <div className="relative min-w-0 flex-1 lg:ml-[260px] h-full">
-        <div className="absolute inset-0 top-0 overflow-hidden bg-[#f5f5ff] lg:inset-[3px] lg:rounded-xl lg:bg-[#f5f4f2]">
+        <div className={`${practice.surface} absolute inset-0 top-0 overflow-hidden lg:inset-[3px] lg:rounded-xl`}>
           <div
             className={cn(
               "catalog-problems-scroll h-full overflow-y-auto",

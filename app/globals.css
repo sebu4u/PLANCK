@@ -3010,9 +3010,3 @@ body.problem-page-scrollbar *::-webkit-scrollbar-thumb:hover {
 #tab-viewport[data-swiping] [data-tab-header] {
   top: var(--tab-scroll);
 }
-
-/* A registered route still owns its Next layouts, but they mustn't add a
-   second viewport of empty space above the live tab. */
-[data-tab-route="ready"]:has([data-tab-slot]) {
-  display: none;
-}

@@ -1,3 +1,4 @@
+import practice from "@/components/exerseaza/practice.module.css"
 import { Navigation } from "@/components/navigation"
 import { TabContentLoading } from "@/components/tab-loading"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -58,7 +59,7 @@ export function PracticeLoading() {
       <Navigation studyLoading />
       <div className="hidden lg:block"><TabContentLoading /></div>
       <main role="status" aria-label="Se încarcă exercițiile"
-        className="h-dvh overflow-hidden bg-[#f5f5ff] pt-16 lg:hidden">
+        className={`${practice.surface} h-dvh overflow-hidden pt-16 lg:hidden`}>
         <div className="mx-auto max-w-xl space-y-4 px-4 pt-3">
           <Skeleton className="h-8 w-32 bg-violet-100" />
           <DailyProblemSkeleton />

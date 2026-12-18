@@ -1,3 +1,4 @@
+import practice from "@/components/exerseaza/practice.module.css"
 import { ProfileSkeleton, StatsSkeleton } from "@/app/profil/profile-skeletons"
 import { InvataHubLectiiPanel } from "@/components/invata/invata-hub-lectii-panel"
 import { InvataHubTabBar } from "@/components/invata/invata-hub-tab-bar"
@@ -26,7 +27,7 @@ export function MobileTabPreview({ item }: { item: MobileBottomNavItem }) {
   }
   if (item.href === "/exerseaza") {
     return (
-      <div className="min-h-full bg-[#f5f5ff] pt-16">
+      <div className={`${practice.surface} min-h-full pt-16`}>
         <div className="mx-auto max-w-xl space-y-4 px-4 pt-3 text-[#312d47]">
           <h1 className="text-2xl font-bold tracking-tight">Exersează</h1>
           <DailyProblemCard />
