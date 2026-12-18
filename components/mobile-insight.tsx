@@ -8,6 +8,7 @@ import ReactMarkdown from "react-markdown"
 import remarkMath from "remark-math"
 import rehypeKatex from "rehype-katex"
 import "katex/dist/katex.min.css"
+import styles from "./mobile-insight.module.css"
 import { PROBLEMS_BG_AVATAR_SRC } from "@/lib/planck-catalog-avatar"
 import { supabase } from "@/lib/supabaseClient"
 import { mobileInsightPages, type MobileInsightPage } from "@/lib/mobile-insight"
@@ -84,10 +85,12 @@ export default function MobileInsight({ page, name, open, onOpenChange }: Props)
       panel.current.style.height = viewport.height + "px"
       panel.current.style.top = viewport.offsetTop + "px"
     }
+    const frame = requestAnimationFrame(resize)
     resize()
     viewport.addEventListener("resize", resize)
     viewport.addEventListener("scroll", resize)
     return () => {
+      cancelAnimationFrame(frame)
       viewport.removeEventListener("resize", resize)
       viewport.removeEventListener("scroll", resize)
     }
@@ -198,17 +201,17 @@ export default function MobileInsight({ page, name, open, onOpenChange }: Props)
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[800] bg-black/10"/>
+        <Dialog.Overlay className={styles.overlay}/>
         <Dialog.Content ref={panel} data-insight-sheet="" aria-describedby={undefined}
-          className="fixed inset-x-0 top-0 z-[801] flex h-dvh flex-col bg-white text-zinc-800 outline-none [animation-duration:700ms] ease-out data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-full data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom-full motion-reduce:animate-none">
+          className={styles.sheet}>
           <Dialog.Title className="sr-only">Insight</Dialog.Title>
-          <header className="flex items-center gap-2 px-4 pb-2 pt-[calc(1rem+env(safe-area-inset-top))]">
+          <header className={styles.header}>
             <Dialog.Close className={button} aria-label="Închide Insight"><ChevronDown size={22}/></Dialog.Close>
             <div className="flex-1 text-center font-bold">{history ? "Istoric" : messages.length ? "Insight" : ""}</div>
             <button disabled={busy} className={button} aria-label="Istoric conversații" aria-pressed={!!history} onClick={() => showHistory()}><History size={19}/></button>
             <button className={button} aria-label="Conversație nouă" onClick={reset}><SquarePen size={18}/></button>
           </header>
-          <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+          <div ref={scroll} className={styles.conversation}>
             {history ? <div className="mx-auto max-w-lg py-5">
               {!history.length && <p>Nu ai conversații salvate.</p>}
               {history.map(s => <button key={s.id} disabled={busy} onClick={() => showHistory(s.id)}
@@ -236,13 +239,12 @@ export default function MobileInsight({ page, name, open, onOpenChange }: Props)
               {!history && messages.at(-1)?.role === "user" && <button className="ml-2 underline" onClick={() => setInput(messages.at(-1)!.content)}>Reia întrebarea</button>}
             </div>}
           </div>
-          {!history && <footer className="mx-auto w-full max-w-lg px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2">
+          {!history && <footer className={styles.footer}>
             {tips && messages.length > 0 && <div className="max-h-[34dvh] overflow-y-auto border-t">{prompts}</div>}
-            <div aria-hidden className="pointer-events-none relative -mb-3 ml-auto mr-3 h-[clamp(58px,13dvh,92px)] aspect-[4/3] select-none overflow-hidden">
-              <img src={PROBLEMS_BG_AVATAR_SRC} alt="" draggable={false}
-                className="absolute -top-[16%] right-0 w-full" />
+            <div aria-hidden className={styles.avatar}>
+              <img src={PROBLEMS_BG_AVATAR_SRC} alt="" draggable={false} width={84} height={84} />
             </div>
-            <form className="relative flex items-center gap-2" onSubmit={e => { e.preventDefault(); send(input) }}>
+            <form className={styles.composer} onSubmit={e => { e.preventDefault(); send(input) }}>
               <button type="button" className={button + " rounded-full"} disabled={busy} aria-expanded={tips} aria-label="Sugestii" onClick={() => setTips(!tips)}><Plus className={tips ? "rotate-45" : ""}/></button>
               <div className="flex min-w-0 flex-1 items-center rounded-full bg-zinc-100 p-1 pl-4">
                 <input className="min-w-0 flex-1 bg-transparent text-base outline-none" aria-label="Mesaj pentru Insight" placeholder="Scrie-i lui Insight" value={input} onChange={e => setInput(e.target.value)}/>
