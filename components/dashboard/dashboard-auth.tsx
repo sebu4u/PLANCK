@@ -1,6 +1,8 @@
 "use client"
 
+import { useTabFreshness } from "@/hooks/use-tab-freshness"
 import { useCallback, useEffect, useRef, useState, useMemo } from "react"
+import { useMobilePath } from "./free-mobile/mobile-path-context"
 import { MobilePathMenu } from "./free-mobile/mobile-path-menu"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
@@ -8,7 +10,7 @@ import { useAuth } from "@/components/auth-provider"
 import { useSubscriptionPlan } from "@/hooks/use-subscription-plan"
 import { supabase } from "@/lib/supabaseClient"
 import { Navigation } from "@/components/navigation"
-import { TabLoading } from "@/components/tab-loading"
+import { DashboardLoading } from "@/components/study-loading"
 import { DashboardClientWrapper } from "@/components/dashboard/dashboard-client-wrapper"
 import { DashboardSidebarProvider } from "@/components/dashboard/dashboard-sidebar-context"
 import type { UserStats } from "@/lib/dashboard-data"
@@ -61,6 +63,9 @@ export function DashboardAuth() {
   const { isPaid } = useSubscriptionPlan()
   const { setBlocked: setProductGuideBlocked } = useProductGuideBlocking()
   const { isOpen: showPlanckPassIntro, isPending: planckPassIntroPending } = usePlanckPassIntro()
+  const dashboardRead = useTabFreshness(JSON.stringify([user?.id, profile?.grade, profile?.preferred_materie]))
+  const roadmapRead = useTabFreshness(JSON.stringify([user?.id, isStudent, profile?.preferred_materie]))
+  const keysRead = useTabFreshness(JSON.stringify([user?.id, isStudent]))
   const [firstPathGate, setFirstPathGate] = useState<"loading" | "open" | "closed">("loading")
   const holdDashboardOverlays = showPlanckPassIntro || planckPassIntroPending || firstPathGate !== "closed"
   const [loading, setLoading] = useState(true)
@@ -69,7 +74,7 @@ export function DashboardAuth() {
   const realtimeUpdateTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const [showWelcomeBack, setShowWelcomeBack] = useState(false)
   const [welcomeCtaLoading, setWelcomeCtaLoading] = useState(false)
-  const [mobileSelection, setMobileSelection] = useState<{ userId: string; path: DashboardPath } | null>(null)
+  const { mobileSelection, setMobileSelection, setDashboardTitle } = useMobilePath()
   const [studyRoadmap, setStudyRoadmap] = useState<DiagnosticRoadmap | null | undefined>(undefined)
   const [showPrizeWheel, setShowPrizeWheel] = useState(false)
   const [showOpenWheelNudge, setShowOpenWheelNudge] = useState(false)
@@ -104,8 +109,8 @@ export function DashboardAuth() {
       return
     }
 
+    if (keysRead.fresh() && !readLearningPathUnlocksStaleToken()) return
     let cancelled = false
-    setFirstPathGate("loading")
     void fetch("/api/learning-path/keys", { credentials: "same-origin" })
       .then(async (response) => {
         if (!response.ok) return null
@@ -113,6 +118,7 @@ export function DashboardAuth() {
       })
       .then((data) => {
         if (cancelled) return
+        if (data && !data.needsFirstPathPick) keysRead.complete()
         if (data?.needsFirstPathPick && data.paths && data.paths.length > 0) {
           setFirstPathChoices(data.paths)
           setFirstPathGate("open")
@@ -127,7 +133,7 @@ export function DashboardAuth() {
     return () => {
       cancelled = true
     }
-  }, [authLoading, isStudent, user?.id])
+  }, [authLoading, isStudent, user?.id, keysRead])
 
   useEffect(() => {
     setProductGuideBlocked("welcome-back", showWelcomeBack)
@@ -224,6 +230,10 @@ export function DashboardAuth() {
     }
 
     const fetchDashboardData = async () => {
+      if (dashboardRead.fresh() && !readLearningPathUnlocksStaleToken()) {
+        isInitialLoadRef.current = false
+        return
+      }
       // Prevent multiple simultaneous fetches
       if (isFetchingRef.current) return
       isFetchingRef.current = true
@@ -277,6 +287,7 @@ export function DashboardAuth() {
 
         setDashboardData(completeData)
         if (unlocksStillMatch) {
+          dashboardRead.complete()
           clearLearningPathUnlocksStaleToken(staleToken)
         } else {
           void refreshDashboardLearningPaths(profile?.preferred_materie)
@@ -348,10 +359,12 @@ export function DashboardAuth() {
       isFetchingRef.current = false
       isInitialLoadRef.current = true
     }
-  }, [user?.id, authLoading, router, profile?.grade])
+  }, [user?.id, authLoading, router, profile?.grade, dashboardRead])
 
+  const roadmapUser = useRef(user?.id)
   useEffect(() => {
-    setStudyRoadmap(undefined)
+    if (roadmapUser.current !== user?.id) setStudyRoadmap(undefined)
+    roadmapUser.current = user?.id
   }, [user?.id])
 
   useEffect(() => {
@@ -359,14 +372,18 @@ export function DashboardAuth() {
     if (!user || profileSyncedUserId !== user.id) return
 
     let cancelled = false
+    if (roadmapRead.fresh()) return
     void fetchStudyRoadmap(isStudent, profile?.preferred_materie).then((roadmap) => {
-      if (!cancelled) setStudyRoadmap(roadmap)
+      if (!cancelled) {
+        roadmapRead.complete()
+        setStudyRoadmap(roadmap)
+      }
     })
 
     return () => {
       cancelled = true
     }
-  }, [authLoading, isStudent, profile?.preferred_materie, profileSyncedUserId, user?.id])
+  }, [authLoading, isStudent, profile?.preferred_materie, profileSyncedUserId, user?.id, roadmapRead])
 
   useEffect(() => {
     if (authLoading || loading || !dashboardData || !user || holdDashboardOverlays) return
@@ -554,7 +571,7 @@ export function DashboardAuth() {
 
   // Keep navigation available while the study plan loads.
   if (authLoading || profilePending || loading || !dashboardData || studyPlanPending) {
-    return <TabLoading />
+    return <DashboardLoading />
   }
 
   if (!user) return null
@@ -568,25 +585,30 @@ export function DashboardAuth() {
   const activePath = selected ? { ...selected, locked: selected.locked && !isPaid && !isAdmin && !isDev } : null
 
 
-  const mobileChapters = dashboardData.pathCatalog
+  const availableChapters = dashboardData.pathCatalog
     .filter(entry => entry.unlocked || isAdmin || isDev)
     .map(entry => entry.chapter)
   const chosenPath = mobileSelection?.userId === user.id &&
-    mobileChapters.some(chapter => chapter.id === mobileSelection.path.chapter.id)
-    ? mobileSelection.path : null
-  const mobilePath = chosenPath ?? activePath
-  const mobilePlan = chosenPath ? null : studyRoadmap ?? null
+    availableChapters.some(chapter => chapter.id === mobileSelection.path.chapter.id)
+    ? paths.find(path => path.chapter.id === mobileSelection.path.chapter.id && path.lessons.length) ?? mobileSelection.path : null
+  const displayedPath = chosenPath ?? activePath
+  const displayedPlan = chosenPath ? null : studyRoadmap ?? null
+
+  const pathMenuProps = {
+    onSelect: (path: DashboardPath) => setMobileSelection({ userId: user.id, path }),
+    title: displayedPlan?.current?.chapterTitle || displayedPath?.chapter.title || "Planul meu",
+    userId: user.id,
+    chapters: availableChapters,
+    paths,
+  }
 
   return (
     <DashboardSidebarProvider>
       <Navigation mobileStudyMenu={isStudent && (
         <MobilePathMenu
-          onSelect={path => setMobileSelection({ userId: user.id, path })}
-          title={mobilePlan?.current?.chapterTitle || mobilePath?.chapter.title || "Planul meu"}
+          onTitleChange={setDashboardTitle}
+          {...pathMenuProps}
           avatar={profile?.user_icon}
-          userId={user.id}
-          chapters={mobileChapters}
-          paths={paths}
         />
       )} />
 
@@ -597,19 +619,19 @@ export function DashboardAuth() {
         {/* Content Wrapper - takes remaining width */}
         <div className="flex-1 h-full transition-all duration-300 bg-[#ffffff] flex flex-col min-w-0">
           {/* Mobile — same FreeMobileDashboard hub for free + plus/premium */}
-          <div data-insight-chapter={mobilePath?.chapter.id} className="m-0 flex flex-1 min-h-0 flex-col overflow-hidden bg-white md:hidden">
+          <div data-insight-chapter={displayedPath?.chapter.id} className="m-0 flex flex-1 min-h-0 flex-col overflow-hidden bg-white md:hidden">
             <div className="flex-1 min-h-0 overflow-hidden overscroll-none bg-white">
               <main className="flex h-full min-h-0 flex-col overflow-hidden p-0 animate-fade-in-up">
                 <div className="mx-auto flex h-full min-h-0 w-full flex-col">
                   <PlanckPassMobileShell>
                     <FreeMobileDashboard
-                      path={mobilePath}
+                      path={displayedPath}
                       rank={dashboardData.stats.rank}
                       problemsSolvedTotal={dashboardData.stats.problems_solved_total}
                       hideDiagnosticStart={
                         firstPathGate !== "closed" || showPrizeWheel || showWelcomeBack || showOpenWheelNudge
                       }
-                      studyRoadmap={mobilePlan}
+                      studyRoadmap={displayedPlan}
                     />
                   </PlanckPassMobileShell>
                 </div>
@@ -620,8 +642,9 @@ export function DashboardAuth() {
           {/* Desktop — PlanckPass right panel (free + paid) */}
           <PlanckPassDesktopShell className="hidden md:flex flex-1 min-h-0 w-full">
             <DesktopStudyDashboard
-              path={activePath}
-              plan={studyRoadmap ?? null}
+              path={displayedPath}
+              plan={displayedPlan}
+              pathMenu={pathMenuProps}
               userId={user.id}
               profileGrade={profile?.grade}
               subject={practiceSubjectFromProfile(profile)}

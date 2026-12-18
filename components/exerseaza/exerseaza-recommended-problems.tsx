@@ -1,5 +1,6 @@
 "use client"
 
+import { useTabFreshness } from "@/hooks/use-tab-freshness"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
@@ -7,6 +8,7 @@ import { useAuth } from "@/components/auth-provider"
 import { createClient } from "@/lib/supabase/client"
 import type { PracticeSubjectId } from "@/lib/practice-subject"
 import { PRESS_SHRINK_CLASS } from "@/lib/press-shrink"
+import { PHYSICS_FEATURED_IDS } from "@/lib/exerseaza-config"
 import { cn } from "@/lib/utils"
 import "katex/dist/katex.min.css"
 
@@ -14,7 +16,6 @@ const LazyInlineMath = lazy(() => import("react-katex").then((module) => ({ defa
 
 const RECOMMENDED_COUNT = 3
 const CANDIDATE_LIMIT = 40
-const PHYSICS_FEATURED_IDS = ["M008", "T001", "M033", "T004", "M025", "T014", "M071", "T034"]
 
 const DIFFICULTY_TONE: Record<string, string> = {
   "Inițiere": "border-sky-200 bg-sky-50 text-sky-700",
@@ -177,7 +178,7 @@ async function fetchRecommendedProblems(
   return pickUnsolved((data ?? []) as ProblemRow[], solvedIds, subject, seen)
 }
 
-function MathTitle({ content }: { content: string }) {
+export function MathTitle({ content }: { content: string }) {
   if (!content.includes("$")) return <>{content}</>
 
   return (
@@ -252,23 +253,24 @@ export function ExerseazaRecommendedProblems({
   subject: PracticeSubjectId
 }) {
   const { user, loading: authLoading } = useAuth()
+  const recommendations = useTabFreshness(subject + ":" + user?.id)
   const [problems, setProblems] = useState<RecommendedProblem[]>([])
   const [loading, setLoading] = useState(true)
   const [activeIndex, setActiveIndex] = useState(0)
   const scrollerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (authLoading) return
+    if (authLoading || recommendations.fresh()) return
 
     let cancelled = false
-    setLoading(true)
-    setActiveIndex(0)
-    scrollerRef.current?.scrollTo({ left: 0 })
 
     void (async () => {
       try {
         const next = await fetchRecommendedProblems(subject, user?.id)
-        if (!cancelled) setProblems(next)
+        if (!cancelled) {
+          recommendations.complete()
+          setProblems(next)
+        }
       } catch {
         if (!cancelled) setProblems([])
       } finally {
@@ -279,7 +281,7 @@ export function ExerseazaRecommendedProblems({
     return () => {
       cancelled = true
     }
-  }, [authLoading, subject, user?.id])
+  }, [authLoading, subject, user?.id, recommendations])
 
   const updateActiveIndex = useCallback(() => {
     const scroller = scrollerRef.current

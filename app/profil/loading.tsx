@@ -1,10 +1,11 @@
+import { MobileTabLoading } from "@/components/mobile-tab-pages"
 import { Navigation } from "@/components/navigation"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ProfileSkeleton, StatsSkeleton } from "./profile-skeletons"
 import { MOBILE_BOTTOM_NAV_PADDING_CLASS } from "@/lib/mobile-app-nav"
 import { cn } from "@/lib/utils"
 
-export default function LoadingProfile() {
+function LoadingProfile() {
   return (
     <div className="min-h-screen bg-[linear-gradient(135deg,#ffffff_0%,#fafafa_38%,#fefefe_72%,#ffffff_100%)]">
       <Navigation />
@@ -19,4 +20,8 @@ export default function LoadingProfile() {
       </main>
     </div>
   )
+}
+
+export default function Loading() {
+  return <MobileTabLoading><LoadingProfile /></MobileTabLoading>
 }

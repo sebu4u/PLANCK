@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import styles from "./mobile-bottom-nav.module.css"
 import { mobilePage, mobileInsightPages } from "@/lib/mobile-insight"
@@ -14,15 +14,19 @@ import { LogOut, MessageSquare, Settings, Sparkles, User } from "lucide-react"
 import { PRESS_SHRINK_CLASS, PRESS_SHRINK_STRONG_CLASS } from "@/lib/press-shrink"
 import { cn } from "@/lib/utils"
 import {
+  shouldShowMobileBottomNav,
   MOBILE_BOTTOM_NAV_HEIGHT,
   MOBILE_BOTTOM_NAV_ITEMS,
   MOBILE_BOTTOM_NAV_PARENT_ITEMS,
   MOBILE_BOTTOM_NAV_TEACHER_ITEMS,
 } from "@/lib/mobile-app-nav"
+import { isInformaticaProblemDetailRoute } from "@/lib/planckcode-shell-routes"
 import { PRODUCT_GUIDE_ANCHOR_ATTR } from "@/lib/product-guide/dom"
 import { useAuth } from "@/components/auth-provider"
 import { CosmeticsAvatarFrame } from "@/components/planckpass/cosmetics-avatar-frame"
 import { useEquippedCosmetics } from "@/components/planckpass/planckpass-inventory"
+import { MobileTabPreview } from "./mobile-tab-preview"
+import { useMobileTabSwipe } from "@/hooks/use-mobile-tab-swipe"
 import { useToast } from "@/hooks/use-toast"
 
 const MobileInsight = dynamic(() => import("./mobile-insight"), { ssr: false })
@@ -47,9 +51,25 @@ interface MobileBottomNavProps {
   variant?: MobileBottomNavVariant
 }
 
-function PendingTab() {
+// Keep the same indicator mounted across route loading boundaries.
+export function MobileBottomNavShell() {
+  const pathname = usePathname()
+  const { user } = useAuth()
+  if (!shouldShowMobileBottomNav(pathname, Boolean(user))) return null
+  return <MobileBottomNav variant={isInformaticaProblemDetailRoute(pathname) ? "dark" : "light"} />
+}
+
+function PendingTab({ index, setPending }: {
+  index: number
+  setPending: React.Dispatch<React.SetStateAction<number | null>>
+}) {
   const { pending } = useLinkStatus()
-  return pending ? <span aria-hidden className="absolute inset-0 rounded-full bg-current opacity-10" /> : null
+  useLayoutEffect(() => {
+    if (!pending) return
+    setPending(index)
+    return () => setPending(current => current === index ? null : current)
+  }, [pending, index, setPending])
+  return null
 }
 
 export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
@@ -58,6 +78,7 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
   const { isTeacher, isParent, logout, profile, user } = useAuth()
   const cosmetics = useEquippedCosmetics()
   const { toast } = useToast()
+  const [pendingIndex, setPendingIndex] = useState<number | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [compact, setCompact] = useState(false)
@@ -71,6 +92,13 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
     : isParent
       ? MOBILE_BOTTOM_NAV_PARENT_ITEMS
       : MOBILE_BOTTOM_NAV_ITEMS
+
+  const swipe = useMobileTabSwipe(navItems, pathname, !menuOpen && !insightOpen && pendingIndex === null, user?.id)
+
+  const selectedIndex = menuOpen
+    ? navItems.findIndex(item => item.href === "/profil")
+    : pendingIndex ?? swipe.destination ?? navItems.findIndex(item => item.isActive(pathname))
+  const violet = navItems[selectedIndex]?.href === "/dashboard" && !isTeacher && !isParent
 
   useEffect(() => {
     setMounted(true)
@@ -212,6 +240,10 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
         <MobileInsight key={user.id} page={page} open={insightOpen} onOpenChange={setInsightOpen}
           name={profile?.nickname || profile?.name?.split(" ")[0] || ""} />
       )}
+      <div ref={swipe.panel} className={styles.preview} aria-hidden="true" inert hidden>
+        <div ref={swipe.snapshotHost} className="contents" />
+        {swipe.preview && <MobileTabPreview item={swipe.preview} />}
+      </div>
       <div className={styles.dock} data-compact={compact}>
         {page && (
           <button type="button" aria-haspopup="dialog" aria-expanded={insightOpen}
@@ -230,17 +262,23 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
             isDark ? "bg-[#181818]/80 ring-white/10" : "bg-white/80",
           )}
         >
-          {navItems.map(({ href, label, icon: Icon, isActive, elevated, imageSrc, hideLabel, showDot }) => {
+          {selectedIndex >= 0 && (
+            <span aria-hidden="true"
+              className={cn(styles.indicator, isDark ? "bg-sky-400/15" : violet ? "bg-violet-100" : "bg-sky-50")}
+              style={{ width: `calc((100% - 0.5rem) / ${navItems.length})`, transform: `translateX(${selectedIndex * 100}%)` }}
+            />
+          )}
+          {navItems.map(({ href, label, icon: Icon, isActive, elevated, imageSrc, hideLabel, showDot }, index) => {
             const active = isActive(pathname)
             const isProfileTab = href === "/profil"
-            const selected = menuOpen ? isProfileTab : active
+            const selected = selectedIndex === index
             const tabClass = cn(
               "relative flex min-w-0 flex-1 items-center justify-center rounded-full transition-colors",
               isDark
-                ? selected ? "bg-sky-400/15 text-sky-200" : "text-white/75"
-                : selected && pathname === "/dashboard" && !isTeacher && !isParent
-                  ? "bg-violet-100 text-violet-700"
-                  : selected ? "bg-sky-50 text-sky-700" : "text-zinc-600",
+                ? selected ? "text-sky-200" : "text-white/75"
+                : selected && violet
+                  ? "text-violet-700"
+                  : selected ? "text-sky-700" : "text-zinc-600",
             )
             const tabClusterClass = cn(
               PRESS_SHRINK_CLASS,
@@ -262,6 +300,7 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
               if (!user) {
                 return (
                   <Link key={href} href="/register" className={tabClass}>
+                    <PendingTab index={index} setPending={setPendingIndex} />
                     <span className={tabClusterClass}>
                       <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                         {Icon ? <Icon className="h-5 w-5 shrink-0" aria-hidden /> : null}
@@ -346,12 +385,15 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
+                onNavigate={event => {
+                  if (pathname === href && !window.location.search) event.preventDefault()
+                }}
                 className={tabClass}
                 {...(href === "/pregatire"
                   ? { [PRODUCT_GUIDE_ANCHOR_ATTR]: "pregatiri-nav" }
                   : {})}
               >
-                <PendingTab />
+                <PendingTab index={index} setPending={setPendingIndex} />
                 <span className={tabClusterClass}>
                 <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                   {imageSrc ? (

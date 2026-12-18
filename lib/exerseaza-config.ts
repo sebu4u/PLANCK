@@ -6,6 +6,8 @@ import {
   type PracticeSubjectId,
 } from "@/lib/practice-subject"
 
+export const PHYSICS_FEATURED_IDS = ["M008", "T001", "M033", "T004", "M025", "T014", "M071", "T034"]
+
 export type ExerseazaSubjectId = PracticeSubjectId
 export type ExerseazaSubjectConfig = PracticeSubjectConfig
 

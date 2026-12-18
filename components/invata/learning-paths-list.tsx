@@ -1,5 +1,6 @@
 "use client"
 
+import { useTabFreshness } from "@/hooks/use-tab-freshness"
 import {
   startTransition,
   useCallback,
@@ -11,9 +12,9 @@ import {
 } from "react"
 import Link from "next/link"
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { motion, useReducedMotion } from "framer-motion"
-import { BookOpen, ChevronDown, KeyRound, Loader2, LockKeyhole, LockKeyholeOpen, Trash2 } from "lucide-react"
+import { BookOpen, ChevronDown, Loader2, LockKeyhole, Trash2 } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { getLearningPathLessonHref } from "@/lib/learning-path-routes"
 import { withChapterIllustration, withLessonIllustration } from "@/lib/learning-path-images"
@@ -23,14 +24,12 @@ import type {
   LearningPathHubLesson,
 } from "@/lib/supabase-learning-paths"
 import type { ElasticLessonsScrollerProps } from "@/components/invata/elastic-lessons-scroller"
-import { GUEST_LEARNING_PATH_PROGRESS_COOKIE, readGuestLearningPathProgressFromDocument } from "@/lib/guest-learning-path-cookie"
+import { GUEST_LEARNING_PATH_PROGRESS_COOKIE } from "@/lib/guest-learning-path-cookie"
 import { dispatchInvataHubRefresh, INVATA_HUB_REFRESH_EVENT } from "@/lib/invata/hub-events"
-import {
-  chapterMatchesInvataSubjectFilter,
-  type InvataSubjectFilter,
-  type InvataSubjectId,
-} from "@/lib/invata-config"
-import { sortLearningPathChaptersForHub } from "@/lib/learning-path-hub-order"
+import { sortPathCatalog } from "@/lib/learning-path-hub-order"
+import { HoldUnlockButton } from "./hold-unlock-button"
+import { FizicaLessonIrisTransition } from "./fizica-lesson-iris-transition"
+import confetti from "canvas-confetti"
 import { markLearningPathUnlocksChanged } from "@/lib/learning-path-key-events"
 import { getLearningPathDisplayTags } from "@/lib/learning-path-tags"
 import { LessonHubSquareCardProgressBar } from "@/components/invata/lesson-item-progress-bar"
@@ -55,14 +54,10 @@ interface LearningPathsListProps {
   archivedChapters?: LearningPathHubChapter[]
   lessonsByChapter: Record<string, LearningPathHubLesson[]>
   lockedChapterIds?: string[]
-  unlockedChapterIds?: string[]
   spareKeys?: number | null
   unlimitedKeys?: boolean
   completedLessonIds?: string[]
   lessonProgressByLessonId?: LessonProgressByLessonId
-  preferredSubject?: InvataSubjectId | null
-  startedLastActivityByChapterId?: Record<string, number>
-  subjectFilter?: InvataSubjectFilter
   /** Desktop hub only — mobile tree is still in the DOM and must not mount a second spy. */
   showChapterIndicator?: boolean
 }
@@ -78,12 +73,9 @@ type HubSessionResponse = {
   archivedChapters?: LearningPathHubChapter[]
   lessonsByChapter?: Record<string, LearningPathHubLesson[]>
   lockedChapterIds?: string[]
-  unlockedChapterIds?: string[]
   spareKeys?: number | null
   unlimitedKeys?: boolean
   lessonProgressByLessonId?: LessonProgressByLessonId
-  preferredSubject?: InvataSubjectId | null
-  startedLastActivityByChapterId?: Record<string, number>
   error?: string
 }
 
@@ -212,23 +204,6 @@ function isHiddenGeneratingChapter(chapter: LearningPathHubChapter): boolean {
   return chapter.generation_status === "creating" || chapter.generation_status === "failed"
 }
 
-function chapterProgressCompletedCount(
-  lessons: LearningPathHubLesson[],
-  completedLessonIds: string[],
-  lessonProgressByLessonId: LessonProgressByLessonId,
-  guestCompletedItemIdsByLessonId: Record<string, string[]>,
-): number {
-  const completedLessonIdSet = new Set(completedLessonIds)
-  let completed = 0
-  for (const lesson of lessons) {
-    if (completedLessonIdSet.has(lesson.id)) completed += 1
-    const progress = lessonProgressByLessonId[lesson.id]
-    if (progress && progress.completed > 0) completed += progress.completed
-    completed += guestCompletedItemIdsByLessonId[lesson.id]?.length ?? 0
-  }
-  return completed
-}
-
 function LearningPathDisplayTags({ tags }: { tags: unknown }) {
   const displayTags = getLearningPathDisplayTags(tags)
   if (!displayTags.length) return null
@@ -338,12 +313,8 @@ function MobilePathDetails({
         {unlock && lessons.length > 0 && (
           <div className="shrink-0 border-t border-zinc-100 px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
             {notice && <p role="status" className="mb-3 text-center text-sm text-violet-900">{notice}</p>}
-            <button type="button" disabled={unlock.disabled} onClick={() => unlock.request(chapter.id)}
-              className={cn("flex min-h-12 w-full items-center justify-center gap-2 rounded-xl font-bold text-white transition-colors",
-                opened ? "bg-emerald-600" : "bg-violet-600 shadow-[0_3px_0_#5b21b6]")}>
-              {pending ? <Loader2 className="size-5 animate-spin" /> : opened ? <LockKeyholeOpen className="size-5" /> : <KeyRound className="size-5" />}
-              {opened ? "Deblocat!" : "Deblochează traseul"}
-            </button>
+            <HoldUnlockButton disabled={unlock.disabled} opened={opened} pending={pending}
+              onUnlock={() => unlock.request(chapter.id)} className="w-full" />
           </div>
         )}
       </SheetContent>
@@ -460,34 +431,13 @@ function LockedPathPreview({
           {lessons.length ? lessons.slice(0, 3).map((lesson) => lesson.title).join(" · ") : "Lecțiile vor fi disponibile în curând."}
           {lessons.length > 3 && " …"}
         </p>
-        <motion.button
-          type="button"
+        <HoldUnlockButton
           disabled={unlock.disabled || !lessons.length}
-          onClick={() => unlock.request(chapter.id)}
-          whileTap={reducedMotion ? undefined : { scale: 0.96 }}
-          className={cn(
-            "absolute inset-x-0 bottom-0 z-[292] mx-auto inline-flex min-h-12 w-full max-w-xs shrink-0 items-center justify-center gap-2 rounded-xl px-2 text-sm font-bold text-white transition-colors focus-visible:outline-offset-4 disabled:cursor-default sm:static sm:mx-0 sm:min-h-11 sm:w-auto sm:px-5",
-            opened ? "bg-emerald-600" : "bg-violet-600 shadow-[0_3px_0_#5b21b6] enabled:hover:bg-violet-700",
-            !pending && !opened && (unlock.disabled || !lessons.length) && "opacity-60",
-          )}
-        >
-          {opened ? <LockKeyholeOpen className="size-4" aria-hidden /> : pending ? (
-            <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />
-          ) : (
-            <>
-              <KeyRound className="size-5 sm:hidden" aria-hidden />
-              <LockKeyhole className="hidden size-4 sm:block" aria-hidden />
-            </>
-          )}
-          <span aria-live="polite">
-            {opened ? "Deblocat!" : (
-              <>
-                <span className="sm:hidden">Deblochează traseul</span>
-                <span className="hidden sm:inline">Deblochează</span>
-              </>
-            )}
-          </span>
-        </motion.button>
+          opened={opened}
+          pending={pending}
+          onUnlock={() => unlock.request(chapter.id)}
+          className="absolute inset-x-0 bottom-0 z-[292] mx-auto w-full max-w-xs sm:relative sm:mx-0 sm:w-auto"
+        />
       </div>
       {notice && <p role="status" className="mt-3 text-sm text-violet-900">{notice}</p>}
     </div>
@@ -895,18 +845,13 @@ export function LearningPathsList({
   archivedChapters = [],
   lessonsByChapter,
   lockedChapterIds = [],
-  unlockedChapterIds = [],
   spareKeys: spareKeysProp = 0,
   unlimitedKeys: unlimitedKeysProp = false,
   completedLessonIds = [],
   lessonProgressByLessonId = {},
-  preferredSubject = null,
-  startedLastActivityByChapterId = {},
-  subjectFilter = "all",
   showChapterIndicator = false,
 }: LearningPathsListProps) {
   const { loading: authLoading, user } = useAuth()
-  const searchParams = useSearchParams()
   const setInvataHubChapters = useSetInvataHubChapters()
   const shouldEnhanceDesktopScroller = useShouldEnhanceDesktopScroller()
   const shouldLoadDesktopChapterIndicator = useShouldLoadDesktopChapterIndicator()
@@ -916,7 +861,6 @@ export function LearningPathsList({
   const [hubArchivedChapters, setHubArchivedChapters] = useState(archivedChapters)
   const [hubLessonsByChapter, setHubLessonsByChapter] = useState(lessonsByChapter)
   const [hubLockedChapterIds, setHubLockedChapterIds] = useState(lockedChapterIds)
-  const [hubUnlockedChapterIds, setHubUnlockedChapterIds] = useState(unlockedChapterIds)
   const [spareKeys, setSpareKeys] = useState<number | null>(spareKeysProp)
   const [unlimitedKeys, setUnlimitedKeys] = useState(unlimitedKeysProp)
   const [unlockPendingId, setUnlockPendingId] = useState<string | null>(null)
@@ -925,26 +869,33 @@ export function LearningPathsList({
   const router = useRouter()
   const reducedMotion = useReducedMotion()
 
+  const [irisActive, setIrisActive] = useState(false)
   useEffect(() => {
     if (!opened) return
-    const timer = window.setTimeout(() => {
-      // Commit the reordered catalog with navigation, so the card stays in place during the animation.
-      startTransition(() => {
-        setHubLockedChapterIds((ids) => ids.filter((id) => id !== opened.id))
-        setHubUnlockedChapterIds((ids) => ids.includes(opened.id) ? ids : [...ids, opened.id])
-        setOpened(null)
-        router.push(opened.href)
+    if (!reducedMotion) {
+      void confetti({
+        particleCount: 34, spread: 78, startVelocity: 28, ticks: 52, scalar: 0.75,
+        colors: ["#ffbd27", "#ffe587", "#a78bfa"], origin: { y: 0.68 }, zIndex: 790,
+        disableForReducedMotion: true,
       })
-    }, reducedMotion ? 0 : 420)
+    }
+    const timer = window.setTimeout(() => setIrisActive(true), reducedMotion ? 0 : 520)
     return () => window.clearTimeout(timer)
-  }, [opened, reducedMotion, router])
+  }, [opened, reducedMotion])
 
-  const [hubPreferredSubject, setHubPreferredSubject] = useState(preferredSubject)
-  const [hubStartedLastActivityByChapterId, setHubStartedLastActivityByChapterId] = useState(
-    startedLastActivityByChapterId,
-  )
+  function enterPath() {
+    if (!opened) return
+    startTransition(() => {
+      setHubLockedChapterIds(ids => ids.filter(id => id !== opened.id))
+      setIrisActive(false)
+      setOpened(null)
+      router.push(opened.href)
+    })
+  }
+
   const [hubSessionReadyUserId, setHubSessionReadyUserId] = useState<string | null>(null)
   const [hubRefreshToken, setHubRefreshToken] = useState(0)
+  const hubRead = useTabFreshness(user?.id + ":" + hubRefreshToken)
   const lockedChapterIdSet = useMemo(
     () => new Set(hubLockedChapterIds),
     [hubLockedChapterIds],
@@ -967,11 +918,8 @@ export function LearningPathsList({
     setHubArchivedChapters(archivedChapters)
     setHubLessonsByChapter(lessonsByChapter)
     setHubLockedChapterIds(lockedChapterIds)
-    setHubUnlockedChapterIds(unlockedChapterIds)
     setSpareKeys(spareKeysProp)
     setUnlimitedKeys(unlimitedKeysProp)
-    setHubPreferredSubject(preferredSubject)
-    setHubStartedLastActivityByChapterId(startedLastActivityByChapterId)
     setHubSessionReadyUserId(null)
     setHydratedCompletedLessonIds(completedLessonIds)
     setHydratedLessonProgressByLessonId(lessonProgressByLessonId)
@@ -983,19 +931,15 @@ export function LearningPathsList({
     lessonProgressByLessonId,
     lessonsByChapter,
     lockedChapterIds,
-    unlockedChapterIds,
-    preferredSubject,
     spareKeysProp,
     unlimitedKeysProp,
-    startedLastActivityByChapterId,
     user,
   ])
 
   useEffect(() => {
-    if (authLoading || !user?.id) return
+    if (authLoading || !user?.id || hubRead.fresh()) return
 
     const controller = new AbortController()
-    setHubSessionReadyUserId(null)
 
     void (async () => {
       try {
@@ -1011,19 +955,15 @@ export function LearningPathsList({
         const data = (await response.json().catch(() => ({}))) as HubSessionResponse
         if (controller.signal.aborted) return
 
+        hubRead.complete()
         if (Array.isArray(data.chapters)) setHubChapters(data.chapters)
         if (Array.isArray(data.archivedChapters)) setHubArchivedChapters(data.archivedChapters)
         if (data.lessonsByChapter && typeof data.lessonsByChapter === "object") {
           setHubLessonsByChapter(data.lessonsByChapter)
         }
         if (Array.isArray(data.lockedChapterIds)) setHubLockedChapterIds(data.lockedChapterIds)
-        if (Array.isArray(data.unlockedChapterIds)) setHubUnlockedChapterIds(data.unlockedChapterIds)
         if ("spareKeys" in data) setSpareKeys(data.spareKeys ?? null)
         if (typeof data.unlimitedKeys === "boolean") setUnlimitedKeys(data.unlimitedKeys)
-        if (data.preferredSubject !== undefined) setHubPreferredSubject(data.preferredSubject)
-        if (data.startedLastActivityByChapterId && typeof data.startedLastActivityByChapterId === "object") {
-          setHubStartedLastActivityByChapterId(data.startedLastActivityByChapterId)
-        }
         if (data.lessonProgressByLessonId && typeof data.lessonProgressByLessonId === "object") {
           setHydratedLessonProgressByLessonId(data.lessonProgressByLessonId)
         }
@@ -1036,59 +976,7 @@ export function LearningPathsList({
     })()
 
     return () => controller.abort()
-  }, [authLoading, hubRefreshToken, user?.id])
-
-  const guestProgressMap = useMemo(() => {
-    if (authLoading || user) return {}
-    return readGuestLearningPathProgressFromDocument()
-  }, [authLoading, hubRefreshToken, user])
-
-  const startedLastActivityForSort = useMemo(() => {
-    const activity = { ...hubStartedLastActivityByChapterId }
-    for (const chapter of [...hubChapters, ...hubArchivedChapters]) {
-      if ((activity[chapter.id] ?? 0) > 0) continue
-      const completed = chapterProgressCompletedCount(
-        hubLessonsByChapter[chapter.id] ?? [],
-        hydratedCompletedLessonIds,
-        hydratedLessonProgressByLessonId,
-        guestProgressMap,
-      )
-      if (completed > 0) activity[chapter.id] = completed
-    }
-    return activity
-  }, [
-    guestProgressMap,
-    hubArchivedChapters,
-    hubChapters,
-    hubLessonsByChapter,
-    hubStartedLastActivityByChapterId,
-    hydratedCompletedLessonIds,
-    hydratedLessonProgressByLessonId,
-  ])
-
-  const subjectForSort = subjectFilter === "all" ? hubPreferredSubject : subjectFilter
-  const deblocatSlug = searchParams.get("deblocat")
-  const pinnedChapterId = useMemo(() => {
-    if (!deblocatSlug) return null
-    const needle = deblocatSlug.toLowerCase()
-    return (
-      [...hubChapters, ...hubArchivedChapters].find(
-        (chapter) => (chapter.slug ?? "").toLowerCase() === needle,
-      )?.id ?? null
-    )
-  }, [deblocatSlug, hubArchivedChapters, hubChapters])
-  const hubSortOptions = useMemo(
-    () => ({
-      lockedChapterIds: hubLockedChapterIds,
-      unlockedChapterIds: hubUnlockedChapterIds,
-      pinnedChapterId: pinnedChapterId && !hubLockedChapterIds.includes(pinnedChapterId) ? pinnedChapterId : null,
-    }),
-    [hubLockedChapterIds, hubUnlockedChapterIds, pinnedChapterId],
-  )
-  const hubUnlockedChapterIdSet = useMemo(
-    () => new Set(hubUnlockedChapterIds),
-    [hubUnlockedChapterIds],
-  )
+  }, [authLoading, hubRefreshToken, user?.id, hubRead])
 
   const requestUnlock = useCallback(
     async (chapterId: string) => {
@@ -1149,31 +1037,14 @@ export function LearningPathsList({
     request: requestUnlock,
   }
 
-  const visibleChapters = useMemo(() => {
-    const filtered = hubChapters.filter(
-      (chapter) =>
-        !deletedChapterIds.has(chapter.id) &&
-        !isHiddenGeneratingChapter(chapter) &&
-        (chapterMatchesInvataSubjectFilter(chapter, subjectFilter) ||
-          hubUnlockedChapterIdSet.has(chapter.id)),
+  const [visibleChapters, visibleArchivedChapters] = useMemo(() => {
+    return [hubChapters, hubArchivedChapters].map(group =>
+      sortPathCatalog(
+        group.filter(chapter => !deletedChapterIds.has(chapter.id) && !isHiddenGeneratingChapter(chapter)),
+        lockedChapterIdSet,
+      ).map(withChapterIllustration)
     )
-    return sortLearningPathChaptersForHub(filtered, subjectForSort, startedLastActivityForSort, hubSortOptions)
-      .map(withChapterIllustration)
-  }, [deletedChapterIds, hubChapters, hubSortOptions, hubUnlockedChapterIdSet, startedLastActivityForSort, subjectFilter, subjectForSort])
-  const visibleArchivedChapters = useMemo(() => {
-    const filtered =
-      hubArchivedChapters.length === 0
-        ? []
-        : hubArchivedChapters.filter(
-            (chapter) =>
-              !deletedChapterIds.has(chapter.id) &&
-              !isHiddenGeneratingChapter(chapter) &&
-              (chapterMatchesInvataSubjectFilter(chapter, subjectFilter) ||
-                hubUnlockedChapterIdSet.has(chapter.id)),
-          )
-    return sortLearningPathChaptersForHub(filtered, subjectForSort, startedLastActivityForSort, hubSortOptions)
-      .map(withChapterIllustration)
-  }, [deletedChapterIds, hubArchivedChapters, hubSortOptions, hubUnlockedChapterIdSet, startedLastActivityForSort, subjectFilter, subjectForSort])
+  }, [deletedChapterIds, hubChapters, hubArchivedChapters, lockedChapterIdSet])
 
   useEffect(() => {
     setInvataHubChapters?.(visibleChapters)
@@ -1314,26 +1185,15 @@ export function LearningPathsList({
     return (
       <section className="rounded-2xl border border-[#e6e6e6] bg-[#f7f7f7] p-8 text-center">
         <h2 className="text-lg font-semibold text-[#1f1f1f]">
-          {subjectFilter === "all"
-            ? "Nu există încă learning paths."
-            : "Niciun traseu pentru această materie."}
+          Nu există încă trasee de învățare.
         </h2>
-        <p className="mt-2 text-sm text-[#6f6f6f]">
-          {subjectFilter === "all" ? (
-            <>
-              Adaugă capitole și lecții în tabelele dedicate pentru pagina{" "}
-              <span className="font-medium">/invata</span>.
-            </>
-          ) : (
-            "Schimbă filtrul din bara de tab-uri ca să vezi traseele altor materii."
-          )}
-        </p>
       </section>
     )
   }
 
   return (
     <div className="pb-14">
+      {opened && <FizicaLessonIrisTransition active={irisActive} onComplete={enterPath} />}
       <LazyInvataChapterSectionIndicator
         chapterIds={visibleChapters.map((c) => c.id)}
         enabled={showChapterIndicator && shouldLoadDesktopChapterIndicator}

@@ -1,5 +1,6 @@
 "use client"
 
+import { useTabFreshness } from "@/hooks/use-tab-freshness"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -123,15 +124,22 @@ export function CommunityHub({ userId, classrooms, assignments, tutoringLabel }:
   const [week, setWeek] = useState(() => startOfWeekMonday(new Date()))
   const [monthView, setMonthView] = useState(() => bucharestParts())
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const workshopsRead = useTabFreshness(userId)
   const needsMaterials = tab !== "pregatiri" && materials === null
 
   useEffect(() => {
+    if (workshopsRead.fresh()) return
     const controller = new AbortController()
     void loadPregatireData<{ workshops: WorkshopPublic[] }>("/api/pregatire", controller.signal)
-      .then(({ workshops }) => { if (!controller.signal.aborted) setWorkshops(workshops) })
+      .then(({ workshops }) => {
+        if (controller.signal.aborted) return
+        workshopsRead.complete()
+        setWorkshopsError(false)
+        setWorkshops(workshops)
+      })
       .catch(() => { if (!controller.signal.aborted) setWorkshopsError(true) })
     return () => controller.abort()
-  }, [])
+  }, [workshopsRead])
 
   useEffect(() => {
     if (!needsMaterials) return

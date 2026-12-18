@@ -2997,3 +2997,22 @@ body.problem-page-scrollbar *::-webkit-scrollbar-thumb:hover {
     transform: none;
   }
 }
+
+/* Only establish a containing block while swiping. The dock stays fixed. */
+#tab-viewport[data-swiping] {
+  display: block;
+  overflow: clip;
+}
+#tab-viewport[data-swiping] #tab-page {
+  display: block;
+  transform: translate3d(var(--tab-x), 0, 0);
+}
+#tab-viewport[data-swiping] [data-tab-header] {
+  top: var(--tab-scroll);
+}
+
+/* A registered route still owns its Next layouts, but they mustn't add a
+   second viewport of empty space above the live tab. */
+[data-tab-route="ready"]:has([data-tab-slot]) {
+  display: none;
+}

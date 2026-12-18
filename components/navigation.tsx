@@ -29,7 +29,6 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { NavbarKeysStreak } from "@/components/navbar-keys-streak"
 
 import { NavbarEloDisplay } from "@/components/navbar-elo-display"
-import { MobileBottomNav } from "@/components/mobile-bottom-nav"
 import { GoogleSignInButton } from "@/components/google-sign-in-button"
 import type { OAuthPopupResult } from "@/lib/oauth-popup"
 import { tiktokPixel } from "@/lib/tiktok-pixel"
@@ -52,7 +51,6 @@ import {
   isParentDashboardRoute,
   isParentTemeRoute,
   isCastigaRoute,
-  shouldShowMobileBottomNav,
 } from "@/lib/mobile-app-nav"
 import { isInformaticaProblemDetailRoute, isPlanckCodeShellRoute } from "@/lib/planckcode-shell-routes"
 import { PracticeSubjectSwitcher } from "@/components/exerseaza/practice-subject-switcher"
@@ -130,7 +128,7 @@ const EXERSEAZA_NAV_ITEMS: DesktopNavCard[] = [
   },
 ]
 
-export function Navigation({ disableShadow = false, mobileStudyMenu }: { disableShadow?: boolean; mobileStudyMenu?: React.ReactNode } = {}) {
+export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoading = false }: { studyLoading?: boolean; disableShadow?: boolean; mobileStudyMenu?: React.ReactNode } = {}) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [openDesktopMenu, setOpenDesktopMenu] = useState<"invata" | "exerseaza" | null>(null)
   const openDesktopNavMenu = useCallback((menuId: "invata" | "exerseaza") => {
@@ -671,7 +669,7 @@ export function Navigation({ disableShadow = false, mobileStudyMenu }: { disable
   const navbarElevationClass =
     disableShadow || isProblemDetailPage || isCoursePage
       ? "shadow-none"
-      : showMobileFocusedShell
+      : pathname === "/invata" || showMobileFocusedShell
         ? "shadow-none burger:shadow-md"
         : isDashboardPage
           ? "shadow-none"
@@ -684,15 +682,12 @@ export function Navigation({ disableShadow = false, mobileStudyMenu }: { disable
   // Enunț informatică pe mobil: top bar minimal (ca restul app shell). IDE /planckcode rămâne pe navbar dark.
   const showMobileAppShellNav =
     showMobileAppShell && (!isPlanckCodeRoute || isInformaticaProblemDetail)
-  const showMobileBottomNav = shouldShowMobileBottomNav(pathname, Boolean(user))
-  const mobileBottomNavVariant = isInformaticaProblemDetail ? "dark" : "light"
   const mobileDisplayName = profile?.nickname || profile?.name || "Student"
   const mobileTopBarContent = getMobileTopBarContent(pathname, mobileDisplayName)
   const showMobilePracticeSubjectSwitcher = Boolean(
     user &&
       isStudent &&
-      (isExerseazaHub ||
-        isProblemsCatalog ||
+      (isProblemsCatalog ||
         isMatematicaProblemsCatalog ||
         isInformaticaProblemsCatalog),
   )
@@ -712,8 +707,11 @@ export function Navigation({ disableShadow = false, mobileStudyMenu }: { disable
     }
     return () => document.body.classList.remove("mobile-app-shell")
   }, [showMobileAppShell])
-  const mobileStudyHeader = mobileStudyMenu && isStudent && pathname === "/dashboard"
-  const mobileShellNavSurfaceClass = mobileStudyHeader
+  const mobileStudyHeader = (pathname === "/dashboard" || isExerseazaHubPage || pathname === "/invata") &&
+    (studyLoading || loading || (mobileStudyMenu && isStudent))
+  const mobileShellNavSurfaceClass = pathname === "/invata"
+    ? "bg-white"
+    : mobileStudyHeader
     ? mobileStyles.topbar
     : showMobileAppShellNav
     ? isInformaticaProblemDetail
@@ -733,7 +731,8 @@ export function Navigation({ disableShadow = false, mobileStudyMenu }: { disable
   return (
     <>
       <div
-        className={`fixed top-0 left-0 right-0 z-[300] flex flex-col animate-slide-down transition-transform duration-300 ${
+        data-tab-header=""
+        className={`fixed top-0 left-0 right-0 z-[300] flex flex-col ${mobileStudyHeader ? "burger:animate-[slideDown_0.3s_ease-out]" : "animate-slide-down"} transition-transform duration-300 ${
           isHomepage && isNavbarHidden ? "-translate-y-full" : "translate-y-0"
         } ${navbarElevationClass}`}
       >
@@ -816,9 +815,17 @@ export function Navigation({ disableShadow = false, mobileStudyMenu }: { disable
                   </>
                 ) : mobileStudyHeader ? (
                   <div className="flex w-full min-w-0 items-center gap-2">
-                    {mobileStudyMenu}
+                    {studyLoading || loading ? (
+                      <div className={mobileStyles.title} aria-hidden="true">
+                        <BookOpen className="size-5 shrink-0 text-violet-600" />
+                        <span className="h-3 w-2/3 animate-pulse rounded bg-violet-100" />
+                        <ChevronDown className="ml-auto size-4 shrink-0" />
+                      </div>
+                    ) : mobileStudyMenu}
                     <div className={mobileStyles.counters}>
-                      <NavbarKeysStreak />
+                      {loading || !user ? (
+                        <span aria-hidden="true" className="mx-2 h-5 w-24 animate-pulse rounded-lg bg-violet-100" />
+                      ) : <NavbarKeysStreak />}
                     </div>
                   </div>
                 ) : showMobileAppShellNav ? (
@@ -848,7 +855,15 @@ export function Navigation({ disableShadow = false, mobileStudyMenu }: { disable
                         </Link>
                       ) : null}
                       <div className="flex min-w-0 flex-1 flex-col justify-center">
-                      {showMobilePracticeSubjectSwitcher ? (
+                      {isProblemsCatalog ? (
+                        <Link
+                          href="/exerseaza"
+                          aria-label="Înapoi la Exersează"
+                          className={`${MOBILE_BACK_BUTTON_CLASS} shrink-0`}
+                        >
+                          <ArrowLeft className="h-7 w-7" strokeWidth={2.25} />
+                        </Link>
+                      ) : showMobilePracticeSubjectSwitcher ? (
                         <PracticeSubjectSwitcher
                           currentSubject={mobilePracticeSubject}
                           size="navbar"
@@ -1417,7 +1432,6 @@ export function Navigation({ disableShadow = false, mobileStudyMenu }: { disable
 
         </nav>
       </div>
-      {showMobileBottomNav ? <MobileBottomNav variant={mobileBottomNavVariant} /> : null}
     </>
   )
 }

@@ -41,6 +41,12 @@
   box-shadow: 0 2px 0 #dbdbdb, 0 0 0 1px #dedede;
 }
 .tabs button:hover { color: #111 }
+.tabs.catalogTabs { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+@media (max-width: 639px) {
+  .tabs.catalogTabs { gap: 2px; padding: 4px }
+  .tabs.catalogTabs button { font-size: clamp(11px, 3.65cqw, 15px); gap: 5px; min-height: 29px }
+  .tabs.catalogTabs button svg { display: block; width: 1em; height: 1em }
+}
 .header {
   margin: 14px 0 0;
   padding: clamp(14px, 2cqw, 26px);
@@ -65,7 +71,7 @@
   border-radius: 12px;
   box-shadow: 0 3px #c3b4fa;
 }
-.tools a { background: #ddd4ff }
+.tools button[aria-haspopup="dialog"] { background: #ddd4ff }
 .scroll, .side { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #dedbd580 transparent }
 .scroll { flex: 1; padding-inline: 3px }
 .map { --size: clamp(50px, 6cqw, 68px); --gap: clamp(28px, 4cqw, 54px); padding: 24px 0 }

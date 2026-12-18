@@ -1,12 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useTabFreshness } from "@/hooks/use-tab-freshness"
+import { useEffect, useState, type ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import {
   ArrowRight,
   BookOpen,
-  ChevronRight,
   Clock,
   Library,
   Video,
@@ -14,7 +14,6 @@ import {
 import { useAuth } from "@/components/auth-provider"
 import { cn } from "@/lib/utils"
 import { MOBILE_BOTTOM_NAV_PADDING_CLASS } from "@/lib/mobile-app-nav"
-import { PracticeSubjectSwitcher } from "@/components/exerseaza/practice-subject-switcher"
 import { ExerseazaPregatirePromoCard } from "@/components/exerseaza/exerseaza-pregatire-promo-card"
 import { ExerseazaMonthCalendar } from "@/components/exerseaza/exerseaza-month-calendar"
 import { ExerseazaRecommendedProblems } from "@/components/exerseaza/exerseaza-recommended-problems"
@@ -25,16 +24,9 @@ import {
   getExerseazaCards,
   getExerseazaHubIntro,
   type ExerseazaCardConfig,
-  type ExerseazaCardId,
 } from "@/lib/exerseaza-config"
 import type { ExerseazaCounts, ExerseazaCountsBySubject } from "@/lib/exerseaza-counts"
-import {
-  isPracticeSubjectId,
-  practiceSubjectFromProfile,
-  type PracticeSubjectId,
-} from "@/lib/practice-subject"
-import { PRESS_SHRINK_CLASS } from "@/lib/press-shrink"
-import { PRACTICE_SUBJECT_CHANGE_EVENT } from "@/hooks/use-practice-subject-switcher"
+import { MobilePracticeOptions, OtherCatalogs } from "./mobile-practice-options"
 import type { UserAssignmentListItem } from "@/lib/classrooms/types"
 import { fetchFlashcardDeck } from "@/lib/learning-path-flashcard-client"
 import { CatalogDesktopSidebarDiscountOfferCard } from "@/components/catalog/catalog-desktop-sidebar-discount-offer-card"
@@ -70,34 +62,8 @@ const DESKTOP_TABS: {
 
 interface ExerseazaHubProps {
   countsBySubject: ExerseazaCountsBySubject
-  initialSubject: PracticeSubjectId
+  dailyProblem: ReactNode
   assignments?: UserAssignmentListItem[]
-}
-
-const MOBILE_CARD_ACCENTS: Record<
-  ExerseazaCardId,
-  { iconBg: string; iconColor: string; titleColor: string }
-> = {
-  exercitii: {
-    iconBg: "bg-[#dbeafe]",
-    iconColor: "text-[#1d4ed8]",
-    titleColor: "text-[#2563eb]",
-  },
-  grile: {
-    iconBg: "bg-[#ffedd5]",
-    iconColor: "text-[#c2410c]",
-    titleColor: "text-[#c2410c]",
-  },
-  teste: {
-    iconBg: "bg-[#fef3c7]",
-    iconColor: "text-[#b45309]",
-    titleColor: "text-[#92400e]",
-  },
-  flashcard: {
-    iconBg: "bg-[#d1fae5]",
-    iconColor: "text-[#047857]",
-    titleColor: "text-[#0f766e]",
-  },
 }
 
 function getCardCountLabel(
@@ -152,59 +118,6 @@ function CardImageArea({ card }: { card: ExerseazaCardConfig }) {
   )
 }
 
-function MobileCard({
-  card,
-  countLabel,
-}: {
-  card: ExerseazaCardConfig
-  countLabel: string
-}) {
-  const Icon = card.icon
-  const accent = MOBILE_CARD_ACCENTS[card.id]
-
-  const inner = (
-    <article
-      className={cn(
-        PRESS_SHRINK_CLASS,
-        "flex items-center gap-3 rounded-2xl border-2 border-[#e5e5e5] bg-white px-3.5 py-3.5",
-      )}
-    >
-      <span
-        className={cn(
-          "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
-          accent.iconBg,
-          accent.iconColor,
-        )}
-      >
-        <Icon className="h-5 w-5" strokeWidth={2} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <h2 className={cn("text-base font-bold", accent.titleColor)}>{card.title}</h2>
-        <p className="mt-0.5 text-sm text-[#9aa0a6]">{countLabel}</p>
-      </div>
-      <ChevronRight className="h-5 w-5 shrink-0 text-[#c4c7cc]" aria-hidden />
-    </article>
-  )
-
-  if (card.comingSoon || !card.href) {
-    return (
-      <div className="relative opacity-80" aria-disabled>
-        {inner}
-        <span className="absolute right-10 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#2c2f33]">
-          <Clock className="h-3 w-3" />
-          În curând
-        </span>
-      </div>
-    )
-  }
-
-  return (
-    <Link href={card.href} className="block">
-      {inner}
-    </Link>
-  )
-}
-
 function DesktopCard({
   card,
   countLabel,
@@ -233,7 +146,7 @@ function DesktopCard({
           </span>
         </div>
         <p className="mt-2 flex-1 text-sm leading-snug text-[#2c2f33]/75">{card.description}</p>
-        <div className="mt-3 flex items-center justify-between border-t border-[#0b0c0f]/8 pt-3">
+        <div className="mt-3 flex items-center justify-between border-t border-[#0b0c0f]/[0.08] pt-3">
           <span className="text-sm font-semibold text-[#2c2f33]">{countLabel}</span>
           {card.comingSoon ? (
             <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[#2c2f33]/55">
@@ -319,31 +232,22 @@ function SidebarTabs({
 }
 
 function BibliotecaPanel({
-  subject,
-  onSubjectSelected,
   counts,
   flashcardCount,
 }: {
-  subject: PracticeSubjectId
-  onSubjectSelected: (next: PracticeSubjectId) => void
-  counts: ExerseazaCountsBySubject[PracticeSubjectId]
+  counts: ExerseazaCounts
   flashcardCount: number | null
 }) {
-  const cards = getExerseazaCards(subject)
+  const cards = getExerseazaCards("fizica")
 
   return (
     <div className="space-y-6">
       <header className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-2">
           <h1 className="text-3xl font-bold text-[#0b0c0f] sm:text-4xl">Exersează</h1>
-          <p className="text-sm text-[#2c2f33]/75 sm:text-base">{getExerseazaHubIntro(subject)}</p>
+          <p className="text-sm text-[#2c2f33]/75 sm:text-base">{getExerseazaHubIntro("fizica")}</p>
         </div>
-        <PracticeSubjectSwitcher
-          currentSubject={subject}
-          navigateOnChange={false}
-          onSelected={onSubjectSelected}
-          className="shrink-0 pt-1"
-        />
+        <OtherCatalogs />
       </header>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.9fr)]">
@@ -368,33 +272,18 @@ function BibliotecaPanel({
 
 export function ExerseazaHub({
   countsBySubject,
-  initialSubject,
+  dailyProblem,
   assignments = [],
 }: ExerseazaHubProps) {
-  const { user, profile, loading: authLoading } = useAuth()
-  const [subject, setSubject] = useState<PracticeSubjectId>(initialSubject)
+  const { user, loading: authLoading } = useAuth()
+  const deckRead = useTabFreshness(user?.id ?? "")
   const [flashcardCount, setFlashcardCount] = useState<number | null>(null)
   const [activeTab, setActiveTab] = useState<ExerseazaDesktopTab>("biblioteca")
 
-  useEffect(() => {
-    if (!profile) return
-    setSubject(practiceSubjectFromProfile(profile))
-  }, [profile])
+  const counts = countsBySubject.fizica
 
   useEffect(() => {
-    const onSubjectChange = (event: Event) => {
-      const detail = (event as CustomEvent<unknown>).detail
-      if (isPracticeSubjectId(detail)) setSubject(detail)
-    }
-    window.addEventListener(PRACTICE_SUBJECT_CHANGE_EVENT, onSubjectChange)
-    return () => window.removeEventListener(PRACTICE_SUBJECT_CHANGE_EVENT, onSubjectChange)
-  }, [])
-
-  const counts = countsBySubject[subject]
-  const cards = getExerseazaCards(subject)
-
-  useEffect(() => {
-    if (authLoading) return
+    if (authLoading || deckRead.fresh()) return
 
     if (!user?.id) {
       setFlashcardCount(0)
@@ -408,6 +297,7 @@ export function ExerseazaHub({
         const data = await fetchFlashcardDeck()
         if (cancelled) return
         const cards = Array.isArray(data.cards) ? data.cards : []
+        deckRead.complete()
         setFlashcardCount(cards.length)
       } catch {
         if (!cancelled) setFlashcardCount(0)
@@ -417,10 +307,10 @@ export function ExerseazaHub({
     return () => {
       cancelled = true
     }
-  }, [authLoading, user?.id])
+  }, [authLoading, user?.id, deckRead])
 
   return (
-    <div data-insight-subject={subject} className="flex h-full min-h-0 flex-row">
+    <div data-insight-subject="fizica" className="flex h-full min-h-0 flex-row">
       <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[260px] flex-col bg-white lg:flex">
         <div className="catalog-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5">
           <SidebarTabs
@@ -434,7 +324,7 @@ export function ExerseazaHub({
       </aside>
 
       <div className="relative min-w-0 flex-1 lg:ml-[260px] h-full">
-        <div className="absolute inset-0 top-0 overflow-hidden bg-[#f5f4f2] lg:inset-[3px] lg:rounded-xl lg:bg-[#f5f4f2]">
+        <div className="absolute inset-0 top-0 overflow-hidden bg-[#f5f5ff] lg:inset-[3px] lg:rounded-xl lg:bg-[#f5f4f2]">
           <div
             className={cn(
               "catalog-problems-scroll h-full overflow-y-auto",
@@ -443,37 +333,17 @@ export function ExerseazaHub({
             )}
           >
             {/* Mobile layout */}
-            <div className="space-y-4 px-5 pb-12 pt-5 burger:mt-0 sm:px-8 lg:hidden">
-              <div className="flex items-start justify-between gap-3">
-                <h1 className="text-2xl font-bold tracking-tight text-[#2c2f33]">Exersează</h1>
-                {!user ? (
-                  <PracticeSubjectSwitcher
-                    currentSubject={subject}
-                    navigateOnChange={false}
-                    onSelected={setSubject}
-                    compact
-                    className="shrink-0"
-                  />
-                ) : null}
-              </div>
-              <ExerseazaRecommendedProblems subject={subject} />
-              <div className="flex flex-col gap-3 pt-1">
-                {cards.map((card) => (
-                  <MobileCard
-                    key={card.id}
-                    card={card}
-                    countLabel={getCardCountLabel(card, counts, flashcardCount)}
-                  />
-                ))}
-              </div>
-            </div>
+            <main className="mx-auto max-w-xl space-y-4 px-4 pb-12 pt-3 text-[#312d47] lg:hidden">
+              <h1 className="text-2xl font-bold tracking-tight">Exersează</h1>
+              {dailyProblem}
+              <MobilePracticeOptions countLabel={card => getCardCountLabel(card, counts, flashcardCount)} />
+              <ExerseazaRecommendedProblems subject="fizica" />
+            </main>
 
             {/* Desktop layout */}
             <div className="hidden px-5 pb-12 pt-0 sm:px-8 lg:block lg:px-10 lg:pt-10 xl:px-12">
               {activeTab === "biblioteca" ? (
                 <BibliotecaPanel
-                  subject={subject}
-                  onSubjectSelected={setSubject}
                   counts={counts}
                   flashcardCount={flashcardCount}
                 />

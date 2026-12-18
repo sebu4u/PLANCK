@@ -64,7 +64,7 @@ export function StudentCurrentPathCard({
   const shell = "flex min-h-0 flex-col rounded-3xl border-2 border-[#e5e5e5] bg-white p-4 shadow-[0_8px_20px_rgba(0,0,0,0.02)]"
 
   if (!path || !path.lessons.length) {
-    return <a className={shell + " font-bold text-violet-700"} href="/invata">Alege un traseu →</a>
+    return <a className={shell + " font-bold text-violet-700"} href="/invata?tab=trasee">Alege un traseu →</a>
   }
 
   const { chapter, lessons, snapshot, locked } = path
@@ -143,7 +143,7 @@ export function StudentCurrentPathCard({
           </DashboardDetailOverlay>
         </>
       ) : map}
-      <a href="/invata" className="shrink-0 py-2 text-center text-sm font-semibold text-[#666] hover:underline">Toate traseele</a>
+      <a href="/invata?tab=trasee" className="shrink-0 py-2 text-center text-sm font-semibold text-[#666] hover:underline">Toate traseele</a>
     </section>
   )
 }

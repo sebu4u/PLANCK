@@ -152,7 +152,7 @@ function LessonItemShellInner({
     itemNavigation?.nextItemHref ??
     (itemIndex < items.length ? `${lessonBaseHref}/${itemIndex + 1}` : lessonBaseHref)
   const prevItemHref =
-    itemNavigation?.prevItemHref ?? (itemIndex > 1 ? `${lessonBaseHref}/${itemIndex - 1}` : null)
+    itemNavigation ? itemNavigation.prevItemHref : (itemIndex > 1 ? `${lessonBaseHref}/${itemIndex - 1}` : null)
   const isLastItem = itemNavigation?.isLastItem ?? itemIndex >= items.length
   const shouldSkipMomentumToast = Boolean(
     isLastItem && itemNavigation?.usesFizicaLessonCompletionScreen,
@@ -389,6 +389,17 @@ function LessonItemShellInner({
         >
           <X className="h-5 w-5" />
         </button>
+
+        {prevItemHref && !flashcardFlow.isActive && (
+          <button
+            type="button"
+            onClick={() => void navigateToPrevItem()}
+            aria-label="Itemul anterior"
+            className="-mx-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#7c3aed] active:bg-violet-50 md:hidden"
+          >
+            <ChevronLeft className="h-6 w-6" strokeWidth={2.25} />
+          </button>
+        )}
 
         <div className="flex min-w-0 flex-1 justify-center px-2 sm:px-4">
           <div className="w-full max-w-[240px] sm:max-w-[340px]">

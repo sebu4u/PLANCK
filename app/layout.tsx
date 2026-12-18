@@ -19,6 +19,9 @@ import { EngagementNotificationToaster } from "@/components/engagement/notificat
 import { PersonalizedCourseGenerationProvider } from "@/components/invata/personalized-course-generation-context"
 import { PlanckCodeFloatingShell } from "@/components/planckcode-floating-shell"
 import { SubjectChangeCelebrationProvider } from "@/components/exerseaza/subject-change-celebration-provider"
+import { MobileTabPages } from "@/components/mobile-tab-pages"
+import { MobileBottomNavShell } from "@/components/mobile-bottom-nav"
+import { MobilePathProvider } from "@/components/dashboard/free-mobile/mobile-path-context"
 import { ProductGuideProvider } from "@/components/product-guide/product-guide-provider"
 import { PlanckPassSeasonIntroProvider } from "@/components/planckpass/planckpass-season-intro-gate"
 import { TeacherAssignmentTrayProvider } from "@/components/classrooms/teacher-assignment-tray"
@@ -134,7 +137,16 @@ export default function RootLayout({
                     <EngagementProvider>
                       <PersonalizedCourseGenerationProvider>
                         <PlanckCodeFloatingShell>
-                          <AuthSessionGate>{children}</AuthSessionGate>
+                          <AuthSessionGate>
+                            <MobilePathProvider>
+                              <div id="tab-viewport" className="contents">
+                                <div id="tab-page" className="contents">
+                                  <MobileTabPages>{children}</MobileTabPages>
+                                </div>
+                              </div>
+                              <MobileBottomNavShell />
+                            </MobilePathProvider>
+                          </AuthSessionGate>
                         </PlanckCodeFloatingShell>
                       </PersonalizedCourseGenerationProvider>
                     </EngagementProvider>

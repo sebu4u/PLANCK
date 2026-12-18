@@ -77,3 +77,9 @@ export function sortLearningPathChaptersForHub(
     return a.order_index - b.order_index
   })
 }
+
+export function sortPathCatalog(chapters: LearningPathHubChapter[], locked: ReadonlySet<string>) {
+  return [...chapters].sort((a, b) =>
+    Number(locked.has(a.id)) - Number(locked.has(b.id)) || a.order_index - b.order_index
+  )
+}

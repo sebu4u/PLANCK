@@ -1,5 +1,6 @@
 "use client"
 
+import { useTabFreshness } from "@/hooks/use-tab-freshness"
 import { useEffect, useState } from "react"
 import { BookOpen, CalendarDays, ClipboardCheck, GraduationCap } from "lucide-react"
 import { supabase } from "@/lib/supabaseClient"
@@ -91,10 +92,12 @@ async function countCompletedHomework(userId: string, signal: AbortSignal) {
 }
 
 export function ProfileActivityCard({ userId, grade }: { userId: string; grade?: string | number | null }) {
+  const activityRead = useTabFreshness(userId)
   const [activity, setActivity] = useState<ProfileActivity | null>(null)
   const [{ today, start }] = useState(getCalendar)
 
   useEffect(() => {
+    if (activityRead.fresh()) return
     const controller = new AbortController()
     const { signal } = controller
 
@@ -118,6 +121,7 @@ export function ProfileActivityCard({ userId, grade }: { userId: string; grade?:
       ])
 
       if (signal.aborted) return
+      if (!daily.error && !pathLessons.error && !catalogLessons.error && homework !== null) activityRead.complete()
       setActivity({
         days: daily.data,
         homework,
@@ -129,7 +133,7 @@ export function ProfileActivityCard({ userId, grade }: { userId: string; grade?:
 
     void load()
     return () => controller.abort()
-  }, [userId, start, today])
+  }, [userId, start, today, activityRead])
 
   const levels = new Map(activity?.days?.map((day) => [day.activity_date, day.activity_level]))
   const activeDays = activity?.days?.filter((day) => day.activity_level > 0).length
@@ -178,7 +182,7 @@ export function ProfileActivityCard({ userId, grade }: { userId: string; grade?:
                   <span className="row-start-5">Vin</span>
                   <span className="row-start-7">Dum</span>
                 </div>
-                <div className="grid w-full max-w-72 grid-flow-col grid-cols-13 grid-rows-7 gap-[3px]" aria-hidden="true">
+                <div className="grid w-full max-w-72 grid-flow-col grid-cols-[repeat(13,minmax(0,1fr))] grid-rows-7 gap-[3px]" aria-hidden="true">
                   {Array.from({ length: WEEKS * 7 }, (_, index) => {
                     const date = new Date(start + index * DAY_MS)
                     const day = date.toISOString().slice(0, 10)
@@ -202,7 +206,7 @@ export function ProfileActivityCard({ userId, grade }: { userId: string; grade?:
                 <span>{activeDays} {activeDays === 1 ? "zi activă" : "zile active"}</span>
                 <div className="flex items-center gap-1" aria-hidden="true">
                   <span>Mai puțin</span>
-                  {LEVELS.map((level) => <span key={level} className={cn("size-2.5 rounded-xs", level)} />)}
+                  {LEVELS.map((level) => <span key={level} className={cn("size-2.5 rounded-[2px]", level)} />)}
                   <span>Mai mult</span>
                 </div>
               </div>

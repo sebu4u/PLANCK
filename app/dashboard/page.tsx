@@ -1,3 +1,4 @@
+import { MobileTabPage } from "@/components/mobile-tab-pages"
 import { StudentHome } from "./student-home"
 import { TutoringCalendar, type CalendarParams } from "@/app/dashboard/tutoring-calendar"
 import { redirect } from "next/navigation"
@@ -7,7 +8,7 @@ import { normalizeUserType } from "@/lib/user-types"
 
 export default async function DashboardPage({ searchParams }: CalendarParams) {
   const calendar = await TutoringCalendar(searchParams, true)
-  if (calendar) return calendar
+  if (calendar) return <MobileTabPage href="/dashboard">{calendar}</MobileTabPage>
 
   const { profile } = await identity("/dashboard")
   if (profile?.is_mentor === true) {
@@ -25,5 +26,5 @@ export default async function DashboardPage({ searchParams }: CalendarParams) {
   }
 
   const tutoring = await StudentHome(await searchParams)
-  return tutoring ?? <DashboardAuth />
+  return <MobileTabPage href="/dashboard">{tutoring ?? <DashboardAuth />}</MobileTabPage>
 }

@@ -101,6 +101,8 @@ export function TopLoader() {
 						// Normalize href by removing query params and hash for comparison
 						const normalizedHref = href.split("?")[0].split("#")[0]
 						const normalizedPathname = pathnameRef.current.split("?")[0].split("#")[0]
+						if (normalizedHref.startsWith("/") && Array.from(document.querySelectorAll("[data-tab-view]"))
+							.some(view => view.getAttribute("data-tab-view") === normalizedHref)) return
 						
 						// If clicking on link to the same page, ensure loader completes if running
 						if (normalizedHref === normalizedPathname) {

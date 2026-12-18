@@ -75,7 +75,9 @@ export function LearningPathItemView({
   }
 
   const prevItemHref =
-    payload.prevItemHref ?? (itemIndex > 1 ? `${lessonBaseHref}/${itemIndex - 1}` : null)
+    payload.prevItemHref === undefined && itemIndex > 1
+      ? `${lessonBaseHref}/${itemIndex - 1}`
+      : payload.prevItemHref ?? null
 
   const exitHref = payload.isOnboardingLesson
     ? "/dashboard"

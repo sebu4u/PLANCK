@@ -4,14 +4,13 @@ import { resolveLearningPathHubChapterSplit } from "@/lib/learning-path-free-pla
 import {
   getLearningPathHubLessonsByChapterIds,
   getLearningPathLessonItemCountsByLessonIds,
-  getStartedLearningPathChapterLastActivityById,
   getUserPersonalizedLearningPathHubChapters,
 } from "@/lib/supabase-learning-paths"
 import {
   getCachedPublicLearningPathHubCatalog,
   getCachedPublicLearningPathLessonItemCounts,
 } from "@/lib/learning-path-hub-cache"
-import { getInvataPreferredSubjectForUser, sortLearningPathChaptersForHub } from "@/lib/learning-path-hub-ssr"
+import { sortPathCatalog } from "@/lib/learning-path-hub-order"
 import { createClient } from "@/lib/supabase/server"
 import { getLearningPathKeySnapshot, lockedOfficialChapterIds } from "@/lib/learning-path-keys"
 
@@ -39,10 +38,8 @@ export async function GET(_req: NextRequest) {
       return noStoreJson({ error: "Necesită autentificare." }, { status: 401 })
     }
 
-    const [personalizedChapters, preferredSubject, startedLastActivityByChapterId, keySnapshot] = await Promise.all([
+    const [personalizedChapters, keySnapshot] = await Promise.all([
       getUserPersonalizedLearningPathHubChapters(user.id, supabase),
-      getInvataPreferredSubjectForUser(supabase, user),
-      getStartedLearningPathChapterLastActivityById(supabase, user.id),
       getLearningPathKeySnapshot(supabase, user),
     ])
 
@@ -56,12 +53,7 @@ export async function GET(_req: NextRequest) {
     const publicChapterIdSet = new Set(publicCatalog.chapters.map((chapter) => chapter.id))
     const catalogChapters = [...personalizedChapters, ...publicCatalog.chapters]
     const lockedChapterIds = lockedOfficialChapterIds(catalogChapters, keySnapshot, true)
-    const chapters = sortLearningPathChaptersForHub(
-      catalogChapters,
-      preferredSubject,
-      startedLastActivityByChapterId,
-      { lockedChapterIds, unlockedChapterIds: keySnapshot.unlockedChapterIds },
-    )
+    const chapters = sortPathCatalog(catalogChapters, new Set(lockedChapterIds))
     const lessonsByChapter = {
       ...publicCatalog.lessonsByChapter,
       ...personalizedLessonsByChapter,
@@ -97,8 +89,6 @@ export async function GET(_req: NextRequest) {
       spareKeys: keySnapshot.spareKeys,
       unlimitedKeys: keySnapshot.unlimitedKeys,
       lessonProgressByLessonId,
-      preferredSubject,
-      startedLastActivityByChapterId,
     })
   } catch (error) {
     logger.error("[invata/hub-session] load failed:", error)

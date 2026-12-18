@@ -19,9 +19,11 @@ import { dashboardPathHref, pathErrorMessage, type DashboardPath } from "./free-
 import { DashboardGradeChart } from "./cards/dashboard-grade-chart"
 import { DashboardRankCard } from "./cards/dashboard-rank-card"
 import { StudyPlanProblemsPanel } from "./cards/dashboard-study-plan-column"
+import { MobilePathMenu } from "./free-mobile/mobile-path-menu"
 import styles from "./desktop-study.module.css"
 
 interface Props {
+  pathMenu: React.ComponentProps<typeof MobilePathMenu>
   path: DashboardPath | null
   plan: DiagnosticRoadmap | null
   userId: string
@@ -98,9 +100,9 @@ export function DesktopStudyDashboard(props: Props) {
   )
 }
 
-type PanelProps = Pick<Props, "path" | "plan" | "userId" | "profileGrade" | "subject" | "hideDiagnostic"> & { mobile?: boolean }
+type PanelProps = Pick<Props, "path" | "plan" | "userId" | "profileGrade" | "subject" | "hideDiagnostic"> & { mobile?: boolean; pathMenu?: Props["pathMenu"] }
 
-export function StudyPanel({ path, plan, userId, profileGrade, subject, hideDiagnostic, mobile = false }: PanelProps) {
+export function StudyPanel({ pathMenu, path, plan, userId, profileGrade, subject, hideDiagnostic, mobile = false }: PanelProps) {
   const [tab, setTab] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -189,13 +191,13 @@ export function StudyPanel({ path, plan, userId, profileGrade, subject, hideDiag
                     aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
                     <ChevronDown size={20} className={expanded ? "rotate-180" : ""} />
                   </button>
-                ) : <a className={styles.toggle} href="/invata" aria-label="Alege un traseu"><ArrowRight /></a>
+                ) : <a className={styles.toggle} href="/invata?tab=trasee" aria-label="Alege un traseu"><ArrowRight /></a>
               ) : <div className={styles.tools}>
                 {!!steps.length && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
                   <Route size={16} />{expanded ? "Închide lista" : hasPlan ? "Vezi planul de studiu" : "Vezi lecțiile"}
                   <ChevronDown size={16} className={expanded ? "rotate-180" : ""} />
                 </button>}
-                <a href="/invata"><Shuffle size={16} />Schimbă traseul</a>
+                {pathMenu && <MobilePathMenu {...pathMenu} desktopTrigger={<><Shuffle size={16} />Schimbă traseul</>} />}
               </div>}
             </header>
             <div className={styles.scroll} ref={viewport}>
@@ -260,7 +262,7 @@ export function StudyPanel({ path, plan, userId, profileGrade, subject, hideDiag
                   ))}
                 </ol>
               )}
-              {mobile && <a className={styles.notice} href="/invata"><Shuffle size={17} />Schimbă traseul <ArrowRight size={18} /></a>}
+              {mobile && <a className={styles.notice} href="/invata?tab=trasee"><Shuffle size={17} />Schimbă traseul <ArrowRight size={18} /></a>}
               <InvataPersonalizedCourseEntry className="mx-auto my-6 w-full max-w-2xl" />
             </div>
           </>

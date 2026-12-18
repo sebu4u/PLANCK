@@ -19,13 +19,6 @@ import {
   writeStoredInvataHubTab,
   type InvataHubTab,
 } from "@/lib/invata-hub-tab"
-import {
-  DEFAULT_INVATA_SUBJECT_FILTER,
-  readStoredInvataSubjectFilter,
-  writeStoredInvataSubjectFilter,
-  type InvataSubjectFilter,
-  type InvataSubjectId,
-} from "@/lib/invata-config"
 import type {
   LearningPathHubChapter,
   LearningPathHubLesson,
@@ -36,20 +29,15 @@ interface InvataHubPageClientProps {
   archivedChapters: LearningPathHubChapter[]
   lessonsByChapter: Record<string, LearningPathHubLesson[]>
   lockedChapterIds: string[]
-  unlockedChapterIds?: string[]
   spareKeys?: number | null
   unlimitedKeys?: boolean
   lessonProgressByLessonId: LessonProgressByLessonId
-  preferredSubject?: InvataSubjectId | null
-  startedLastActivityByChapterId?: Record<string, number>
 }
 
 function HubLearningPaths({
-  subjectFilter,
   showChapterIndicator = false,
   ...props
 }: InvataHubPageClientProps & {
-  subjectFilter: InvataSubjectFilter
   showChapterIndicator?: boolean
 }) {
   return (
@@ -58,14 +46,10 @@ function HubLearningPaths({
       archivedChapters={props.archivedChapters}
       lessonsByChapter={props.lessonsByChapter}
       lockedChapterIds={props.lockedChapterIds}
-      unlockedChapterIds={props.unlockedChapterIds}
       spareKeys={props.spareKeys}
       unlimitedKeys={props.unlimitedKeys}
       completedLessonIds={[]}
       lessonProgressByLessonId={props.lessonProgressByLessonId}
-      preferredSubject={props.preferredSubject}
-      startedLastActivityByChapterId={props.startedLastActivityByChapterId}
-      subjectFilter={subjectFilter}
       showChapterIndicator={showChapterIndicator}
     />
   )
@@ -95,46 +79,23 @@ function useInvataHubTab() {
   return { tab, selectTab }
 }
 
-function useInvataSubjectFilter() {
-  const [subjectFilter, setSubjectFilter] = useState<InvataSubjectFilter>(
-    DEFAULT_INVATA_SUBJECT_FILTER,
-  )
-
-  useLayoutEffect(() => {
-    setSubjectFilter(readStoredInvataSubjectFilter())
-  }, [])
-
-  const selectSubjectFilter = (next: InvataSubjectFilter) => {
-    setSubjectFilter(next)
-    writeStoredInvataSubjectFilter(next)
-  }
-
-  return { subjectFilter, selectSubjectFilter }
-}
-
 export function InvataHubPageClient(props: InvataHubPageClientProps) {
   const { tab, selectTab } = useInvataHubTab()
-  const { subjectFilter, selectSubjectFilter } = useInvataSubjectFilter()
   const showTrasee = tab === "trasee"
 
   return (
     <>
-      <div data-insight-subject={subjectFilter} data-insight-activity={tab} className="sm:hidden">
+      <div data-insight-activity={tab} className="sm:hidden">
         <InvataHubMain>
           <div className="px-5 pt-5">
             <InvataHubTabBar
               value={tab}
               onChange={selectTab}
-              subjectFilter={subjectFilter}
-              onSubjectFilterChange={selectSubjectFilter}
               className="mb-4"
             />
 
             {showTrasee ? (
-              <>
-                <InvataPersonalizedCourseEntry className="mb-6" />
-                <HubLearningPaths {...props} subjectFilter={subjectFilter} />
-              </>
+              <HubLearningPaths {...props} />
             ) : (
               <InvataHubLectiiPanel compact className="pb-14" />
             )}
@@ -148,8 +109,6 @@ export function InvataHubPageClient(props: InvataHubPageClientProps) {
             <InvataHubTabBar
               value={tab}
               onChange={selectTab}
-              subjectFilter={subjectFilter}
-              onSubjectFilterChange={selectSubjectFilter}
               className="mb-6"
             />
 
@@ -171,7 +130,6 @@ export function InvataHubPageClient(props: InvataHubPageClientProps) {
                 </header>
                 <HubLearningPaths
                   {...props}
-                  subjectFilter={subjectFilter}
                   showChapterIndicator
                 />
                 <InvataSeoIntro />

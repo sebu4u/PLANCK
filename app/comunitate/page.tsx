@@ -1,3 +1,4 @@
+import { MobileTabPage } from "@/components/mobile-tab-pages"
 import { identity, roster } from "./meditatii/data"
 import type { Metadata } from "next"
 import { Navigation } from "@/components/navigation"
@@ -24,7 +25,7 @@ export default async function CommunityPage() {
   const classroomIds = new Set(classrooms.filter(({ archived_at }) => !archived_at).map(({ id }) => id))
 
   return (
-    <>
+    <MobileTabPage href="/comunitate">
       <Navigation />
       <main className={cn("min-h-dvh bg-[#f5f4f2] pt-14 burger:h-dvh burger:min-h-0 burger:overflow-hidden burger:pt-16", MOBILE_BOTTOM_NAV_PADDING_CLASS)}>
         <CommunityHub
@@ -38,6 +39,6 @@ export default async function CommunityPage() {
             }))}
         />
       </main>
-    </>
+    </MobileTabPage>
   )
 }

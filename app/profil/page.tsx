@@ -1,5 +1,7 @@
 'use client';
 
+import { useTabFreshness } from "@/hooks/use-tab-freshness"
+import { MobileTabPage } from "@/components/mobile-tab-pages"
 import React, { useEffect, useRef, useState } from "react";
 import { PLAN_KEY } from "@/lib/bac-check";
 import { useAuth } from "@/components/auth-provider";
@@ -50,6 +52,8 @@ const ProfilPage = () => {
   const { toastUnverified } = useResendConfirmationEmail();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const profileRead = useTabFreshness(user?.id ?? "")
+  const statsRead = useTabFreshness(user?.id ?? "")
   const [profile, setProfile] = useState<any>(null);
   const [bio, setBio] = useState("");
   const [bioEdit, setBioEdit] = useState(false);
@@ -100,15 +104,16 @@ const ProfilPage = () => {
   };
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || profileRead.fresh()) return;
     const fetchProfile = async () => {
-      setProfileLoading(true);
+      if (!profile) setProfileLoading(true);
       const { data, error } = await supabase
         .from("profiles")
         .select("name, bio, user_icon, nickname")
         .eq("user_id", user.id)
         .single();
       if (data) {
+        profileRead.complete();
         setProfile(data);
         setBio(data.bio || "");
         setAvatarUrl(data.user_icon || "");
@@ -117,12 +122,12 @@ const ProfilPage = () => {
       setProfileLoading(false);
     };
     fetchProfile();
-  }, [user]);
+  }, [user, profileRead]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || statsRead.fresh()) return;
     const fetchUserStats = async () => {
-      setStatsLoading(true);
+      if (!userStats) setStatsLoading(true);
       const { error: streakRpcError } = await supabase.rpc('check_and_reset_streak_if_needed', {
         user_uuid: user.id,
       })
@@ -136,6 +141,7 @@ const ProfilPage = () => {
         .single();
 
       if (data) {
+        statsRead.complete();
         setUserStats(data);
       } else {
         // Default stats if not found
@@ -150,7 +156,7 @@ const ProfilPage = () => {
       setStatsLoading(false);
     };
     fetchUserStats();
-  }, [user]);
+  }, [user, statsRead]);
 
   const handleBioSave = async () => {
     if (!user) return;
@@ -204,6 +210,7 @@ const ProfilPage = () => {
         .eq("user_id", user.id)
         .single();
       if (data) {
+        profileRead.complete();
         setProfile(data);
         setAvatarUrl(data.user_icon || publicUrl);
         toast({ title: 'Poza de profil a fost actualizată!' });
@@ -532,4 +539,6 @@ const ProfilPage = () => {
   );
 };
 
-export default ProfilPage;
+export default function ProfileTab() {
+  return <MobileTabPage href="/profil"><ProfilPage /></MobileTabPage>
+}

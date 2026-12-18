@@ -1,10 +1,10 @@
-export const INVATA_HUB_TABS = ["trasee", "lectii"] as const
+export const INVATA_HUB_TABS = ["lectii", "trasee"] as const
 
 export type InvataHubTab = (typeof INVATA_HUB_TABS)[number]
 
 export const INVATA_HUB_TAB_STORAGE_KEY = "invata-hub-tab"
 
-export const DEFAULT_INVATA_HUB_TAB: InvataHubTab = "trasee"
+export const DEFAULT_INVATA_HUB_TAB: InvataHubTab = "lectii"
 
 export function isInvataHubTab(value: unknown): value is InvataHubTab {
   return value === "trasee" || value === "lectii"
