@@ -394,8 +394,9 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
     await goToItemIndex(payload.itemIndex + 1, { urlMode: "push", direction: "forward" })
   }, [goToItem, goToItemIndex, openLessonCompletion, payload, user])
 
-  const dismissLessonCompletion = useCallback(() => {
+  const dismissLessonCompletion = useCallback((destination?: "/dashboard") => {
     const exitHref =
+      destination ??
       completionExitHref ??
       (payload.isOnboardingLesson ? resolveOnboardingFinishHref(!user) : payload.nextItemHref)
     setShowLessonCompletion(false)

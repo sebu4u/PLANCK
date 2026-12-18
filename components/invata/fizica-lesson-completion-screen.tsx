@@ -15,7 +15,7 @@ interface FizicaLessonCompletionScreenProps {
   totalElo: number
   /** Learning-path item IDs for this lesson — used to sum XP and animate PlanckPass. */
   itemIds: string[]
-  onContinue: () => void
+  onContinue: (destination?: "/dashboard") => void
   /** Adds a final "ofertă unică" phase after the PlanckPass screen (onboarding custom lessons only). */
   showOfferPhase?: boolean
   dailyLessonId?: string
@@ -84,7 +84,7 @@ export function FizicaLessonCompletionScreen({
   }
 
   if (screen === "offer") {
-    if (showDailyOffer) return <DailyLessonOffer onClose={onContinue} />
+    if (showDailyOffer) return <DailyLessonOffer onClose={() => onContinue("/dashboard")} />
     return <OnboardingLessonOfferPhase onDecline={onContinue} />
   }
 
