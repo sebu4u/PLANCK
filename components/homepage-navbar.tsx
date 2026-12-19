@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { useState } from "react"
 import { DesktopNavHoverLink } from "@/components/desktop-nav-hover-link"
 import { Rocket, BookOpen, Calculator, ListChecks, FlaskConical, Video, FileText, Atom, Thermometer, Zap, Focus, GraduationCap, Waves } from "lucide-react"
@@ -45,6 +46,7 @@ const menus = [
 ]
 
 export function PhysicsHomeLinks() {
+  const pathname = usePathname()
   const [open, setOpen] = useState<string | null>(null)
   return (
     <div className="relative ml-6 mr-auto hidden h-full items-stretch gap-1 lg:flex">
@@ -52,6 +54,9 @@ export function PhysicsHomeLinks() {
         <DesktopNavHoverLink
           key={menu.href}
           {...menu}
+          items={pathname === "/" ? menu.items : menu.items.map(item =>
+            item.href.startsWith("#") ? { ...item, href: `/${item.href}` } : item
+          )}
           alignToGroup
           active={false}
           useLightNav

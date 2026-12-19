@@ -19,7 +19,7 @@ export default function AboutPage() {
         id="breadcrumbs-despre"
       />
       <DesprePageClient />
-      <Footer />
+      <Footer homepage backgroundColor="bg-[#111111]" borderColor="border-white/10" />
     </>
   )
 }

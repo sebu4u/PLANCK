@@ -11,12 +11,14 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react"
 import { motion, useMotionValue, useTransform, animate } from "framer-motion"
+import { usePlanckPass } from "@/hooks/use-planckpass"
 import { cn } from "@/lib/utils"
 import { PLANCKPASS_EXPANDED_BODY_CLASS, PLANCKPASS_EXPANDED_HEIGHT } from "./planckpass-layout"
 import { PlanckPassSection } from "./planckpass-section"
 
 const STORAGE_KEY = "planckpass-collapsed"
 const COLLAPSED_HEIGHT = 0
+const PREVIEW_HEIGHT = 32
 const SNAP_THRESHOLD = 56
 const PULL_DISTANCE = 90
 const SCROLL_CLOSE_SECONDS = 0.6
@@ -37,6 +39,8 @@ export function PlanckPassMobileShell({ children, className }: PlanckPassMobileS
       return true
     }
   })
+  const pass = usePlanckPass()
+  const showClaim = collapsed && pass.state.tiers.some((tier) => tier.claimable)
   const [ready, setReady] = useState(false)
   const [contentInteractive, setContentInteractive] = useState(true)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -50,10 +54,10 @@ export function PlanckPassMobileShell({ children, className }: PlanckPassMobileS
   const passHeight = useMotionValue(
     collapsed ? COLLAPSED_HEIGHT : PLANCKPASS_EXPANDED_HEIGHT,
   )
-  const passOpacity = useTransform(
-    passHeight,
-    [0, PLANCKPASS_EXPANDED_HEIGHT * 0.35, PLANCKPASS_EXPANDED_HEIGHT],
-    [0, 0.4, 1],
+  const previewHeight = useMotionValue(0)
+  const visibleHeight = useTransform(() => Math.max(passHeight.get(), previewHeight.get()))
+  const passOpacity = useTransform(() =>
+    Math.min(1, Math.max(passHeight.get() / PLANCKPASS_EXPANDED_HEIGHT, previewHeight.get() / PREVIEW_HEIGHT)),
   )
 
   useEffect(() => {
@@ -82,6 +86,38 @@ export function PlanckPassMobileShell({ children, className }: PlanckPassMobileS
       }
     }
   }, [collapsed])
+
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!showClaim || !atTop || !ready || !scroller) return
+
+    const media = window.matchMedia("(max-width: 767px) and (prefers-reduced-motion: no-preference)")
+    let timer: number | undefined
+    const stop = () => {
+      window.clearInterval(timer)
+      previewHeight.stop()
+      previewHeight.set(0)
+    }
+    const sync = () => {
+      stop()
+      if (!media.matches || document.hidden) return
+      timer = window.setInterval(() => {
+        if (dragging.current || scroller.scrollTop > 0 || !scroller.clientHeight || passHeight.isAnimating()) return
+        animate(previewHeight, [0, PREVIEW_HEIGHT, 0], {
+          duration: 0.72,
+          ease: "easeInOut",
+        })
+      }, 3000)
+    }
+    sync()
+    media.addEventListener("change", sync)
+    document.addEventListener("visibilitychange", sync)
+    return () => {
+      stop()
+      media.removeEventListener("change", sync)
+      document.removeEventListener("visibilitychange", sync)
+    }
+  }, [showClaim, atTop, ready, passHeight, previewHeight])
 
   const armClickSuppress = useCallback(() => {
     suppressClicksUntil.current = Date.now() + CLICK_SUPPRESS_MS
@@ -200,11 +236,14 @@ export function PlanckPassMobileShell({ children, className }: PlanckPassMobileS
       e.stopPropagation()
       e.currentTarget.setPointerCapture(e.pointerId)
       passHeight.stop()
+      previewHeight.stop()
+      passHeight.set(Math.max(passHeight.get(), previewHeight.get()))
+      previewHeight.set(0)
       dragging.current = true
       dragStartY.current = e.clientY
       dragStartHeight.current = passHeight.get()
     },
-    [passHeight],
+    [passHeight, previewHeight],
   )
 
   const onHandlePointerMove = useCallback(
@@ -275,7 +314,7 @@ export function PlanckPassMobileShell({ children, className }: PlanckPassMobileS
     >
       <motion.div
         className="relative shrink-0 overflow-hidden"
-        style={{ height: ready ? passHeight : COLLAPSED_HEIGHT, opacity: passOpacity }}
+        style={{ height: ready ? visibleHeight : COLLAPSED_HEIGHT, opacity: passOpacity }}
       >
         <div
           className={cn(
@@ -285,15 +324,16 @@ export function PlanckPassMobileShell({ children, className }: PlanckPassMobileS
           style={{ height: PLANCKPASS_EXPANDED_HEIGHT }}
           onClickCapture={onContentClickCapture}
         >
-          <PlanckPassSection expanded={!collapsed} />
+          <PlanckPassSection pass={pass} expanded={!collapsed} />
         </div>
       </motion.div>
 
-      {/* White dashboard sheet — rounded only while pass is open */}
       <div
         className={cn(
           mobileStyles.surface,
-          "relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden transition-[border-radius,box-shadow] duration-500 motion-reduce:transition-none",
+          showClaim && mobileStyles.claimReady,
+          showClaim && !atTop && mobileStyles.claimScrolled,
+          "relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden transition-[border-radius,box-shadow,background-color] duration-500 motion-reduce:transition-none",
           !collapsed && "rounded-t-[2.25rem] shadow-[0_-8px_24px_rgba(26,10,74,0.22)]",
         )}
       >
@@ -318,11 +358,11 @@ export function PlanckPassMobileShell({ children, className }: PlanckPassMobileS
             role="button"
             inert={!atTop}
             tabIndex={atTop ? 0 : -1}
-            aria-label={collapsed ? "Extinde PlanckPass" : "Restrânge PlanckPass"}
+            aria-label={showClaim ? "Deschide PlanckPass pentru a revendica recompensa" : collapsed ? "Extinde PlanckPass" : "Restrânge PlanckPass"}
             aria-expanded={!collapsed}
             className={cn(
               "flex cursor-grab touch-none flex-col items-center py-2 active:cursor-grabbing",
-              !atTop && "invisible",
+              !atTop && !showClaim && "invisible",
             )}
             onPointerDown={onHandlePointerDown}
             onPointerMove={onHandlePointerMove}
@@ -340,7 +380,11 @@ export function PlanckPassMobileShell({ children, className }: PlanckPassMobileS
               }
             }}
           >
-            <div className="h-1.5 w-12 rounded-full bg-[#d4d4d8]" />
+            {showClaim ? (
+              <span className={mobileStyles.claimLabel}>REVENDICĂ</span>
+            ) : (
+              <div className="h-1.5 w-12 rounded-full bg-[#d4d4d8]" />
+            )}
             <span className={cn(
               "overflow-hidden text-[10px] font-semibold uppercase tracking-wider text-[#777] transition-[height,opacity] duration-500 motion-reduce:transition-none",
               collapsed ? "h-0 opacity-0" : "h-5 opacity-100",

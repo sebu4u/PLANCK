@@ -47,6 +47,10 @@ export const LEARNING_PATHS_TITLE =
 export const LEARNING_PATHS_DESCRIPTION =
   "Parcurge trasee structurate pe capitole, lecții și itemi (video, grile, probleme, teste) pentru fizică, matematică, informatică și biologie. Pregătire pentru notă la clasă, BAC, admitere și olimpiade."
 
+export const ABOUT_TITLE = "Despre PLANCK – echipa și metoda de învățare"
+export const ABOUT_DESCRIPTION =
+  "Descoperă echipa PLANCK și cum te pregătești pentru BAC la fizică prin lecții, simulări interactive, probleme explicate, grile și meditații online."
+
 export const HOME_TITLE = "Pregătire pentru BAC la fizică"
 
 export const HOME_DESCRIPTION =
@@ -70,7 +74,7 @@ export const INSIGHT_DESCRIPTION =
   "Planck Insight este asistentul tău AI pentru toate materiile din traseele Planck. Obține explicații pas cu pas, rezolvă probleme și înțelege concepte — ghidare socratică, nu răspunsuri directe."
 
 export const PLATFORM_STATS = {
-  activeUsers: "1.000+",
+  activeUsers: "20.000+",
   quizCount: QUIZ_COUNT,
   videoSolutions: VIDEO_SOLUTIONS_COUNT,
   videoLessons: "200+",

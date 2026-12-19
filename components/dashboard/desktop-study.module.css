@@ -384,3 +384,48 @@
   .mobile .map .pair:nth-child(2) article:first-of-type { animation-delay: 190ms }
   .mobile .map .pair:first-child article:nth-of-type(2) { animation-delay: 120ms }
 }
+
+.header.trialButton {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+  min-height: calc(52px + clamp(28px, 4cqw, 52px));
+  padding-right: clamp(100px, 13cqw, 148px);
+  text-align: left;
+  line-height: 1.18;
+  background: linear-gradient(110deg, #ffe1e6, #ffb7bf 65%, #ff9da7);
+  color: #741b33;
+  cursor: pointer;
+}
+.trialButton:disabled { cursor: progress }
+.trialButton:focus-visible { outline: 3px solid #ae3058; outline-offset: 2px }
+.trialButton strong { display: block; font-size: clamp(16px, 2.2cqw, 24px); font-weight: 800 }
+.trialAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 4px 10px;
+  background: white;
+  color: #aa123d;
+  border-radius: 12px;
+  font-size: clamp(12px, 1.5cqw, 15px);
+  font-weight: 750;
+}
+.trialAction svg { flex-shrink: 0 }
+.trialButton:hover .trialAction { background: #fff0f4 }
+.trialButton:active .trialAction { transform: translateY(1px) }
+.trialArt {
+  position: absolute;
+  right: 4%;
+  top: 50%;
+  transform: translateY(-50%) rotate(5deg);
+  width: clamp(64px, 9cqw, 98px);
+  height: 92%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 4px #78002f40);
+}
+.mobile .header.trialButton { min-height: 76px; padding: 10px clamp(78px, 24cqw, 108px) 10px 16px }
+.mobile .trialButton strong { font-size: clamp(14px, 4.1cqw, 18px) }
+.mobile .trialAction { font-size: clamp(11px, 3.2cqw, 13px); padding: 4px 7px }
+.mobile .trialArt { width: clamp(60px, 20cqw, 88px); height: 90% }

@@ -7,6 +7,7 @@ import { MobilePathMenu } from "./free-mobile/mobile-path-menu"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
+import { useDailyLessonUsed } from "@/hooks/use-daily-lesson-used"
 import { useSubscriptionPlan } from "@/hooks/use-subscription-plan"
 import { supabase } from "@/lib/supabaseClient"
 import { Navigation } from "@/components/navigation"
@@ -61,6 +62,7 @@ export function DashboardAuth() {
   const router = useRouter()
   const { user, loading: authLoading, profile, isStudent, isAdmin, isDev, profileSyncedUserId } = useAuth()
   const { isPaid } = useSubscriptionPlan()
+  const dailyLessonUsed = useDailyLessonUsed(isStudent && !isPaid && !isAdmin && !isDev ? user?.id : undefined)
   const { setBlocked: setProductGuideBlocked } = useProductGuideBlocking()
   const { isOpen: showPlanckPassIntro, isPending: planckPassIntroPending } = usePlanckPassIntro()
   const dashboardRead = useTabFreshness(JSON.stringify([user?.id, profile?.grade, profile?.preferred_materie]))
@@ -570,7 +572,7 @@ export function DashboardAuth() {
   const studyPlanPending = isStudent && studyRoadmap === undefined
 
   // Keep navigation available while the study plan loads.
-  if (authLoading || profilePending || loading || !dashboardData || studyPlanPending) {
+  if (authLoading || profilePending || loading || !dashboardData || studyPlanPending || dailyLessonUsed === null) {
     return <DashboardLoading />
   }
 
@@ -625,6 +627,7 @@ export function DashboardAuth() {
                 <div className="mx-auto flex h-full min-h-0 w-full flex-col">
                   <PlanckPassMobileShell>
                     <FreeMobileDashboard
+                      dailyLessonUsed={dailyLessonUsed}
                       path={displayedPath}
                       rank={dashboardData.stats.rank}
                       problemsSolvedTotal={dashboardData.stats.problems_solved_total}
@@ -642,6 +645,7 @@ export function DashboardAuth() {
           {/* Desktop — PlanckPass right panel (free + paid) */}
           <PlanckPassDesktopShell className="hidden md:flex flex-1 min-h-0 w-full">
             <DesktopStudyDashboard
+              dailyLessonUsed={dailyLessonUsed}
               path={displayedPath}
               plan={displayedPlan}
               pathMenu={pathMenuProps}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
-import { usePlanckPass } from "@/hooks/use-planckpass"
+import type { usePlanckPass } from "@/hooks/use-planckpass"
 import type { PlanckPassTier } from "@/lib/planckpass/types"
 import { PlanckPassBgPattern } from "./planckpass-bg-pattern"
 import { PlanckPassClaimReveal } from "./planckpass-claim-reveal"
@@ -20,14 +20,15 @@ import {
 import { PlanckPassXpInfo } from "./planckpass-xp-info"
 
 interface PlanckPassSectionProps {
+  pass: ReturnType<typeof usePlanckPass>
   className?: string
   /** When false (sheet collapsed), XP bar must not open the info card. */
   expanded?: boolean
 }
 
-export function PlanckPassSection({ className, expanded = true }: PlanckPassSectionProps) {
+export function PlanckPassSection({ pass, className, expanded = true }: PlanckPassSectionProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
-  const { state, loading, claiming, reveal, claim, dismissReveal, error } = usePlanckPass()
+  const { state, loading, claiming, reveal, claim, dismissReveal, error } = pass
   const [previewTier, setPreviewTier] = useState<PlanckPassTier | null>(null)
   const [xpInfoOpen, setXpInfoOpen] = useState(false)
 

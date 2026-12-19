@@ -15,6 +15,7 @@ import type { DashboardPath } from "./student-current-path-card"
 import { StudentLeaderboardCard } from "./student-leaderboard-card"
 
 interface FreeMobileDashboardProps {
+  dailyLessonUsed: boolean
   path: DashboardPath | null
   rank: string
   problemsSolvedTotal: number
@@ -23,7 +24,7 @@ interface FreeMobileDashboardProps {
 }
 
 export function FreeMobileDashboard({
-  path, rank, problemsSolvedTotal, hideDiagnosticStart = false, studyRoadmap = null,
+  dailyLessonUsed, path, rank, problemsSolvedTotal, hideDiagnosticStart = false, studyRoadmap = null,
 }: FreeMobileDashboardProps) {
   const { user, profile, userElo } = useAuth()
   const [targetGrade, setTargetGrade] = useState<number | null>(null)
@@ -69,7 +70,7 @@ export function FreeMobileDashboard({
         <p className="my-4 text-sm font-bold">Probleme rezolvate · {problemsSolvedTotal}</p>
         <StudentLeaderboardCard studentName={profile?.nickname || profile?.name || "Tu"} elo={elo} rank={rank} />
       </MobileStatSheet>
-      <StudyPanel mobile key={studyRoadmap?.current?.href ?? path?.chapter.id}
+      <StudyPanel mobile dailyLessonUsed={dailyLessonUsed} key={studyRoadmap?.current?.href ?? path?.chapter.id}
         plan={studyRoadmap} path={path} userId={user?.id ?? ""} profileGrade={profile?.grade}
         subject={practiceSubjectFromProfile(profile)} hideDiagnostic={hideDiagnosticStart} />
     </div>

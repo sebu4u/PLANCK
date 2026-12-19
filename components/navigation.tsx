@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import mobileStyles from "@/components/dashboard/free-mobile/mobile-dashboard.module.css"
 import {
   useCallback,
@@ -712,7 +713,7 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
   const mobileShellNavSurfaceClass = pathname === "/invata"
     ? "bg-white"
     : mobileStudyHeader
-    ? mobileStyles.topbar
+    ? cn(mobileStyles.topbar, pathname === "/dashboard" && mobileStyles.dashboardTopbar)
     : showMobileAppShellNav
     ? isInformaticaProblemDetail
       ? "bg-[#ffffff] border-gray-200 burger:bg-[#181818] burger:border-gray-600"

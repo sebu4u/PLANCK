@@ -1,4 +1,6 @@
 import {
+  ABOUT_TITLE,
+  ABOUT_DESCRIPTION,
   PLATFORM_DESCRIPTION,
   PLATFORM_SITE_URL,
   LEARNING_PATHS_DESCRIPTION,
@@ -234,9 +236,8 @@ export const articleStructuredData = (articleData: {
 export const aboutPageStructuredData = {
   "@context": "https://schema.org",
   "@type": "AboutPage",
-  "name": "Despre PLANCK – pregătire interactivă pentru Bacalaureat și admitere",
-  "description":
-    "PLANCK este o platformă educațională interactivă pentru elevii de liceu din România. Acoperă Matematică, Fizică, Biologie, Chimie și Informatică, cu accent pe înțelegere, explicații clare și pregătire pentru Bacalaureat și admitere.",
+  "name": ABOUT_TITLE,
+  "description": ABOUT_DESCRIPTION,
   "url": `${PLATFORM_SITE_URL}/despre`,
   "inLanguage": "ro-RO",
   "about": {
@@ -248,20 +249,13 @@ export const aboutPageStructuredData = {
     "@type": "EducationalOrganization",
     "name": "PLANCK",
     "url": PLATFORM_SITE_URL,
-    "description":
-      "Platformă educațională interactivă în limba română pentru elevii de liceu care se pregătesc pentru Bacalaureat și admitere la facultate.",
+    "description": ABOUT_DESCRIPTION,
     "founder": {
       "@type": "Person",
       "name": "Sebastian Mițurcă",
       "jobTitle": "Fondator",
     },
-    "teaches": [
-      "Mathematics",
-      "Physics",
-      "Biology",
-      "Chemistry",
-      "Computer Science",
-    ],
+    "teaches": ["Physics"],
     "educationalLevel": "High school",
   },
 }

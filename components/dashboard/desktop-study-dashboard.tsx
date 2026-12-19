@@ -20,9 +20,11 @@ import { DashboardGradeChart } from "./cards/dashboard-grade-chart"
 import { DashboardRankCard } from "./cards/dashboard-rank-card"
 import { StudyPlanProblemsPanel } from "./cards/dashboard-study-plan-column"
 import { MobilePathMenu } from "./free-mobile/mobile-path-menu"
+import { DailyLessonBanner } from "./daily-lesson-banner"
 import styles from "./desktop-study.module.css"
 
 interface Props {
+  dailyLessonUsed: boolean
   pathMenu: React.ComponentProps<typeof MobilePathMenu>
   path: DashboardPath | null
   plan: DiagnosticRoadmap | null
@@ -100,9 +102,9 @@ export function DesktopStudyDashboard(props: Props) {
   )
 }
 
-type PanelProps = Pick<Props, "path" | "plan" | "userId" | "profileGrade" | "subject" | "hideDiagnostic"> & { mobile?: boolean; pathMenu?: Props["pathMenu"] }
+type PanelProps = Pick<Props, "dailyLessonUsed" | "path" | "plan" | "userId" | "profileGrade" | "subject" | "hideDiagnostic"> & { mobile?: boolean; pathMenu?: Props["pathMenu"] }
 
-export function StudyPanel({ pathMenu, path, plan, userId, profileGrade, subject, hideDiagnostic, mobile = false }: PanelProps) {
+export function StudyPanel({ dailyLessonUsed, pathMenu, path, plan, userId, profileGrade, subject, hideDiagnostic, mobile = false }: PanelProps) {
   const [tab, setTab] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -117,6 +119,7 @@ export function StudyPanel({ pathMenu, path, plan, userId, profileGrade, subject
   const done = steps.filter(step => step.status === "done")
   const review = done.filter(step => step.href)
   const hasPlan = Boolean(plan?.nodes.length)
+  const showTrial = dailyLessonUsed && !hasPlan && Boolean(path)
   const title = hasPlan ? plan?.current?.chapterTitle || "Planul de studiu" : path?.chapter.title
   const progress = path?.snapshot.currentLessonProgress
   const partial = current && progress?.total ? progress.completed / progress.total : 0
@@ -177,29 +180,31 @@ export function StudyPanel({ pathMenu, path, plan, userId, profileGrade, subject
 
         {tab === 0 && (
           <>
-            <header className={styles.header}>
-              <div className={styles.ring} style={{ background: `conic-gradient(#7044ef ${percent}%, #d7ceff 0)` }}>
-                <span>{percent}%</span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <h1 className="font-bold leading-tight">{title || "Alege primul traseu"}</h1>
-                <p className="mt-1 text-sm">{hasPlan ? "Planul tău de studiu" : "Traseul tău"} · {done.length}/{steps.length} {hasPlan ? "pași" : "lecții"}</p>
-              </div>
-              {mobile ? (
-                steps.length ? (
-                  <button type="button" className={styles.toggle} aria-label={expanded ? "Închide lista" : "Vezi toți pașii"}
-                    aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-                    <ChevronDown size={20} className={expanded ? "rotate-180" : ""} />
-                  </button>
-                ) : <a className={styles.toggle} href="/invata?tab=trasee" aria-label="Alege un traseu"><ArrowRight /></a>
-              ) : <div className={styles.tools}>
-                {!!steps.length && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-                  <Route size={16} />{expanded ? "Închide lista" : hasPlan ? "Vezi planul de studiu" : "Vezi lecțiile"}
-                  <ChevronDown size={16} className={expanded ? "rotate-180" : ""} />
-                </button>}
-                {pathMenu && <MobilePathMenu {...pathMenu} desktopTrigger={<><Shuffle size={16} />Schimbă traseul</>} />}
-              </div>}
-            </header>
+            {showTrial ? <DailyLessonBanner /> : (
+              <header className={styles.header}>
+                <div className={styles.ring} style={{ background: `conic-gradient(#7044ef ${percent}%, #d7ceff 0)` }}>
+                  <span>{percent}%</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h1 className="font-bold leading-tight">{title || "Alege primul traseu"}</h1>
+                  <p className="mt-1 text-sm">{hasPlan ? "Planul tău de studiu" : "Traseul tău"} · {done.length}/{steps.length} {hasPlan ? "pași" : "lecții"}</p>
+                </div>
+                {mobile ? (
+                  steps.length ? (
+                    <button type="button" className={styles.toggle} aria-label={expanded ? "Închide lista" : "Vezi toți pașii"}
+                      aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                      <ChevronDown size={20} className={expanded ? "rotate-180" : ""} />
+                    </button>
+                  ) : <a className={styles.toggle} href="/invata?tab=trasee" aria-label="Alege un traseu"><ArrowRight /></a>
+                ) : <div className={styles.tools}>
+                  {!!steps.length && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                    <Route size={16} />{expanded ? "Închide lista" : hasPlan ? "Vezi planul de studiu" : "Vezi lecțiile"}
+                    <ChevronDown size={16} className={expanded ? "rotate-180" : ""} />
+                  </button>}
+                  {pathMenu && <MobilePathMenu {...pathMenu} desktopTrigger={<><Shuffle size={16} />Schimbă traseul</>} />}
+                </div>}
+              </header>
+            )}
             <div className={styles.scroll} ref={viewport}>
               {done.length === steps.length && steps.length > 0 && (
                 <button className={styles.notice} type="button" onClick={() => setTab(2)}>

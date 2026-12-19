@@ -1,5 +1,7 @@
 import { Metadata } from 'next'
 import {
+  ABOUT_TITLE,
+  ABOUT_DESCRIPTION,
   PLATFORM_DESCRIPTION,
   PLATFORM_KEYWORDS,
   PLATFORM_SITE_URL,
@@ -322,25 +324,16 @@ export const pageMetadata: Record<string, Metadata> = {
   },
 
   about: {
-    title: pageTitle('PLANCK – pregătire interactivă pentru Bacalaureat și admitere'),
-    description:
-      "PLANCK este o platformă educațională interactivă pentru elevii de liceu din România: Matematică, Fizică, Biologie, Chimie și Informatică — pregătire pentru Bacalaureat și admitere, cu explicații clare și învățare activă.",
-    keywords:
-      "despre planck, planck academy, platformă educațională liceu, bacalaureat, admitere facultate, matematică, fizică, biologie, chimie, informatică, învățare interactivă",
-    alternates: {
-      canonical: '/despre',
-    },
+    title: pageTitle(ABOUT_TITLE),
+    description: ABOUT_DESCRIPTION,
+    keywords: "despre PLANCK, echipa PLANCK, BAC fizică, simulări interactive, meditații fizică",
+    alternates: { canonical: '/despre' },
     openGraph: {
-      title: "PLANCK – pregătire interactivă pentru Bacalaureat și admitere",
-      description:
-        "Platformă educațională interactivă pentru elevii de liceu din România. Cinci materii: Matematică, Fizică, Biologie, Chimie și Informatică.",
+      title: ABOUT_TITLE,
+      description: ABOUT_DESCRIPTION,
       url: `${PLATFORM_SITE_URL}/despre`,
     },
-    twitter: {
-      title: "PLANCK – pregătire interactivă pentru Bacalaureat și admitere",
-      description:
-        "Platformă educațională interactivă pentru elevii de liceu din România. Matematică, Fizică, Biologie, Chimie și Informatică.",
-    },
+    twitter: { title: ABOUT_TITLE, description: ABOUT_DESCRIPTION },
   },
 
   contact: {
