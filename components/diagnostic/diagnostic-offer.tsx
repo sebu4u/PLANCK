@@ -1,27 +1,68 @@
 "use client"
 
 import Link from "next/link"
+import { useState } from "react"
+import { ArrowLeft, BookOpen, ClipboardCheck, LayoutDashboard, Sparkles } from "lucide-react"
+import styles from "./diagnostic-offer.module.css"
 
-const primaryButtonClass =
-  "inline-flex items-center justify-center rounded-full bg-[#2a2a2a] px-6 py-3 text-sm font-semibold text-[#f5f4f2] shadow-[0_4px_0_#050505] transition-[transform,box-shadow] hover:translate-y-1 hover:shadow-[0_1px_0_#050505]"
+type OfferProps = {
+  week?: string[]
+  count?: number
+  classYear?: number | null
+  description?: string
+}
 
-export function DiagnosticOffer() {
+export function DiagnosticOffer({ week, count, classYear, description }: OfferProps) {
+  const [start, setStart] = useState(true)
+  const subject = classYear ? `Fizică · Clasa a ${classYear}-a` : count ? "Fizică · BAC" : "Fizică"
+
   return (
-    <div className="mx-auto flex min-h-[100dvh] w-full max-w-[560px] flex-col justify-center px-4 py-12">
-      <h1 className="text-3xl font-bold text-[#111111]">Vrei propriul plan de studiu?</h1>
-      <p className="mt-3 text-base leading-relaxed text-[#4b5563]">
-        Un test scurt îți arată nota de pornire și îți construiește un plan pe capitolele la care mai ai de lucrat.
-        Durează aproximativ 20 de minute.
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <Link href="/dashboard" aria-label="Mergi la dashboard"><ArrowLeft size={22} /></Link>
+        <Link href="/dashboard">Sari peste test</Link>
+      </header>
+      <h1>Vrei să dai testul inițial de fizică?</h1>
+      <span className={styles.badge}>
+        <BookOpen size={16} /> {subject}{count && ` · ${count} întrebări`} · ~20 min
+      </span>
+      <p className={styles.intro}>
+        Află de la ce notă pornești și ce capitole merită să repeți mai întâi.
+        Folosim răspunsurile tale ca să îți adaptăm planul de studiu.
       </p>
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Link href="/test-initial?start=1" className={primaryButtonClass}>
-          Da, vreau să dau testul
-        </Link>
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold text-[#6b7280] underline-offset-4 hover:underline"
-        >
-          Nu acum
+      <div className={styles.panel}>
+        <section>
+          <h2>Ce vei parcurge</h2>
+          <p>{description ?? "Alegi între materia de la clasă și programa de BAC, apoi începi testul."}</p>
+          {week && (
+            <details>
+              <summary>Prima ta săptămână de studiu</summary>
+              <ol>
+                {week.map((task, day) => <li key={day}>{task}</li>)}
+              </ol>
+            </details>
+          )}
+        </section>
+        <div role="radiogroup" aria-labelledby="diagnostic-choice">
+          <h2 id="diagnostic-choice">Cum vrei să continui?</h2>
+          <label>
+            <input type="radio" name="diagnostic" checked={start} onChange={() => setStart(true)} />
+            <strong>Dau testul acum</strong>
+            <span><Sparkles size={14} fill="currentColor" /> Recomandat</span>
+            <small>Primesc o notă estimativă și un plan pe capitole.</small>
+            <ClipboardCheck aria-hidden="true" />
+          </label>
+          <label>
+            <input type="radio" name="diagnostic" checked={!start} onChange={() => setStart(false)} />
+            <strong>Nu acum</strong>
+            <small>Pot începe testul mai târziu din dashboard.</small>
+            <LayoutDashboard aria-hidden="true" />
+          </label>
+        </div>
+      </div>
+      <div className={styles.footer}>
+        <Link href={start ? "/test-initial?start=1" : "/dashboard"}>
+          {start ? "Începe testul" : "Mergi la dashboard"}
         </Link>
       </div>
     </div>

@@ -19,7 +19,6 @@ import { HomePageSubjectsSection } from "@/components/homepage-subjects-section"
 import { HomePageLearningPathPreviewSection } from "@/components/homepage-learning-path-preview-section"
 import { HomePageMaiEficientSection } from "@/components/homepage-mai-eficient-section"
 
-import { HomepageMobileReviewsBar } from "@/components/homepage-mobile-reviews-bar"
 import { HomepageHeroTestimonials } from "@/components/landing/hero-review-rows"
 import { LandingTeachersSection } from "@/components/landing/teachers-section"
 import { Landing1LeuMariaTestimonialSection } from "@/components/landing-1leu/maria-testimonial-section"
@@ -137,7 +136,6 @@ function HomeSectionIndicator({ mobile }: { mobile: boolean }) {
 
   return (
     <>
-      <HomepageMobileReviewsBar />
       {createPortal(
         <div className="fixed right-4 top-1/2 -translate-y-1/2 z-[90] hidden lg:flex flex-col gap-3 py-4 items-end pointer-events-none" aria-label="Secțiuni homepage">
           {HOME_SECTION_IDS.map((sectionId, index) => (
@@ -157,7 +155,7 @@ export function HomePageContent() {
   if (loading || user) return null
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-white pb-[calc(3.75rem+env(safe-area-inset-bottom,0px))] text-[#19172d] md:pb-0">
+    <div className="min-h-screen overflow-x-clip bg-white pb-[env(safe-area-inset-bottom,0px)] text-[#19172d] md:pb-0">
       <HomeSectionIndicator mobile={mobile} />
       <main>
         <HomePageHeroRedesign mobile={mobile} />

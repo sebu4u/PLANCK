@@ -41,7 +41,8 @@ import { ensureEarlybirdStripeCoupon } from "@/lib/landing-earlybird-coupon"
 import { isEarlybirdActive } from "@/lib/landing-earlybird"
 import { ensureLaunch20StripeCoupon } from "@/lib/launch-20-discount-coupon"
 import { isLaunch20Active } from "@/lib/launch-20-discount"
-import { isOnboardingTrialOfferActive } from "@/lib/onboarding-trial-offer"
+import { getPremiumPriceRon, PREMIUM_TRIAL_DAYS } from "@/lib/premium-billing"
+import { resolvePremiumPrice } from "@/lib/stripe-premium-price"
 import {
   DEFAULT_CHECKOUT_CANCEL_PATH,
   DEFAULT_CHECKOUT_SUCCESS_PATH,
@@ -64,7 +65,9 @@ type CheckoutBody = {
   cancelPath?: string
   campaign?: string
   onboardingTrial?: boolean
+  dashboardTrial?: boolean
   dailyLessonTrial?: boolean
+  confirmPaidRenewal?: boolean
 }
 
 const FORBIDDEN_CARD_FIELDS = new Set([
@@ -91,7 +94,7 @@ const hasRawCardData = (value: unknown): boolean => {
   return false
 }
 
-const resolvePriceId = (interval: BillingInterval) => {
+const configuredPriceId = (interval: BillingInterval) => {
   const { prices } = getStripeConfig()
   if (interval === "week") return prices.premium.weekly
   if (interval === "year") return prices.premium.yearly
@@ -101,6 +104,39 @@ const resolvePriceId = (interval: BillingInterval) => {
 const parseBillingInterval = (value: unknown): BillingInterval | null => {
   if (value === "week" || value === "month" || value === "year") return value
   return null
+}
+
+async function subscriptionHistory(customer: string, childId: string) {
+  let usedTrial = false
+  for await (const sub of getStripeClient().subscriptions.list({ customer, status: "all", limit: 100 })) {
+    if ((sub.metadata.beneficiary_user_id || "") !== childId) continue
+    if (sub.status !== "incomplete_expired" && hasPortalManagedSubscription(sub.status)) {
+      return { active: true, usedTrial }
+    }
+    if (sub.trial_start) usedTrial = true
+  }
+  return { active: false, usedTrial }
+}
+
+// Read-only preflight. POST repeats the check immediately before creating a session.
+export async function GET(req: NextRequest) {
+  const unavailable = () => NextResponse.json({ eligible: false })
+  const token = parseAccessToken(req)
+  if (!token || !canPurchaseSubscriptions()) return unavailable()
+  try {
+    const { data: { user } } = await createServerClientWithToken(token).auth.getUser()
+    if (!user) return unavailable()
+    const { data } = await getSupabaseAdmin().from("profiles")
+      .select("stripe_customer_id, plan, user_type").eq("user_id", user.id).single()
+    if (!data || normalizeUserType(data.user_type) !== "elev" || normalizeSubscriptionPlan(data.plan) !== "free") {
+      return unavailable()
+    }
+    if (!data.stripe_customer_id) return NextResponse.json({ eligible: true })
+    const history = await subscriptionHistory(data.stripe_customer_id, "")
+    return NextResponse.json({ eligible: !history.active && !history.usedTrial })
+  } catch {
+    return unavailable()
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -160,7 +196,8 @@ export async function POST(req: NextRequest) {
 
     const childId = typeof body?.childId === "string" ? body.childId.trim() : ""
     const dailyTrial = body?.dailyLessonTrial === true && !childId
-    const wantsTrial = dailyTrial || (body?.onboardingTrial === true && !childId)
+    const dashboardTrial = body?.dashboardTrial === true && !childId
+    const weeklyOffer = dashboardTrial || dailyTrial || (body?.onboardingTrial === true && !childId)
     const user = userData.user
 
     if (dailyTrial) {
@@ -168,13 +205,6 @@ export async function POST(req: NextRequest) {
       if (actor.isPaid || actor.isAdmin || actor.isDev || !(await todayPathLesson(user.id))) {
         return NextResponse.json({ error: "Oferta necesită o lecție gratuită finalizată azi." }, { status: 403 })
       }
-    }
-
-    if (!dailyTrial && wantsTrial && !isOnboardingTrialOfferActive(user.created_at)) {
-      return NextResponse.json(
-        { error: "Oferta de 7 zile gratuite a expirat." },
-        { status: 400 },
-      )
     }
 
     const supabaseAdmin = getSupabaseAdmin()
@@ -187,13 +217,13 @@ export async function POST(req: NextRequest) {
       .maybeSingle()
 
     const wheelPrize =
-      childId || wantsTrial
+      childId || weeklyOffer
         ? null
         : await getUnusedPrizeForUser(user.id)
     const requestedShopCouponId =
       typeof body?.shopCouponId === "string" ? body.shopCouponId.trim() : ""
     let shopCoupon: ShopCouponView | null = null
-    if (!childId && !wantsTrial && !wheelPrize && requestedShopCouponId) {
+    if (!childId && !weeklyOffer && !wheelPrize && requestedShopCouponId) {
       shopCoupon = await getShopCouponByIdForUser(user.id, requestedShopCouponId)
       if (!shopCoupon) {
         return NextResponse.json(
@@ -212,10 +242,10 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    let interval = wantsTrial
+    let interval: BillingInterval = weeklyOffer
       ? "week"
       : shopCoupon?.interval ?? resolveIntervalForPrize(parsedInterval, wheelPrize)
-    if (erikCode && !wantsTrial && !childId && !wheelPrize && !shopCoupon) {
+    if (erikCode && !weeklyOffer && !childId && !wheelPrize && !shopCoupon) {
       interval = "month"
     }
 
@@ -241,7 +271,6 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const priceId = resolvePriceId(interval)
     const stripe = getStripeClient()
     const { siteUrl } = getStripeConfig()
 
@@ -249,7 +278,7 @@ export async function POST(req: NextRequest) {
     // Wheel prizes take precedence and are applied as Stripe coupons, not shareable promo codes.
     let validPromotionCodeId: string | null = null
     if (
-      !wantsTrial &&
+      !weeklyOffer &&
       !childId &&
       requestedPromotionCodeId.startsWith("wheel:") &&
       !wheelPrize
@@ -265,7 +294,7 @@ export async function POST(req: NextRequest) {
       Boolean(erikCode) ||
       Boolean(wheelPrize) ||
       Boolean(shopCoupon)
-    if (requestedPromotionCodeId && !hasPersonalDiscount && !wantsTrial) {
+    if (requestedPromotionCodeId && !hasPersonalDiscount && !weeklyOffer) {
       try {
         const promotionCode = await stripe.promotionCodes.retrieve(requestedPromotionCodeId, {
           expand: ["promotion.coupon"],
@@ -293,7 +322,7 @@ export async function POST(req: NextRequest) {
       : null
 
     const canApplyCampaignCoupon =
-      !wantsTrial && !wheelPrize && !shopCoupon && !validPromotionCodeId
+      !weeklyOffer && !wheelPrize && !shopCoupon && !validPromotionCodeId
     const wantsEarlybird = interval === "year" && isEarlybirdActive()
     const wantsBlackFriday = interval === "month" && isBlackFridayActive()
     const wantsBackToSchool = interval === "month" && isBackToSchoolActive() && !wantsBlackFriday
@@ -341,7 +370,7 @@ export async function POST(req: NextRequest) {
     const isParentForChild = Boolean(childId)
 
     if (
-      wantsTrial &&
+      weeklyOffer &&
       !isParentForChild &&
       existingCustomerId &&
       existingSubscriptionId &&
@@ -386,7 +415,7 @@ export async function POST(req: NextRequest) {
         stripe,
         subscriptionId: existingSubscriptionId,
         prize: wheelPrize,
-        priceId,
+        priceId: await resolvePremiumPrice(stripe, configuredPriceId(interval), interval, getPremiumPriceRon(interval)),
       })
       return NextResponse.json({
         applied: true,
@@ -480,17 +509,19 @@ export async function POST(req: NextRequest) {
           },
       isParentForChild ? null : wheelPrize
     )
-    if (dailyTrial) {
-      for await (const subscription of stripe.subscriptions.list({ customer: stripeCustomerId, status: "all" })) {
-        if (subscription.trial_start) {
-          return NextResponse.json(
-            { code: "TRIAL_USED", error: "Ai folosit deja perioada de probă." },
-            { status: 409 },
-          )
-        }
-      }
+    // A canceled trial counts across all intervals. Parent purchases are scoped to the child.
+    const { active, usedTrial } = await subscriptionHistory(stripeCustomerId, childId)
+    if (active) {
+      return NextResponse.json({ error: "Ai deja un abonament. Gestionează-l din cont." }, { status: 409 })
+    }
+    if (usedTrial && (weeklyOffer || wheelPrize?.isTrial || body.confirmPaidRenewal !== true)) {
+      return NextResponse.json(
+        { code: "TRIAL_USED", error: "Ai folosit deja cele 7 zile gratuite. Nu ai fost taxat." },
+        { status: 409 },
+      )
     }
 
+    const priceId = await resolvePremiumPrice(stripe, configuredPriceId(interval), interval, getPremiumPriceRon(interval))
     const sharedMetadata = {
       ...(shopCoupon
         ? {
@@ -504,10 +535,11 @@ export async function POST(req: NextRequest) {
       ...(erikCode ? { promo_code: erikCode } : {}),
       ...(campaignCouponId && wantsBackToSchool ? { campaign: "back2school" } : {}),
       ...(campaignCouponId && wantsLaunch20 ? { campaign: "launch_20" } : {}),
-      ...(wantsTrial ? { campaign: dailyTrial ? "daily_lesson_trial" : "onboarding_trial" } : {}),
+      ...(!usedTrial ? { premium_trial: "true" } : {}),
+      ...(weeklyOffer ? { campaign: dashboardTrial ? "dashboard_trial" : dailyTrial ? "daily_lesson_trial" : "onboarding_trial" } : {}),
     }
 
-    const discountConfig = wantsTrial
+    const discountConfig = weeklyOffer
       ? {}
       : prizeDiscounts.couponId
         ? { discounts: [{ coupon: prizeDiscounts.couponId }] }
@@ -522,20 +554,17 @@ export async function POST(req: NextRequest) {
     // We only create hosted Checkout sessions here; sensitive card input stays on Stripe.
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
+      payment_method_collection: "always",
       customer: stripeCustomerId,
       line_items: [{ price: priceId, quantity: 1 }],
       ...discountConfig,
-      success_url: successUrl,
+      success_url: usedTrial ? successUrl : `${successUrl}&trial=1`,
       cancel_url: cancelUrl,
       client_reference_id: user.id,
       metadata: sharedMetadata,
       subscription_data: {
         metadata: sharedMetadata,
-        ...(wantsTrial
-          ? { trial_period_days: 7 }
-          : prizeDiscounts.trialPeriodDays
-            ? { trial_period_days: prizeDiscounts.trialPeriodDays }
-            : {}),
+        ...(!usedTrial ? { trial_period_days: PREMIUM_TRIAL_DAYS } : {}),
       },
     })
 

@@ -371,9 +371,9 @@ export function LearningPathLessonPage({
   }, [initialSelectedItemId, items])
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 pt-16 pb-6 sm:px-8 lg:px-12 lg:pt-32 lg:pb-10">
-      <div className="grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)]">
-        <div className="flex w-full flex-col gap-3 lg:sticky lg:top-28 lg:z-20 lg:ml-16 lg:w-[360px] lg:max-w-[360px] lg:self-start xl:ml-28 xl:w-[400px] xl:max-w-[400px]">
+    <div className="mx-auto w-full max-w-7xl px-5 pt-16 pb-6 sm:px-8 lg:px-12 tablet:lg:px-8 lg:pt-32 tablet:lg:pt-24 lg:pb-10">
+      <div className="grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)] tablet:lg:grid-cols-[30%_minmax(0,1fr)] tablet:lg:gap-6">
+        <div className="flex w-full flex-col gap-3 lg:sticky lg:top-28 lg:z-20 lg:ml-16 tablet:lg:ml-0 tablet:lg:w-full lg:w-[360px] lg:max-w-[360px] lg:self-start xl:ml-28 xl:w-[400px] xl:max-w-[400px]">
           <aside className="border-0 bg-transparent p-0 shadow-none lg:max-h-[calc(100vh-8rem)] lg:w-full lg:overflow-hidden lg:rounded-[24px] lg:border-[3px] lg:border-[#e5e5e5] lg:bg-white lg:p-5">
             <div className="flex w-full justify-center bg-transparent lg:justify-start">
               {lesson.image_url ? (
@@ -674,7 +674,7 @@ export function LearningPathLessonPage({
                     aria-hidden="true"
                   />
                   <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-50 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] pt-2 lg:bottom-6">
-                    <div className="mx-auto grid w-full max-w-7xl px-4 sm:px-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-8 lg:px-12 xl:grid-cols-[400px_minmax(0,1fr)]">
+                    <div className="mx-auto grid w-full max-w-7xl px-4 sm:px-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-8 lg:px-12 tablet:lg:px-8 xl:grid-cols-[400px_minmax(0,1fr)] tablet:lg:grid-cols-[30%_minmax(0,1fr)] tablet:lg:gap-6">
                       <div className="hidden lg:block" aria-hidden="true" />
                       <div className="pointer-events-auto flex w-full justify-center">
                         <div

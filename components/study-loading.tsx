@@ -60,17 +60,17 @@ export function PracticeLoading() {
       <div className="hidden lg:block"><TabContentLoading /></div>
       <main role="status" aria-label="Se încarcă exercițiile"
         className={`${practice.surface} h-dvh overflow-hidden pt-16 lg:hidden`}>
-        <div className="mx-auto max-w-xl space-y-4 px-4 pt-3">
+        <div className="mx-auto max-w-xl space-y-4 px-4 tablet:max-w-3xl tablet:px-6 tablet:pt-6 pt-3">
           <Skeleton className="h-8 w-32 bg-violet-100" />
           <DailyProblemSkeleton />
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 tablet:grid-cols-4 tablet:gap-4">
             {[0, 1, 2, 3].map(i => (
               <div key={i} className="space-y-3 rounded-2xl border border-b-[3px] border-violet-100 bg-white p-3">
                 <Skeleton className="size-9 rounded-xl bg-violet-100" />
                 <Lines />
               </div>
             ))}
-            <Skeleton className="col-span-2 h-[68px] rounded-2xl bg-white" />
+            <Skeleton className="col-span-2 tablet:col-span-4 h-[68px] rounded-2xl bg-white" />
           </div>
           <Skeleton className="h-6 w-52 bg-violet-100" />
           <div className="grid grid-cols-2 gap-2">

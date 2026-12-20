@@ -1,7 +1,7 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import Script from "next/script"
-import { Mona_Sans, VT323, Dancing_Script } from "next/font/google"
+import { VT323, Dancing_Script } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { ScrollToTop } from "@/components/scroll-to-top"
 import { AuthProvider, AuthSessionGate } from "@/components/auth-provider"
@@ -33,12 +33,7 @@ import { IrisTransitionProvider } from "@/components/landing/iris-transition"
 import { baseMetadata } from "@/lib/metadata"
 import { organizationStructuredData, websiteStructuredData } from "@/lib/structured-data"
 import "./globals.css"
-
-const monaSans = Mona_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
-  variable: "--font-mona-sans"
-})
+import "./fonts/mona-sans/font.css"
 
 const vt323 = VT323({
   weight: ["400"],
@@ -117,7 +112,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${monaSans.className} ${monaSans.variable} ${vt323.variable} ${dancingScript.variable}`}>
+      <body className={`mona-sans ${vt323.variable} ${dancingScript.variable}`}>
         <ErrorBoundary>
           <RealVHProvider />
           <MobileViewportFix />

@@ -107,7 +107,7 @@ export function InvataHubPageClient(props: InvataHubPageClientProps) {
 
       <div className="hidden sm:block">
         <InvataHubMain>
-          <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
+          <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 tablet:max-w-5xl tablet:px-8">
             <InvataHubTabBar
               value={tab}
               onChange={selectTab}

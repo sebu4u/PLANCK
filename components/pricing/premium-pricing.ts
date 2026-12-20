@@ -1,17 +1,8 @@
 import type { LucideIcon } from "lucide-react"
 import { Ban, Route, Sparkles, Users } from "lucide-react"
 
-export type PremiumBillingInterval = "week" | "month" | "year"
-
-export const PREMIUM_WEEKLY_RON = 79
-export const PREMIUM_MONTHLY_RON = 199
-export const PREMIUM_YEARLY_RON = 1199
-
-/** 199 × 12 — used for annual savings display */
-export const PREMIUM_YEARLY_FULL_RON = PREMIUM_MONTHLY_RON * 12
-
-export const PREMIUM_MONTHLY_VS_WEEKLY_SAVE_PERCENT = 42
-export const PREMIUM_YEARLY_SAVE_PERCENT = 50
+export * from "@/lib/premium-billing"
+import type { PremiumBillingInterval } from "@/lib/premium-billing"
 
 export const PREMIUM_FEATURE_BULLETS = [
   "Toate traseele de învățare, la orice materie",
@@ -52,7 +43,7 @@ export const PREMIUM_PRICING_FAQ = [
     id: "free",
     question: "Ce primesc pe planul gratuit?",
     answer:
-      "Acces limitat la probleme, cursuri și Insight (câteva prompt-uri pe zi). Traseele complete, tutorul nelimitat, workshop-urile și PlanckPass sunt pe Premium.",
+      "Poți rezolva probleme de fizică, parcurge o lecție pe zi și folosi Insight în limita zilnică. Ai acces și la recompensele gratuite din PlanckPass.",
   },
   {
     id: "change-interval",
@@ -70,15 +61,9 @@ export const PREMIUM_PRICING_FAQ = [
     id: "weekly",
     question: "Cum funcționează perioada săptămânală?",
     answer:
-      "„Încearcă o săptămână” e aceeași experiență Premium, facturată pe 7 zile. Ideal ca să testezi platforma; poți trece apoi la lunar sau anual din cont.",
+      "Ai 7 zile gratuite la primul trial, indiferent de perioada aleasă. Pe planul săptămânal, prima plată are loc după trial și se repetă la fiecare 7 zile până când anulezi.",
   },
 ] as const
-
-export function getPremiumPriceRon(interval: PremiumBillingInterval): number {
-  if (interval === "week") return PREMIUM_WEEKLY_RON
-  if (interval === "year") return PREMIUM_YEARLY_RON
-  return PREMIUM_MONTHLY_RON
-}
 
 export function getPremiumPeriodLabel(interval: PremiumBillingInterval): string {
   if (interval === "week") return "/săptămână"

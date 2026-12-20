@@ -1,7 +1,9 @@
+import { PREMIUM_YEARLY_RON } from "@/lib/premium-billing"
+
 export type PrizeWheelBillingInterval = "week" | "month" | "year"
 
 /** Keep in sync with PREMIUM_YEARLY_RON on the pricing page. */
-export const PRIZE_WHEEL_YEARLY_RON = 1199
+export const PRIZE_WHEEL_YEARLY_RON = PREMIUM_YEARLY_RON
 /** Marketing copy for the prize. Stripe cannot charge this amount. */
 export const PRIZE_WHEEL_YEAR_1_LEU_PAY_RON = 1
 /** Actual first-year charge: Stripe's RON minimum. */

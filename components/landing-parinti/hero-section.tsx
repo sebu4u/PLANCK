@@ -15,7 +15,7 @@ import {
   PARENT_TUTORING_HOUR_MAX_RON,
   PARENT_TUTORING_HOUR_MIN_RON,
 } from "@/lib/landing-parinti"
-import { EARLYBIRD_YEARLY_RON } from "@/lib/landing-campaign"
+import { PREMIUM_YEARLY_RON } from "@/lib/premium-billing"
 
 export function ParentHeroSection() {
   return (
@@ -38,7 +38,7 @@ export function ParentHeroSection() {
             <p className="mt-4 text-base leading-relaxed text-gray-500 sm:text-lg sm:leading-8">
               Simulări și pregătiri BAC, în fiecare zi, ca să recupereze înainte să fie târziu.{" "}
               <strong className="font-semibold text-gray-700">
-                {EARLYBIRD_YEARLY_RON} RON/an
+                {PREMIUM_YEARLY_RON} RON/an
               </strong>
               , nu {PARENT_TUTORING_HOUR_MIN_RON}–{PARENT_TUTORING_HOUR_MAX_RON} RON/oră la
               meditații private. Peste{" "}

@@ -182,7 +182,7 @@ export function PricingCreatorCodeCard({
               }}
               placeholder="COD CREATOR"
               disabled={loading}
-              className="h-11 flex-1 rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold uppercase tracking-wide text-gray-900 outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400 focus:border-[#7C5CFC] focus:ring-2 focus:ring-[#7C5CFC]/20"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold uppercase tracking-wide text-gray-900 outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400 focus:border-[#7C5CFC] focus:ring-2 focus:ring-[#7C5CFC]/20"
             />
             <button
               type="button"

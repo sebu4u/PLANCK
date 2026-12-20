@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Check, Minus, X } from "lucide-react"
 import type { Metadata } from "next"
+import { PREMIUM_COMPARISON } from "@/components/pricing/premium-comparison"
 import { PRICING_PLAN_FEATURES } from "@/components/pricing/pricing-plan-features"
 import {
   PREMIUM_MONTHLY_RON,
@@ -40,17 +41,9 @@ type ComparisonRow = {
 }
 
 const COMPARISON_ROWS: ComparisonRow[] = [
-  { label: "Probleme și materiale BAC", free: "Acces limitat", premium: true },
-  { label: "Trasee de învățare complete", free: false, premium: true },
+  ...PREMIUM_COMPARISON,
   { label: "Trasee personalizate Insight 2.5", free: false, premium: true },
-  { label: "Tutor AI Insight 2.5", free: "Câteva prompt-uri/zi", premium: "Fără limite" },
   { label: "Workshop-uri săptămânale", free: false, premium: "2–3 incluse" },
-  { label: "PlanckPass", free: false, premium: "Acces complet" },
-  {
-    label: "Materii",
-    free: "Acces parțial",
-    premium: "Fizică, Mate, Info, Biologie",
-  },
 ]
 
 function CellValue({ value }: { value: boolean | string }) {
@@ -90,7 +83,7 @@ export default function PricingDetailsPage() {
             Free vs Premium — toate detaliile
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-gray-500 sm:text-base">
-            Pagina de prețuri te ajută să decizi. Aici vezi comparația completă, ca să fii sigur.
+            Încearcă Premium gratuit 7 zile. Apoi plătești săptămânal, lunar sau anual. Poți anula oricând.
           </p>
         </div>
 

@@ -66,9 +66,9 @@ export function LearningPathLessonLockedPreview({ chapter, lesson }: LearningPat
   const levelCount = Math.ceil(PLACEHOLDER_LABELS.length / ITEMS_PER_LEVEL)
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 pb-10 pt-16 sm:px-8 lg:px-12 lg:pt-32">
-      <div className="grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)]">
-        <aside className="border-0 bg-transparent p-0 shadow-none lg:ml-16 lg:max-h-[calc(100vh-8rem)] lg:w-[360px] lg:max-w-[360px] lg:self-start lg:sticky lg:top-28 lg:rounded-[24px] lg:border-[3px] lg:border-[#e5e5e5] lg:bg-white lg:p-5 xl:ml-28 xl:w-[400px] xl:max-w-[400px]">
+    <div className="mx-auto w-full max-w-7xl px-5 pb-10 pt-16 sm:px-8 lg:px-12 tablet:lg:px-8 lg:pt-32 tablet:lg:pt-24">
+      <div className="grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)] tablet:lg:grid-cols-[30%_minmax(0,1fr)] tablet:lg:gap-6">
+        <aside className="border-0 bg-transparent p-0 shadow-none lg:ml-16 tablet:lg:ml-0 tablet:lg:w-full lg:max-h-[calc(100vh-8rem)] lg:w-[360px] lg:max-w-[360px] lg:self-start lg:sticky lg:top-28 lg:rounded-[24px] lg:border-[3px] lg:border-[#e5e5e5] lg:bg-white lg:p-5 xl:ml-28 xl:w-[400px] xl:max-w-[400px]">
           <div className="flex w-full justify-center bg-transparent lg:justify-start">
             {lesson.image_url ? (
               <img

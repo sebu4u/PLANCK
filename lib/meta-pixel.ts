@@ -299,7 +299,7 @@ class MetaPixel {
     )
   }
 
-  trackCheckoutSuccess(sessionId?: string | null): void {
+  trackCheckoutSuccess(sessionId?: string | null, trial = false): void {
     try {
       const recent = Number(sessionStorage.getItem('meta_purchase_recent') || 0)
       if (recent && Date.now() - recent < 8000) return
@@ -318,20 +318,22 @@ class MetaPixel {
     }
 
     const offer = readCheckoutOffer()
+    if (trial) {
+      const params = premiumCommerceParams(offer?.interval ?? 'month', { value: 0 })
+      this.trackCommerce('StartTrial', params)
+      return
+    }
     const params = offer
       ? premiumCommerceParams(offer.interval, { value: offer.value, campaign: offer.campaign })
       : premiumCommerceParams('month')
 
     this.trackCommerce('Purchase', params)
     this.trackCommerce('Subscribe', params)
-    if (offer?.interval === 'week') {
-      this.trackCommerce('StartTrial', params)
-    }
   }
 
   trackViewContentForPath(pathname: string): void {
     if (pathname === '/pricing' || pathname === '/abonament') {
-      this.trackViewContent(premiumCommerceParams('year', { campaign: 'earlybird' }))
+      this.trackViewContent(premiumCommerceParams('month'))
       return
     }
     if (pathname === '/landing' || pathname === '/rezerva' || pathname === '/1leu') {

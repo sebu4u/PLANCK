@@ -72,7 +72,7 @@ function RezervaCheckoutForm() {
   const { toast } = useToast()
 
   const [interval, setBillingInterval] = useState<"week" | "year">(
-    searchParams.get("interval") === "week" || !earlybirdOn ? "week" : "year",
+    searchParams.get("interval") === "year" || (earlybirdOn && !searchParams.get("interval")) ? "year" : "week",
   )
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -128,6 +128,10 @@ function RezervaCheckoutForm() {
       })
 
       if (!result.ok) {
+        if (result.code === "TRIAL_USED") {
+          window.location.assign(`/pricing?interval=${interval}`)
+          return
+        }
         throw new Error(result.error)
       }
       if ("applied" in result && result.applied) {
@@ -281,7 +285,7 @@ function RezervaCheckoutForm() {
         Rezervă-ți locul
       </h1>
       <p className="mt-2 text-center text-sm leading-relaxed text-gray-500">
-        Creezi contul, apoi plătești pe Stripe. Alege planul, apoi continuă.
+        Ai 7 zile gratuite la primul trial. Apoi abonamentul se reînnoiește automat la prețul ales. Anulezi oricând.
       </p>
 
       {canceled ? (
@@ -341,7 +345,7 @@ function RezervaCheckoutForm() {
           )}
         >
           <span className="absolute -top-2 right-3 rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
-            Earlybird
+            {earlybirdOn ? "Earlybird" : "Anual"}
           </span>
           <p className="text-[11px] font-bold uppercase tracking-wider text-orange-600">Anual</p>
           {earlybirdOn ? (
@@ -406,14 +410,9 @@ function RezervaCheckoutForm() {
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" />
-          ) : yearlySelected && earlybirdOn ? (
-            <>
-              Plătește {EARLYBIRD_YEARLY_RON} RON/an
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </>
           ) : (
             <>
-              Plătește {weeklyPriceRon} RON/săptămână
+              Începe 7 zile gratuit
               <ArrowRight className="ml-2 h-4 w-4" />
             </>
           )}

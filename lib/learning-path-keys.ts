@@ -43,7 +43,7 @@ export interface FirstPathChoice {
   slug: string
   title: string
   iconUrl: string | null
-  /** Lecții active din traseu, afișate ca „capitole” pe cardul de confirmare. */
+  topics: string
   lessonCount: number
   itemCount: number
 }
@@ -51,18 +51,33 @@ export interface FirstPathChoice {
 const FIRST_PATH_CHOICES = [
   {
     key: "cinematica",
-    title: "Cinematica punctului material",
+    title: "Cinematică",
+    topics: "Mișcare, viteză și accelerație",
     slugs: ["cinematica-punctului-material", "cinematica"],
   },
   {
-    key: "python",
-    title: "Introducere în Programare cu Python",
-    slugs: ["introducere-python", "Introducere-Python"],
+    key: "dinamica",
+    title: "Dinamică",
+    topics: "Forțe și legile lui Newton",
+    slugs: ["dinamica"],
   },
   {
-    key: "mate",
-    title: "Introducere în Matematică",
-    slugs: ["introducere-matematica", "Introducere-matematica"],
+    key: "termodinamica",
+    title: "Termodinamică",
+    topics: "Gaze, căldură și lucru mecanic",
+    slugs: ["termodinamica"],
+  },
+  {
+    key: "circuite",
+    title: "Circuite electrice",
+    topics: "Curent, tensiune și rezistență",
+    slugs: ["circuite-electrice"],
+  },
+  {
+    key: "optica",
+    title: "Optică geometrică",
+    topics: "Reflexie, refracție și lentile",
+    slugs: ["optica-geometrica"],
   },
 ] as const
 
@@ -213,13 +228,7 @@ export async function getFirstPathChoices(supabase: SupabaseClient): Promise<Fir
       .map((row) => [row.slug.toLowerCase(), row]),
   )
 
-  const matches: Array<{
-    key: string
-    chapterId: string
-    slug: string
-    title: string
-    iconUrl: string | null
-  }> = []
+  const matches: Omit<FirstPathChoice, "lessonCount" | "itemCount">[] = []
   for (const choice of FIRST_PATH_CHOICES) {
     const match = choice.slugs
       .map((slug) => bySlug.get(slug.toLowerCase()))
@@ -230,6 +239,7 @@ export async function getFirstPathChoices(supabase: SupabaseClient): Promise<Fir
       chapterId: match.id,
       slug: match.slug,
       title: choice.title,
+      topics: choice.topics,
       iconUrl: withChapterIllustration(match).icon_url,
     })
   }
@@ -277,10 +287,10 @@ export async function getFirstPathChoices(supabase: SupabaseClient): Promise<Fir
     )
     return {
       ...choice,
-      lessonCount: lessonIdsForChapter.length,
+      lessonCount: lessonIdsForChapter.filter((id) => itemCountByLesson.has(id)).length,
       itemCount,
     }
-  })
+  }).filter((choice) => choice.itemCount > 0)
 }
 
 export async function isLearningPathChapterUnlocked(

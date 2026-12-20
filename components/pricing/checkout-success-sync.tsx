@@ -19,11 +19,11 @@ export function CheckoutSuccessSync({ silent = false }: { silent?: boolean }) {
     const sessionId = searchParams.get("session_id")
 
     if (status === "success") {
-      tiktokPixel.trackCheckoutSuccess(sessionId)
-      metaPixel.trackCheckoutSuccess(sessionId)
+      tiktokPixel.trackCheckoutSuccess(sessionId, searchParams.get("trial") === "1")
+      metaPixel.trackCheckoutSuccess(sessionId, searchParams.get("trial") === "1")
       if (!silent) {
         toast({
-          title: "Plată reușită",
+          title: "Abonament confirmat",
           description: "Abonamentul va fi activat în câteva secunde.",
         })
       }

@@ -100,10 +100,9 @@ export const LANDING_FAQ_ITEMS = [
       "Da. PLANCK e optimizat pentru telefon și tabletă — poți învăța, rezolva grile și vorbi cu Insight de oriunde.",
   },
   {
-    id: "earlybird",
-    question: "Ce înseamnă oferta earlybird de 799 RON/an?",
-    answer:
-      "Până pe 7 septembrie evidențiem pe această pagină prețul de campanie pentru 1 an de Premium. Activezi abonamentul din pagina de prețuri; oferta de campanie e limitată în timp.",
+    id: "trial",
+    question: "Când plătesc prima dată?",
+    answer: "La primul trial ai 7 zile gratuite. Apoi abonamentul se reînnoiește automat la prețul ales. Anulează din cont înainte de finalul perioadei gratuite ca să nu plătești.",
     href: "/pricing",
     linkLabel: "Activează Premium",
   },

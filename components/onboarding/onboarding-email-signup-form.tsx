@@ -12,6 +12,7 @@ type OnboardingEmailSignupFormProps = {
   onSubmit: (email: string, password: string) => void | Promise<void>
   inputClassName: string
   submitClassName: string
+  submitLabel?: string
 }
 
 export function OnboardingEmailSignupForm({
@@ -20,6 +21,7 @@ export function OnboardingEmailSignupForm({
   onSubmit,
   inputClassName,
   submitClassName,
+  submitLabel = "Creează cont",
 }: OnboardingEmailSignupFormProps) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -69,7 +71,7 @@ export function OnboardingEmailSignupForm({
             Creăm contul...
           </span>
         ) : (
-          "Creează cont"
+          submitLabel
         )}
       </button>
     </form>

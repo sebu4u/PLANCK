@@ -224,8 +224,9 @@ export async function sendTikTokCheckoutPurchase(session: CheckoutSessionLike): 
     },
   ]
 
-  const events: TikTokStandardEvent[] = ["PlaceAnOrder", "Purchase", "Subscribe"]
-  if (interval === "week") events.push("StartTrial")
+  const events: TikTokStandardEvent[] = session.metadata?.premium_trial === "true"
+    ? ["StartTrial"]
+    : ["PlaceAnOrder", "Purchase", "Subscribe"]
 
   await sendTikTokServerEvents(
     events.map((event) => ({

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { DiagnosticGoalPicker } from "@/components/diagnostic/diagnostic-goal-picker"
+import { CheckoutSuccessSync } from "@/components/pricing/checkout-success-sync"
 import { DiagnosticOffer } from "@/components/diagnostic/diagnostic-offer"
 import { DiagnosticTestClient } from "@/components/diagnostic/diagnostic-test-client"
 import { getDiagnosticDraft, getLatestSubmittedDiagnostic } from "@/lib/diagnostic/load"
@@ -50,9 +51,19 @@ export default async function DiagnosticPage({
   })
 
   if (start !== "1") {
+    const test = testKey ? getPhysicsDiagnosticTest(testKey) : null
+    const week = user.user_metadata?.physics_study_plan?.week
+    const savedWeek = Array.isArray(week) && week.length === 7 &&
+      week.every(task => typeof task === "string" && task.length <= 120) ? week : undefined
     return (
-      <main className="min-h-[100dvh] bg-[linear-gradient(180deg,#fde7f0_0%,#fff7fa_48%,#ffffff_100%)]">
-        <DiagnosticOffer />
+      <main className="min-h-[100dvh] bg-white">
+        <CheckoutSuccessSync silent />
+        <DiagnosticOffer
+          week={savedWeek}
+          count={test?.items.length}
+          classYear={test?.classYear}
+          description={test?.description}
+        />
       </main>
     )
   }

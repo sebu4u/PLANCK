@@ -43,6 +43,8 @@ export function ChildSubscriptionCard({
   const { toast } = useToast()
   const [interval, setInterval] = useState<PremiumBillingInterval>("month")
   const [checkoutLoading, setCheckoutLoading] = useState(false)
+  const [usedTrialFor, setUsedTrialFor] = useState<string | null>(null)
+  const trialUsed = usedTrialFor === child.child_id
   const [portalLoading, setPortalLoading] = useState(false)
 
   const billing = child.billing
@@ -92,10 +94,12 @@ export function ChildSubscriptionCard({
           plan: "premium",
           interval,
           childId: child.child_id,
+          confirmPaidRenewal: trialUsed,
         }),
       })
       const payload = await response.json()
       if (!response.ok) {
+        if (payload?.code === "TRIAL_USED") setUsedTrialFor(child.child_id)
         throw new Error(payload?.error || "Nu am putut iniția checkout-ul.")
       }
       if (!payload?.url) {
@@ -188,6 +192,10 @@ export function ChildSubscriptionCard({
               </button>
             ))}
           </div>
+          <p className="text-sm text-gray-600">
+            {trialUsed ? "Perioada gratuită a fost folosită. Plătești azi." : "Primele 7 zile sunt gratuite."}
+            {" "}Abonamentul se reînnoiește automat. Poți anula oricând.
+          </p>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-[#374151]">
               {campaign === "back2school" || campaign === "blackfriday" ? (
@@ -235,7 +243,7 @@ export function ChildSubscriptionCard({
                   Se deschide...
                 </>
               ) : purchasesEnabled ? (
-                `Cumpără Premium pentru ${child.name}`
+                trialUsed ? `Cumpără Premium pentru ${child.name}` : "Începe 7 zile gratuit"
               ) : (
                 "Indisponibil momentan"
               )}

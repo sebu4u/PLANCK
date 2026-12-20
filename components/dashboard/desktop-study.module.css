@@ -429,3 +429,16 @@
 .mobile .trialButton strong { font-size: clamp(14px, 4.1cqw, 18px) }
 .mobile .trialAction { font-size: clamp(11px, 3.2cqw, 13px); padding: 4px 7px }
 .mobile .trialArt { width: clamp(60px, 20cqw, 88px); height: 90% }
+
+/* Only the tablet shell names this container. Reserve room for the pass handle. */
+@container dashboard (min-width: 0px) {
+  .layout { grid-template-columns: minmax(0, 1fr) clamp(245px, 31%, 385px) }
+  .side { padding-right: 32px; gap: 12px }
+  .tabs button, .tools > *, .card button, .card a { min-height: 44px }
+}
+
+/* With the pass open, keep the lesson usable on portrait tablets. */
+@container dashboard (max-width: 670px) {
+  .layout { grid-template-columns: minmax(0, 1fr) }
+  .side { display: none }
+}

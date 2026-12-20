@@ -4,13 +4,15 @@ import React, { type CSSProperties, Suspense, useEffect, useState } from "react"
 import Image from "next/image"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Check, Loader2, X } from "lucide-react"
-import { motion, useSpring, useTransform } from "framer-motion"
+import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { supabase } from "@/lib/supabaseClient"
 import { useAuth } from "@/components/auth-provider"
 import { useToast } from "@/hooks/use-toast"
 import { canPurchaseSubscriptions } from "@/lib/access-config"
 import type { ChildBillingSnapshot } from "@/lib/parent/billing-types"
+import { loginPath } from "@/lib/auth-next"
+import { PremiumComparison } from "@/components/pricing/premium-comparison"
 import { PricingMobileExitSheet } from "@/components/pricing/pricing-mobile-exit-sheet"
 import {
   PricingCreatorCodeCard,
@@ -20,14 +22,14 @@ import {
   getPremiumPeriodLabel,
   getPremiumPriceRon,
   PREMIUM_MONTHLY_RON,
+  PREMIUM_MONTHLY_SAVINGS_RON,
+  PREMIUM_MONTHLY_VS_WEEKLY_SAVE_PERCENT,
+  PREMIUM_YEARLY_RON,
   PREMIUM_YEARLY_FULL_RON,
   PREMIUM_YEARLY_SAVE_PERCENT,
   type PremiumBillingInterval,
 } from "@/components/pricing/premium-pricing"
-import {
-  BLACK_FRIDAY_MONTHLY_RON,
-  isBlackFridayActive,
-} from "@/lib/black-friday-discount"
+import { isBlackFridayActive } from "@/lib/black-friday-discount"
 import { isEarlybirdActive } from "@/lib/landing-earlybird"
 import { getCampaignPriceRon, getPricingCampaign } from "@/lib/pricing-campaign"
 import { startPremiumCheckout } from "@/lib/stripe-checkout-client"
@@ -38,18 +40,11 @@ const MOBILE_BREAKPOINT_PX = 768
 
 const SPRING = { type: "spring" as const, bounce: 0.2, visualDuration: 0.35 }
 
-const INTERVAL_OPTIONS: Array<{ id: Extract<PremiumBillingInterval, "month" | "year">; label: string }> = [
+const INTERVAL_OPTIONS: Array<{ id: PremiumBillingInterval; label: string }> = [
+  { id: "week", label: "Săptămânal" },
   { id: "month", label: "Lunar" },
   { id: "year", label: "Anual" },
 ]
-
-const SUPER_PLANCK_BENEFITS = [
-  "Tutor AI cu voce, și offline",
-  "Materiale și progres școlar",
-  "Simulări și meditații programate",
-] as const
-
-type PlanId = "premium" | "super"
 
 type ParentPricingChild = {
   child_id: string
@@ -57,17 +52,9 @@ type ParentPricingChild = {
   billing: ChildBillingSnapshot
 }
 
-function isYear1LeuWheelPromo(promo: AppliedPromo | null): boolean {
-  return (
-    promo?.source === "prize_wheel" &&
-    promo.lockedInterval === "year" &&
-    promo.amountOff != null
-  )
-}
-
 function computeDiscountedPrice(priceRon: number, promo: AppliedPromo | null): number {
   if (!promo) return priceRon
-  if (promo.isTrial) return 0
+  if (promo.isTrial) return priceRon
   if (promo.percentOff != null) {
     return Math.max(0, priceRon * (1 - promo.percentOff / 100))
   }
@@ -87,37 +74,16 @@ function checkoutCampaign(interval: PremiumBillingInterval, promo: AppliedPromo 
   return undefined
 }
 
-function billingNote(interval: PremiumBillingInterval, promo: AppliedPromo | null): string {
-  if (interval === "year") {
-    return "*Facturat într-o singură plată. Se reînnoiește anual, poți anula oricând. Poți opri reînnoirea automată din setări."
-  }
-  if (interval === "week") {
-    return "*Facturat săptămânal. Se reînnoiește automat; poți anula oricând din setări."
-  }
-  if ((!promo || promo.source === "black_friday") && isBlackFridayActive()) {
-    return `*Facturat lunar. Prima lună e ${BLACK_FRIDAY_MONTHLY_RON} RON, apoi ${PREMIUM_MONTHLY_RON} RON/lună. Se reînnoiește automat; poți opri reînnoirea din setări.`
-  }
-  return "*Facturat lunar. Se reînnoiește automat; poți anula oricând din setări."
-}
-
-function AnimatedPrice({ value }: { value: number }) {
-  const spring = useSpring(value, { mass: 0.8, stiffness: 75, damping: 15 })
-  const display = useTransform(spring, (current) => Math.round(current).toLocaleString("ro-RO"))
-
-  useEffect(() => {
-    spring.set(value)
-  }, [spring, value])
-
-  return <motion.span>{display}</motion.span>
-}
-
 function PricingPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user, subscriptionPlan, refreshProfile, isParent } = useAuth()
   const { toast } = useToast()
-  const [billingInterval, setBillingInterval] = useState<PremiumBillingInterval>("month")
-  const [selectedPlan, setSelectedPlan] = useState<PlanId>("premium")
+  const [billingInterval, setBillingInterval] = useState<PremiumBillingInterval>(() => {
+    const interval = searchParams.get("interval")
+    return interval === "week" || interval === "year" ? interval : "month"
+  })
+  const [usedTrialFor, setUsedTrialFor] = useState<string | null>(null)
   const [checkoutLoading, setCheckoutLoading] = useState(false)
   const [portalLoading, setPortalLoading] = useState(false)
   const [syncingSessionId, setSyncingSessionId] = useState<string | null>(null)
@@ -149,9 +115,10 @@ function PricingPageContent() {
   const isPurchaseDisabled =
     (!purchasesEnabled && !hasPaidSubscription) || parentNeedsChild || parentCannotAct
   const isActionLoading = checkoutLoading || portalLoading || (isParent && parentChildrenLoading)
-  const isSuperPlan = selectedPlan === "super"
+  const beneficiary = selectedChild?.child_id ?? user?.id
+  const trialUsed = !!beneficiary && usedTrialFor === beneficiary
+  const showTrial = !trialUsed && !shouldManageInPortal && !isPurchaseDisabled
   const isCtaDisabled =
-    isSuperPlan ||
     isActionLoading ||
     (isPurchaseDisabled && !parentNeedsChild) ||
     (isCurrentPremium && !shouldManageInPortal)
@@ -167,6 +134,10 @@ function PricingPageContent() {
     : campaignPriceRon < listPriceRon || billingInterval === "year"
   const strikeRon = billingInterval === "year" && !appliedPromo ? PREMIUM_YEARLY_FULL_RON : listPriceRon
   const periodLabel = getPremiumPeriodLabel(billingInterval)
+  const priceLabel = `${displayPriceRon.toLocaleString("ro-RO", { maximumFractionDigits: 2 })} lei${periodLabel}`
+  const checkoutSummary = showTrial
+    ? `0 lei azi · Reînnoire la ${priceLabel}`
+    : trialUsed ? `Trial folosit. Plătești acum ${priceLabel}.` : ""
   const showBlackFriday =
     !appliedPromo && billingInterval === "month" && getPricingCampaign("month") === "blackfriday"
 
@@ -294,7 +265,7 @@ function PricingPageContent() {
 
     if (status === "success") {
       toast({
-        title: "Plată reușită",
+        title: "Abonament confirmat",
         description: isParent
           ? "Abonamentul copilului va fi activat în câteva secunde."
           : "Abonamentul va fi activat în câteva secunde.",
@@ -347,7 +318,7 @@ function PricingPageContent() {
 
   const startCheckout = async (interval: PremiumBillingInterval = billingInterval) => {
     if (!user) {
-      router.push("/login")
+      router.push(loginPath(`/pricing?interval=${billingInterval}`))
       return
     }
     if (isParent && !selectedChild) {
@@ -360,13 +331,15 @@ function PricingPageContent() {
       const { data: sessionData } = await supabase.auth.getSession()
       const accessToken = sessionData.session?.access_token
       if (!accessToken) {
-        router.push("/login")
+        router.push(loginPath(`/pricing?interval=${billingInterval}`))
         return
       }
 
       const result = await startPremiumCheckout({
         accessToken,
         interval,
+        confirmPaidRenewal: trialUsed,
+        cancelPath: `/pricing?interval=${interval}`,
         promotionCodeId: appliedPromo?.promotionCodeId,
         shopCouponId: appliedPromo?.shopCouponId,
         campaign: checkoutCampaign(interval, appliedPromo),
@@ -374,6 +347,11 @@ function PricingPageContent() {
       })
 
       if (!result.ok) {
+        if (result.code === "TRIAL_USED" && beneficiary) {
+          setUsedTrialFor(beneficiary)
+          setMobileExitSheetOpen(false)
+          return
+        }
         throw new Error(result.error)
       }
 
@@ -402,7 +380,7 @@ function PricingPageContent() {
 
   const openBillingPortal = async () => {
     if (!user) {
-      router.push("/login")
+      router.push(loginPath(`/pricing?interval=${billingInterval}`))
       return
     }
 
@@ -411,7 +389,7 @@ function PricingPageContent() {
       const { data: sessionData } = await supabase.auth.getSession()
       const accessToken = sessionData.session?.access_token
       if (!accessToken) {
-        router.push("/login")
+        router.push(loginPath(`/pricing?interval=${billingInterval}`))
         return
       }
 
@@ -446,12 +424,12 @@ function PricingPageContent() {
   }
 
   const ctaLabel = (() => {
-    if (isSuperPlan) return "În curând"
     if (isActionLoading) return "Se deschide..."
     if (parentNeedsChild) return "Conectează un copil"
     if (parentCannotAct) return "Are deja Premium"
     if (isPurchaseDisabled) return "Indisponibil momentan"
-    if (appliedPromo?.isTrial) return "Începe 7 zile gratuite"
+    if (showTrial) return "Începe 7 zile gratuit"
+    if (trialUsed) return "Continuă la plată"
     if (appliedPromo?.source === "prize_wheel") return "Folosește premiul"
     if (appliedPromo?.source === "shop") return "Folosește cuponul din magazin"
     if (shouldManageInPortal && isCurrentPremium) {
@@ -465,7 +443,6 @@ function PricingPageContent() {
   })()
 
   const handlePrimaryCta = async () => {
-    if (isSuperPlan) return
     if (parentNeedsChild) {
       router.push("/dashboard/parent")
       return
@@ -491,7 +468,7 @@ function PricingPageContent() {
     const isMobileViewport =
       typeof window !== "undefined" && window.innerWidth < MOBILE_BREAKPOINT_PX
 
-    if (isMobileViewport && subscriptionPlan !== "premium") {
+    if (isMobileViewport && showTrial && !appliedPromo) {
       setMobileExitSheetOpen(true)
       return
     }
@@ -499,25 +476,8 @@ function PricingPageContent() {
     handleClosePricing()
   }
 
-  const handleMobileExitCheckout = async (interval: "month" | "year") => {
-    setSelectedPlan("premium")
-    if (appliedPromo?.lockedInterval && appliedPromo.lockedInterval !== interval) {
-      await startCheckout(appliedPromo.lockedInterval)
-      return
-    }
-    if (appliedPromo?.source === "prize_wheel" || appliedPromo?.source === "shop") {
-      await startCheckout(appliedPromo.lockedInterval ?? interval)
-      return
-    }
-    if (shouldManageInPortal) {
-      await openBillingPortal()
-      return
-    }
-    await startCheckout(interval)
-  }
-
-  const selectInterval = (interval: Extract<PremiumBillingInterval, "month" | "year">) => {
-    if (appliedPromo?.lockedInterval && appliedPromo.lockedInterval !== interval) return
+  const selectInterval = (interval: PremiumBillingInterval) => {
+    if (isActionLoading || (appliedPromo?.lockedInterval && appliedPromo.lockedInterval !== interval)) return
     setBillingInterval(interval)
     tiktokPixel.trackCustomizeProduct(
       premiumCommerceParams(interval, {
@@ -549,14 +509,14 @@ function PricingPageContent() {
         <X className="h-5 w-5" strokeWidth={1.75} strokeLinecap="round" />
       </button>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col items-center px-4 pb-8 pt-[max(0.75rem,env(safe-area-inset-top))] lg:min-h-dvh lg:justify-center lg:px-6 lg:py-3">
+      <div className="relative z-10 mx-auto flex w-full max-w-3xl lg:max-w-5xl flex-col items-center px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] md:pb-8 lg:min-h-dvh lg:justify-center lg:px-6 lg:py-3">
         <Image
           src="/streak-icon.png"
           alt=""
           width={160}
           height={160}
           priority
-          className="h-16 w-16 object-contain sm:h-[4.5rem] sm:w-[4.5rem]"
+          className="h-14 w-14 object-contain"
         />
         {blackFriday ? (
           <span className="mt-2 inline-flex items-center rounded-full bg-gradient-to-r from-[#f7b4e0] to-[#ffe08a] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#5c2d4a]">
@@ -564,20 +524,39 @@ function PricingPageContent() {
           </span>
         ) : null}
 
-        <h1 className="mt-4 text-center text-[1.7rem] font-black leading-tight tracking-tight text-gray-900 sm:text-4xl">
-          Deblochează experiența completă PLANCK
+        <h1 className="mt-1 text-balance text-center text-[1.55rem] font-black leading-tight tracking-tight text-gray-900 sm:text-4xl">
+          {showTrial ? "Încearcă Premium gratuit 7 zile" : "PLANCK Premium"}
         </h1>
-        <p className="mt-2 max-w-md text-center text-sm text-gray-600 sm:text-base">
-          Premium îți dă învățare nelimitată, tutor personalizat și mai mult.
+        <p className="mt-1 max-w-xl text-center text-sm text-gray-600 sm:text-base">
+          Lecții nelimitate pentru BAC la fizică.
         </p>
 
+        <PremiumComparison />
+
+        {isParent && parentChildren.length > 0 && (
+          <label className="mt-4 flex max-w-full items-center gap-2 text-sm font-medium">
+            Pentru
+            <select className="min-w-0 rounded-xl border bg-white px-3 py-2"
+              value={selectedChild?.child_id} disabled={isActionLoading}
+              onChange={(event) => setSelectedChildId(event.target.value)}>
+              {parentChildren.map(child => <option key={child.child_id} value={child.child_id}>{child.name}</option>)}
+            </select>
+          </label>
+        )}
+
         <div
-          role="tablist"
+          role="group"
           aria-label="Perioadă de facturare"
-          className="mt-5 flex items-end justify-center gap-10 border-b border-gray-200/80 sm:gap-12"
+          className="mt-4 grid w-full max-w-lg grid-cols-3 border-b border-gray-200/80 md:mt-6 md:max-w-none md:gap-4 md:border-0"
         >
           {INTERVAL_OPTIONS.map((option) => {
             const isActive = billingInterval === option.id
+            const price = isActive ? displayPriceRon : getCampaignPriceRon(option.id)
+            const detail = option.id === "month"
+              ? `Economisești ≈${PREMIUM_MONTHLY_VS_WEEKLY_SAVE_PERCENT}%`
+              : option.id === "year"
+                ? `${(price / 12).toLocaleString("ro-RO", { maximumFractionDigits: 2 })} lei/lună în medie`
+                : "Plată la fiecare 7 zile"
             const isLockedOut = Boolean(
               appliedPromo?.lockedInterval && appliedPromo.lockedInterval !== option.id,
             )
@@ -585,25 +564,43 @@ function PricingPageContent() {
               <button
                 key={option.id}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
-                disabled={isLockedOut}
+                aria-pressed={isActive}
+                disabled={isLockedOut || isActionLoading}
                 onClick={() => selectInterval(option.id)}
                 className={cn(
-                  "relative flex items-center gap-2.5 px-1 pb-3.5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 sm:text-[1.0625rem]",
-                  isActive ? "text-gray-900" : "text-gray-400 hover:text-gray-600",
+                  "relative flex flex-col items-center justify-center gap-1 pb-2 pt-1 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 sm:text-base",
+                  "md:rounded-[22px] md:border-2 md:bg-white md:px-2 md:py-5 md:text-gray-900 md:enabled:hover:border-[#ab9df7]",
+                  isActive
+                    ? "text-gray-900 md:border-[#6952de] md:bg-[#faf9ff] md:enabled:hover:border-[#6952de]"
+                    : "text-gray-500 hover:text-gray-700 md:border-gray-200",
                 )}
               >
-                {option.label}
-                {option.id === "year" ? (
-                  <span className="rounded-full bg-[#EBE8FF] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#5B47D6] sm:text-xs">
-                    Redus {PREMIUM_YEARLY_SAVE_PERCENT}%
-                  </span>
-                ) : null}
+                <span aria-hidden className={cn(
+                  "absolute right-3 top-3 hidden size-5 items-center justify-center rounded-full border md:flex",
+                  isActive ? "border-[#6952de] bg-[#6952de] text-white" : "border-gray-300",
+                )}>
+                  {isActive && <Check size={13} strokeWidth={3} />}
+                </span>
+                <span className="hidden text-[10px] font-bold tracking-widest text-gray-500 md:block">PREMIUM</span>
+                <span className="md:text-lg md:font-bold">{option.label}</span>
+                <span className="hidden text-3xl font-black tracking-tight tabular-nums md:block">
+                  {price.toLocaleString("ro-RO", { maximumFractionDigits: 2 })} <span className="text-sm font-semibold">lei</span>
+                </span>
+                <span className={cn("mt-1 hidden rounded-full px-2 py-1 text-xs md:block",
+                  option.id === "month" ? "bg-[#EBE8FF] font-bold text-[#5B47D6]" : "text-gray-500")}>
+                  {detail}
+                </span>
+                <span className={cn("rounded-full px-2 py-0.5 text-xs tabular-nums sm:text-sm md:hidden",
+                  option.id === "month" && "bg-[#EBE8FF] font-bold text-[#5B47D6]")}>
+                  {getCampaignPriceRon(option.id)} lei
+                  {option.id === "month" && !appliedPromo && !getPricingCampaign("month") && (
+                    <span className="ml-1 hidden sm:inline">· −{PREMIUM_MONTHLY_VS_WEEKLY_SAVE_PERCENT}%</span>
+                  )}
+                </span>
                 {isActive ? (
                   <motion.span
                     layoutId="billing-tab-underline"
-                    className="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#5B47D6]"
+                    className="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#5B47D6] md:hidden"
                     transition={SPRING}
                   />
                 ) : null}
@@ -612,25 +609,19 @@ function PricingPageContent() {
           })}
         </div>
 
-        <div className="mt-6 grid w-full grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
-          <motion.button
-            type="button"
-            onClick={() => setSelectedPlan("premium")}
-            aria-pressed={selectedPlan === "premium"}
-            animate={{ scale: selectedPlan === "premium" ? 1 : 0.985 }}
-            transition={SPRING}
-            className="relative h-full text-left"
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "pointer-events-none absolute -inset-px rounded-[22px]",
-                selectedPlan === "premium"
-                  ? "bg-gradient-to-r from-[#8b7cff] via-[#e38ad8] to-[#f6c15b]"
-                  : "bg-[#f0e6d8]",
-              )}
-            />
-            <span className="relative m-[2px] flex h-[calc(100%-4px)] flex-col items-center justify-center rounded-[20px] bg-white px-5 py-6 text-center">
+        <p className="mt-2 text-center text-xs font-medium leading-relaxed text-[#523bc8] sm:text-sm">
+          {billingInterval === "year" ? (
+            <><strong>Economisești {PREMIUM_YEARLY_FULL_RON - PREMIUM_YEARLY_RON} lei</strong> față de 12 plăți lunare (≈{PREMIUM_YEARLY_SAVE_PERCENT}%).</>
+          ) : (
+            <><strong>Cu planul lunar economisești {PREMIUM_MONTHLY_SAVINGS_RON} lei (≈{PREMIUM_MONTHLY_VS_WEEKLY_SAVE_PERCENT}%)</strong>
+              <span className="block text-xs text-gray-600">12 plăți lunare în loc de 52 de plăți săptămânale</span></>
+          )}
+        </p>
+
+        <div className="mt-4 w-full max-w-md md:hidden">
+          <div className="relative h-full text-left">
+            <span aria-hidden className="pointer-events-none absolute -inset-px rounded-[22px] bg-gradient-to-r from-[#8b7cff] via-[#e38ad8] to-[#f6c15b]" />
+            <span className="relative m-[2px] flex h-[calc(100%-4px)] flex-col items-center justify-center rounded-[20px] bg-white px-4 py-4 text-center">
               <span className="text-lg font-bold tracking-tight text-gray-900">PLANCK PREMIUM</span>
               <span className="mt-3 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1">
                 {showStrike ? (
@@ -639,7 +630,9 @@ function PricingPageContent() {
                   </span>
                 ) : null}
                 <span className="text-3xl font-black tabular-nums tracking-tight text-gray-900">
-                  <AnimatedPrice value={displayPriceRon} />
+                  <motion.span key={displayPriceRon} initial={{ opacity: 0.6 }} animate={{ opacity: 1 }}>
+                    {displayPriceRon.toLocaleString("ro-RO", { maximumFractionDigits: 2 })}
+                  </motion.span>
                 </span>
                 <span className="text-sm font-medium text-gray-500">RON{periodLabel}</span>
               </span>
@@ -660,102 +653,71 @@ function PricingPageContent() {
                       : `cod ${appliedPromo.code} aplicat`}
                 </span>
               ) : null}
-              {isYear1LeuWheelPromo(appliedPromo) ? (
-                <span className="mt-1 text-xs text-gray-500">Plătești prețul premiului, azi.</span>
-              ) : null}
-              {isCurrentPremium && selectedPlan === "premium" ? (
+              {isCurrentPremium ? (
                 <span className="mt-2 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
-                  Planul tău
+                  Premium activ
                 </span>
               ) : null}
             </span>
-          </motion.button>
-
-          <motion.button
-            type="button"
-            onClick={() => setSelectedPlan("super")}
-            aria-pressed={selectedPlan === "super"}
-            animate={{ scale: selectedPlan === "super" ? 1 : 0.985 }}
-            transition={SPRING}
-            className="relative h-full text-left"
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "pointer-events-none absolute -inset-px rounded-[22px]",
-                selectedPlan === "super"
-                  ? "bg-gradient-to-r from-[#8b7cff] via-[#e38ad8] to-[#f6c15b]"
-                  : "bg-[#f0e6d8]",
-              )}
-            />
-            <span className="relative m-[2px] flex h-[calc(100%-4px)] flex-col justify-center rounded-[20px] bg-white px-5 py-6">
-              <span className="text-center text-lg font-bold tracking-tight text-gray-900">
-                SUPER PLANCK
-              </span>
-              <ul className="mt-3 space-y-2">
-                {SUPER_PLANCK_BENEFITS.map((benefit) => (
-                  <li key={benefit} className="flex items-start gap-2 text-left text-sm text-gray-700">
-                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#EBE8FF]">
-                      <Check className="h-2.5 w-2.5 text-[#5B47D6]" strokeWidth={3} aria-hidden />
-                    </span>
-                    <span>{benefit}</span>
-                  </li>
-                ))}
-              </ul>
-            </span>
-          </motion.button>
+          </div>
         </div>
 
-        <p className="mt-4 max-w-xl text-center text-xs leading-relaxed text-gray-500">
-          {billingNote(billingInterval, appliedPromo)}
+        <p className="mt-3 max-w-xl text-center text-xs leading-relaxed text-gray-500">
+          {showTrial && "Adaugi cardul în Stripe. Anulează în primele 7 zile ca să nu plătești. "}
+          {displayPriceRon < listPriceRon && `Preț standard după reducere: ${listPriceRon} lei${periodLabel}. `}
+          {!showTrial && "Reînnoire automată. Poți anula oricând din cont."}
         </p>
+
+        <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-2 border-t border-gray-100 bg-white/95 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(40,25,70,0.06)] backdrop-blur-md md:static md:mt-3 md:w-full md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+          <p aria-live="polite" className="text-center text-[13px] font-semibold text-gray-800 empty:hidden">{checkoutSummary}</p>
+          <button
+            type="button"
+            onClick={() => void handlePrimaryCta()}
+            disabled={isCtaDisabled}
+            className={cn(
+              "inline-flex min-h-12 w-full max-w-md md:max-w-xs items-center justify-center rounded-full bg-[#383838] px-8 text-base font-semibold text-white shadow-[0_4px_0_#1c1c1c]",
+              isCtaDisabled
+                ? "cursor-not-allowed opacity-60"
+                : "dashboard-start-glow transition-[transform,box-shadow] hover:translate-y-1 hover:shadow-[0_1px_0_#1c1c1c] active:translate-y-1 active:shadow-[0_1px_0_#1c1c1c]",
+            )}
+            style={
+              !isCtaDisabled
+                ? ({ "--start-glow-tint": "rgba(255, 255, 255, 0.55)" } as CSSProperties)
+                : undefined
+            }
+          >
+            <span className="relative z-[1] inline-flex items-center justify-center gap-2">
+              {isActionLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Se deschide...
+                </>
+              ) : (
+                ctaLabel
+              )}
+            </span>
+          </button>
+        </div>
 
         <div className="mt-3 w-full max-w-md">
           <PricingCreatorCodeCard
             appliedPromo={appliedPromo}
             onApply={(promo) => {
               setAppliedPromo(promo)
-              setSelectedPlan("premium")
               if (promo.lockedInterval) setBillingInterval(promo.lockedInterval)
             }}
             onClear={() => setAppliedPromo(null)}
           />
         </div>
-
-        <button
-          type="button"
-          onClick={() => void handlePrimaryCta()}
-          disabled={isCtaDisabled}
-          className={cn(
-            "mt-4 inline-flex min-h-12 w-full max-w-xs items-center justify-center rounded-full bg-[#383838] px-8 text-base font-semibold text-white shadow-[0_4px_0_#1c1c1c]",
-            isCtaDisabled
-              ? "cursor-not-allowed opacity-60"
-              : "dashboard-start-glow transition-[transform,box-shadow] hover:translate-y-1 hover:shadow-[0_1px_0_#1c1c1c] active:translate-y-1 active:shadow-[0_1px_0_#1c1c1c]",
-          )}
-          style={
-            !isCtaDisabled
-              ? ({ "--start-glow-tint": "rgba(255, 255, 255, 0.55)" } as CSSProperties)
-              : undefined
-          }
-        >
-          <span className="relative z-[1] inline-flex items-center justify-center gap-2">
-            {isActionLoading && !isSuperPlan ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Se deschide...
-              </>
-            ) : (
-              ctaLabel
-            )}
-          </span>
-        </button>
       </div>
 
       <PricingMobileExitSheet
         isOpen={mobileExitSheetOpen}
         isCheckoutLoading={checkoutLoading || portalLoading}
         isCheckoutDisabled={isPurchaseDisabled}
-        onCheckout={handleMobileExitCheckout}
+        selectedInterval={billingInterval}
+        onSelect={selectInterval}
+        onCheckout={handlePrimaryCta}
         onDismiss={handleClosePricing}
       />
     </div>

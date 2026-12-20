@@ -96,9 +96,10 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
     const params = new URLSearchParams(window.location.search)
     if (params.get("checkout") === "success") {
       const sessionId = params.get("session_id")
-      trackFunnelEvent("subscription_purchased", {
+      const trial = params.get("trial") === "1"
+      trackFunnelEvent(trial ? "subscription_trial_started" : "subscription_purchased", {
         session_id: sessionId,
-        $insert_id: sessionId ? `purchase:${sessionId}` : undefined,
+        $insert_id: sessionId ? `${trial ? "trial" : "purchase"}:${sessionId}` : undefined,
       })
     }
   }, [pathname, cookieManager.hasAnalyticsConsent])
@@ -154,8 +155,8 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
       const params = new URLSearchParams(window.location.search)
       if (params.get("checkout") === "success") {
         const sessionId = params.get("session_id")
-        tiktokPixel.trackCheckoutSuccess(sessionId)
-        metaPixel.trackCheckoutSuccess(sessionId)
+        tiktokPixel.trackCheckoutSuccess(sessionId, params.get("trial") === "1")
+        metaPixel.trackCheckoutSuccess(sessionId, params.get("trial") === "1")
       }
     }
 

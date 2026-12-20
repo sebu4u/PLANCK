@@ -1,4 +1,4 @@
-export const ONBOARDING_TRIAL_DAYS = 7
+export { PREMIUM_TRIAL_DAYS as ONBOARDING_TRIAL_DAYS } from "@/lib/premium-billing"
 export const ONBOARDING_TRIAL_OFFER_WINDOW_MS = 2 * 24 * 60 * 60 * 1000
 
 export function getOnboardingTrialOfferRemainingMs(

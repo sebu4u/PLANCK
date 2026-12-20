@@ -15,7 +15,7 @@ export const EARLYBIRD_AMOUNT_OFF_RON = FULL_YEARLY_RON - EARLYBIRD_YEARLY_RON
 
 export function isEarlybirdActive(now = new Date()): boolean {
   // Hide until prize wheel opens (1 Sept 12:00 Bucharest) to avoid conflicting with 1 leu campaign
-  if (!isPrizeWheelCampaignOpen(now)) return false
+  if (EARLYBIRD_YEARLY_RON >= FULL_YEARLY_RON || !isPrizeWheelCampaignOpen(now)) return false
   return now.getTime() < LANDING_DEADLINE.getTime()
 }
 

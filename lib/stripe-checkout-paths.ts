@@ -2,6 +2,8 @@ export const DEFAULT_CHECKOUT_SUCCESS_PATH = "/premium/welcome"
 export const DEFAULT_CHECKOUT_CANCEL_PATH = "/pricing"
 
 const ALLOWED_CHECKOUT_PATHS = [
+  "/dashboard",
+  "/test-initial",
   "/pricing",
   "/pregatire",
   "/rezerva",

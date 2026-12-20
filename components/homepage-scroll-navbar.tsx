@@ -57,7 +57,7 @@ export function HomePageScrollNavbar() {
           <span className="block font-black whitespace-nowrap">PLANCK</span>
         </Link>
 
-        <PhysicsHomeLinks />
+        <PhysicsHomeLinks compact />
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/login"

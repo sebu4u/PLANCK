@@ -10,6 +10,7 @@ import {
 } from "@/components/invata/premium-comparison-content"
 import { useToast } from "@/hooks/use-toast"
 import { playButtonClickSound } from "@/lib/platform-sounds"
+import { PREMIUM_WEEKLY_RON } from "@/lib/premium-billing"
 import { startPremiumCheckout } from "@/lib/stripe-checkout-client"
 import { supabase } from "@/lib/supabaseClient"
 
@@ -185,7 +186,7 @@ function TrialHowItWorksStep({
     {
       key: "seven",
       title: "În 7 zile",
-      body: `Contul tău va fi taxat; poți anula oricând înainte de ${chargeDateLabel}`,
+      body: `Abonamentul se reînnoiește automat la ${PREMIUM_WEEKLY_RON} lei/săptămână. Anulează înainte de ${chargeDateLabel} ca să nu plătești.`,
       icon: Calendar,
       active: false,
     },

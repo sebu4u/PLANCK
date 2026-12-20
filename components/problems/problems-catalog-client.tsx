@@ -861,7 +861,7 @@ export default function ProblemsCatalogClient({
           <aside
             className={cn(
               "hidden flex-col bg-white lg:flex",
-              isEmbedded ? "w-[300px] shrink-0 rounded-2xl border border-[#e8eaed]" : "fixed bottom-0 left-0 top-16 z-30 w-[300px]",
+              isEmbedded ? "w-[300px] shrink-0 rounded-2xl border border-[#e8eaed]" : "fixed bottom-0 left-0 top-16 z-30 w-[300px] tablet:w-64",
             )}
           >
             <div
@@ -881,7 +881,7 @@ export default function ProblemsCatalogClient({
           </aside>
         )}
 
-        <div className={cn("relative min-w-0 flex-1", catalogReady && !isEmbedded && "lg:ml-[300px]", !isEmbedded && "h-full")}>
+        <div className={cn("relative min-w-0 flex-1", catalogReady && !isEmbedded && "lg:ml-[300px] tablet:lg:ml-64", !isEmbedded && "h-full")}>
           <div
             className={cn(
               "bg-[#f5f4f2]",
@@ -898,7 +898,7 @@ export default function ProblemsCatalogClient({
               onScroll={handleProblemsScroll}
             >
               {Children.toArray(topSlot ?? (!isEmbedded ? <CatalogMobileTopBanner /> : null))}
-              <div className={cn("pl-6 pr-[19px] sm:pl-8 sm:pr-[27px] lg:pl-10 lg:pr-[35px] xl:pl-12 xl:pr-[43px] pt-6 pb-12 space-y-6", MOBILE_BOTTOM_NAV_PADDING_CLASS, "burger:pb-12")}>
+              <div className={cn("pl-6 pr-[19px] sm:pl-8 sm:pr-[27px] lg:pl-10 lg:pr-[35px] xl:pl-12 xl:pr-[43px] tablet:px-6 pt-6 pb-12 space-y-6", MOBILE_BOTTOM_NAV_PADDING_CLASS, "burger:pb-12")}>
           {!catalogReady ? (
             <section className="flex min-h-[56vh] items-center justify-center py-4">
               <div className="w-full max-w-4xl">
@@ -1026,7 +1026,7 @@ export default function ProblemsCatalogClient({
 
                 <div className="relative z-10 animate-fade-in-up">
                   {loading && !skipGridSkeleton ? (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 tablet:max-xl:grid-cols-2">
                       {Array.from({ length: 8 }).map((_, index) => (
                         <ProblemCardSkeleton key={index} />
                       ))}
@@ -1035,7 +1035,7 @@ export default function ProblemsCatalogClient({
                     <div className="min-h-[16rem]" aria-busy="true" aria-label="Se încarcă problemele" />
                   ) : displayedProblems.length > 0 ? (
                     <>
-                      <div className="grid gap-4 pt-1 sm:grid-cols-2 lg:grid-cols-3">
+                      <div className="grid gap-4 pt-1 sm:grid-cols-2 lg:grid-cols-3 tablet:max-xl:grid-cols-2">
                         {displayedProblems.map((problem) => {
                           const isFreeOnly = isFree && !isPaid
                           const canAccess = ALLOW_ALL_PHYSICS_PROBLEMS

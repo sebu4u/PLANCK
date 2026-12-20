@@ -217,7 +217,7 @@ const grantPremiumWorkshopEnergy = async (
   }
 }
 
-export const recomputeUserEntitlement = async (userId: string, mode?: StripeMode) => {
+export const recomputeUserEntitlement = async (userId: string, mode?: StripeMode, premiumPriceId?: string) => {
   const supabase = getSupabaseAdmin()
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
@@ -239,7 +239,8 @@ export const recomputeUserEntitlement = async (userId: string, mode?: StripeMode
 
   if (ownEntitled) {
     const prices = getStripePrices(mode ?? getStripeMode())
-    const ownPlan = resolvePlanFromPriceId(profile.stripe_price_id, prices)
+    const ownPlan = resolvePlanFromPriceId(profile.stripe_price_id, prices) ??
+      (premiumPriceId && profile.stripe_price_id === premiumPriceId ? PREMIUM_PLAN : null)
     if (ownPlan) {
       nextPlan = ownPlan
     } else if (previousPlan === "plus" || previousPlan === "premium") {
@@ -399,7 +400,8 @@ export const updateProfileFromSubscription = async (
   }
 
   if (targetUserId) {
-    await recomputeUserEntitlement(targetUserId, effectiveMode)
+    const premiumPriceId = subscription.items.data[0]?.price.metadata?.plan === "premium" ? priceId : undefined
+    await recomputeUserEntitlement(targetUserId, effectiveMode, premiumPriceId ?? undefined)
   }
 }
 

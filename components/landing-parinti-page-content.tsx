@@ -2,7 +2,6 @@
 
 import { HomePageNavbar } from "@/components/homepage-navbar"
 import { Footer } from "@/components/footer"
-import { ParentFomoBanner } from "@/components/landing-parinti/fomo-banner"
 import { ParentHeroSection } from "@/components/landing-parinti/hero-section"
 import { ParentSocialProofSection } from "@/components/landing-parinti/social-proof-section"
 import { ParentSavingsSection } from "@/components/landing-parinti/savings-section"
@@ -18,14 +17,11 @@ import { ParentPricingSection } from "@/components/landing-parinti/pricing-secti
 import { ParentFaqSection } from "@/components/landing-parinti/faq-section"
 import { ParentFinalCtaSection } from "@/components/landing-parinti/final-cta-section"
 import { ParentStickyMobileCta } from "@/components/landing-parinti/sticky-mobile-cta"
-import { useCountdown } from "@/lib/landing-campaign"
 
 export function LandingParintiPageContent() {
-  const countdown = useCountdown()
 
   return (
     <div className="relative min-h-screen bg-white pb-16 sm:pb-0">
-      <ParentFomoBanner days={countdown.days} />
       <div className="relative bg-[#ffffff]">
         <HomePageNavbar variant="light" />
         <ParentHeroSection />
@@ -40,9 +36,9 @@ export function LandingParintiPageContent() {
       <ParentPlanckPassSection />
       <ParentFounderSection />
       <ParentTestimonialsSection />
-      <ParentPricingSection countdown={countdown} />
+      <ParentPricingSection />
       <ParentFaqSection />
-      <ParentFinalCtaSection countdown={countdown} />
+      <ParentFinalCtaSection />
       <Footer
         theme="light"
         backgroundColor="bg-[#F8F7FF]"

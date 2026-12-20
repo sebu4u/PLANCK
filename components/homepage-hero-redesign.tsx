@@ -1,5 +1,7 @@
 "use client"
 
+import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import Link from "next/link"
 import { ArrowRight, Award, ShieldCheck, Star } from "lucide-react"
 import { LiveStats } from "@/components/live-stats"
@@ -17,7 +19,7 @@ function HeroOnboardingLink() {
     ctaId="home_hero_onboarding"
     placement="home_hero"
     onClick={() => trackFunnelEvent("hero_cta_click")}
-    className="mt-4 inline-flex min-h-12 w-full max-w-[18rem] items-center justify-center gap-2 rounded-xl border border-violet-700 bg-violet-600 px-5 text-sm font-semibold text-white shadow-[0_3px_0_#5b21b6] transition hover:bg-violet-700 active:translate-y-0.5 active:shadow-none md:mt-7 md:min-h-11 md:w-auto md:max-w-none md:text-base">
+    className="dashboard-start-glow motion-reduce:after:hidden mt-4 inline-flex min-h-12 w-full max-w-[18rem] items-center justify-center gap-2 rounded-xl border border-violet-700 bg-violet-600 px-5 text-sm font-semibold text-white shadow-[0_3px_0_#5b21b6] transition hover:bg-violet-700 active:translate-y-0.5 active:shadow-none md:mt-7 md:min-h-11 md:w-auto md:max-w-none md:text-base">
     Creează-mi planul de studiu <ArrowRight size={16} className="md:hidden" aria-hidden />
   </FunnelCtaLink>
 }
@@ -92,14 +94,57 @@ export function HeroReviews() {
 }
 
 export function HomePageHeroRedesign({ mobile }: { mobile: boolean }) {
+  const hero = useRef<HTMLElement>(null)
+  const [showStickyCta, setShowStickyCta] = useState(false)
+
+  useEffect(() => {
+    if (!mobile || !hero.current) return
+    const heroElement = hero.current
+    const footer = heroElement.closest("main")?.parentElement?.querySelector(":scope > footer")
+    let pastHero = false
+    let footerVisible = false
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === heroElement) {
+          pastHero = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0
+        } else if (entry.target === footer) {
+          footerVisible = entry.isIntersecting
+        }
+      }
+      setShowStickyCta(pastHero && !footerVisible)
+    })
+    observer.observe(heroElement)
+    if (footer) observer.observe(footer)
+    return () => observer.disconnect()
+  }, [mobile])
+
   return (
-    <section id="home-hero" className="relative bg-white">
+    <section ref={hero} id="home-hero" className="relative bg-white">
       <div className="relative h-16 md:h-24">
         <HomePageNavbar physicsHome variant="light" barClassName="h-16 md:h-24" />
       </div>
       <HomePageScrollNavbar />
-      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-6 px-4 pt-8 sm:px-8 md:pt-6 lg:grid-cols-[1.08fr_1fr] lg:gap-16 lg:pt-0">
-        <div className="mx-auto w-full min-w-0 max-w-xl [container-type:inline-size] text-center lg:mx-0 lg:self-start lg:pt-[clamp(44px,7vh,100px)] lg:text-left">
+      {mobile && createPortal(
+        <div
+          inert={!showStickyCta}
+          className={`pointer-events-none fixed inset-x-0 bottom-0 z-50 bg-gradient-to-t from-white via-white/85 to-transparent px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] transition-opacity motion-reduce:transition-none md:hidden ${
+            showStickyCta ? "opacity-100 duration-300" : "opacity-0 duration-200"
+          }`}
+        >
+          <div
+            className={`flex justify-center transition-transform motion-reduce:transition-none ${
+              showStickyCta
+                ? "translate-y-0 scale-100 duration-[450ms] ease-[cubic-bezier(0.22,1.35,0.36,1)] [&>a]:pointer-events-auto"
+                : "translate-y-8 scale-90 duration-[240ms] ease-in"
+            }`}
+          >
+            <HeroOnboardingLink />
+          </div>
+        </div>,
+        document.body
+      )}
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-6 px-4 pt-8 sm:px-8 md:pt-6 lg:grid-cols-[1.08fr_1fr] lg:gap-16 lg:pt-0 tablet:gap-5 tablet:max-lg:pb-6">
+        <div className="mx-auto w-full min-w-0 max-w-xl [container-type:inline-size] text-center lg:mx-0 lg:self-start lg:pt-[clamp(44px,7vh,100px)] tablet:lg:pt-10 lg:text-left">
           <LiveStats variant="light" centerOnMobile instant placeholder compactOnMobile />
           <h1 className="mt-4 text-[min(10.5cqw,48px)] md:mt-6 md:text-[8.5cqw] font-black leading-[1.09] tracking-[-0.05em] text-[#19172d]">
             {mobile ? <>Sistemul ce<br />te ajută să iei</> : HOME_HERO_HEADLINE}<br />
@@ -123,7 +168,7 @@ export function HomePageHeroRedesign({ mobile }: { mobile: boolean }) {
               height={1920}
               priority
               sizes="(min-width: 1280px) 480px, (min-width: 1024px) 40vw, (min-width: 640px) 400px, 88vw"
-              className="h-auto w-[min(360px,88vw)] max-w-none object-contain sm:w-[400px] lg:w-[min(480px,40vw)]"
+              className="h-auto w-[min(360px,88vw)] max-w-none object-contain sm:w-[400px] lg:w-[min(480px,40vw)] tablet:w-[clamp(280px,36vw,410px)]"
             />
           </div>
         )}

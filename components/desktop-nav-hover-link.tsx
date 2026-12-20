@@ -1,6 +1,7 @@
 "use client"
 
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
+import { TABLET_QUERY } from "@/lib/tablet"
 import Link from "next/link"
 import { ArrowRight, ChevronDown, type LucideIcon } from "lucide-react"
 import { AnimatePresence, motion } from "framer-motion"
@@ -49,6 +50,18 @@ export function DesktopNavHoverLink<T extends string>({
 }) {
   const closeTimer = useRef<number | null>(null)
 
+  const root = useRef<HTMLDivElement>(null)
+  const openOnTap = useRef(false)
+
+  useEffect(() => {
+    if (!open || !window.matchMedia(TABLET_QUERY).matches) return
+    const dismiss = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) onClose(menuId)
+    }
+    document.addEventListener("pointerdown", dismiss)
+    return () => document.removeEventListener("pointerdown", dismiss)
+  }, [menuId, onClose, open])
+
   const show = () => {
     if (closeTimer.current != null) window.clearTimeout(closeTimer.current)
     onOpen(menuId)
@@ -60,7 +73,7 @@ export function DesktopNavHoverLink<T extends string>({
   }
 
   return (
-    <div className={alignToGroup ? "flex h-full items-stretch" : "relative flex h-full items-stretch"} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}
+    <div ref={root} className={alignToGroup ? "flex h-full items-stretch" : "relative flex h-full items-stretch"} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}
       onKeyDown={event => {
         if (event.key === "Escape" && open) {
           event.currentTarget.querySelector("a")?.focus({ preventScroll: true })
@@ -70,6 +83,17 @@ export function DesktopNavHoverLink<T extends string>({
       <Link
         href={href}
         className={desktopNavItemClass(active, useLightNav, navPrimaryText, padding)}
+        onPointerDown={event => {
+          // Capture before the synthetic mouseenter/focus that precedes a touch click.
+          openOnTap.current = !open && event.pointerType === "touch" && window.matchMedia(TABLET_QUERY).matches
+        }}
+        onClick={event => {
+          if (openOnTap.current && event.detail > 0) {
+            event.preventDefault()
+            show()
+          }
+          openOnTap.current = false
+        }}
         aria-haspopup="true"
         aria-expanded={open}
       >
@@ -93,7 +117,7 @@ export function DesktopNavHoverLink<T extends string>({
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={NAV_MENU_SPRING}
           >
-            <div className="grid w-[760px] grid-cols-4 gap-2 rounded-2xl border border-gray-200 bg-[#f3f4f6] p-2 shadow-[0_16px_40px_rgba(15,23,42,0.12)]">
+            <div className="grid w-[760px] tablet:max-w-[calc(100vw-16rem)] tablet:max-lg:grid-cols-2 grid-cols-4 gap-2 rounded-2xl border border-gray-200 bg-[#f3f4f6] p-2 shadow-[0_16px_40px_rgba(15,23,42,0.12)]">
               {items.map((item, index) => {
                 const ItemIcon = item.icon
                 const ItemLink = item.href.startsWith("#") ? "a" : Link

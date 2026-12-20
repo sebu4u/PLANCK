@@ -48,7 +48,10 @@ export function PlanckPassDesktopShell({ children, className }: PlanckPassDeskto
     [0, PLANCKPASS_DESKTOP_WIDTH_PCT * 0.35, PLANCKPASS_DESKTOP_WIDTH_PCT],
     [0, 0.4, 1],
   )
-  const passWidth = useTransform(passPct, (v) => `${v}%`)
+  // Two reward cards, the central track and gutters need 264px even on a narrow tablet.
+  const passWidth = useTransform(passPct, (v) =>
+    `max(${v}%, calc(var(--pass-min, 0px) * ${v / PLANCKPASS_DESKTOP_WIDTH_PCT}))`
+  )
   const cardWidth = useTransform(cardPct, (v) => `${v}%`)
 
   useEffect(() => {
@@ -125,7 +128,7 @@ export function PlanckPassDesktopShell({ children, className }: PlanckPassDeskto
     <div
       ref={shellRef}
       className={cn(
-        "flex h-full min-h-0 flex-row overflow-hidden",
+        "flex h-full min-h-0 flex-row overflow-hidden tablet:[--pass-min:264px] tablet:max-burger:pb-[calc(5rem+var(--insight-space,0px)+env(safe-area-inset-bottom,0px))]",
         collapsed ? "bg-white" : "bg-[#5020F0]",
         className,
       )}
@@ -142,7 +145,7 @@ export function PlanckPassDesktopShell({ children, className }: PlanckPassDeskto
       >
         <div
           className={cn(
-            "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white",
+            "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white tablet:[container-name:dashboard] tablet:[container-type:inline-size]",
             collapsed ? "lg:rounded-xl" : "rounded-r-[2.25rem]",
           )}
         >
@@ -189,7 +192,7 @@ export function PlanckPassDesktopShell({ children, className }: PlanckPassDeskto
         }}
         aria-hidden={collapsed}
       >
-        <div className="absolute inset-y-0 right-0 h-full" style={{ width: panelPx }}>
+        <div className="absolute inset-y-0 right-0 h-full tablet:min-w-[var(--pass-min)]" style={{ width: panelPx }}>
           <PlanckPassDesktopSection />
         </div>
       </motion.div>

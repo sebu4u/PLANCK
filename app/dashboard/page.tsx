@@ -1,3 +1,4 @@
+import { TutoringDashboardTrial } from "@/components/dashboard/dashboard-trial"
 import { MobileTabPage } from "@/components/mobile-tab-pages"
 import { StudentHome } from "./student-home"
 import { TutoringCalendar, type CalendarParams } from "@/app/dashboard/tutoring-calendar"
@@ -26,5 +27,5 @@ export default async function DashboardPage({ searchParams }: CalendarParams) {
   }
 
   const tutoring = await StudentHome(await searchParams)
-  return <MobileTabPage href="/dashboard">{tutoring ?? <DashboardAuth />}</MobileTabPage>
+  return <MobileTabPage href="/dashboard">{tutoring ? <>{tutoring}<TutoringDashboardTrial /></> : <DashboardAuth />}</MobileTabPage>
 }

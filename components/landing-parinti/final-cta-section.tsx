@@ -1,22 +1,11 @@
 "use client"
 
-import Link from "next/link"
 import { FunnelCtaLink } from "@/components/funnel-cta-link"
 import { ArrowRight } from "lucide-react"
 import { FadeInUp, ScaleIn } from "@/components/scroll-animations"
-import { CountdownUnit } from "@/components/landing/countdown-unit"
-import {
-  EARLYBIRD_DEADLINE_LABEL,
-  EARLYBIRD_YEARLY_RON,
-  type CountdownState,
-  useCountdown,
-} from "@/lib/landing-campaign"
 import { PARENT_CTA_LABEL_PRIMARY, PARENT_LANDING_CTA_HREF } from "@/lib/landing-parinti"
 
-export function ParentFinalCtaSection({ countdown }: { countdown?: CountdownState }) {
-  const local = useCountdown()
-  const { days, hours, minutes, seconds } = countdown ?? local
-
+export function ParentFinalCtaSection() {
   return (
     <section className="relative overflow-hidden bg-white py-24 sm:py-32">
       <div className="pointer-events-none absolute inset-0">
@@ -31,22 +20,8 @@ export function ParentFinalCtaSection({ countdown }: { countdown?: CountdownStat
 
         <FadeInUp delay={0.12} className="mt-4">
           <p className="text-base text-gray-500 sm:text-lg">
-            Pregătiri zilnice, un plan clar și earlybird{" "}
-            <strong className="text-gray-700">{EARLYBIRD_YEARLY_RON} RON/an</strong> până pe{" "}
-            {EARLYBIRD_DEADLINE_LABEL}. Creezi contul de părinte în câteva minute.
+            Creezi contul de părinte, conectezi copilul și îi oferi 7 zile gratuite de Premium.
           </p>
-        </FadeInUp>
-
-        <FadeInUp delay={0.18} className="mt-8 flex justify-center">
-          <div className="flex items-end gap-2.5 sm:gap-4">
-            <CountdownUnit value={days} label="zile" />
-            <span className="mb-4 text-2xl font-black text-[#7C5CFC]">:</span>
-            <CountdownUnit value={hours} label="ore" />
-            <span className="mb-4 text-2xl font-black text-[#7C5CFC]">:</span>
-            <CountdownUnit value={minutes} label="min" />
-            <span className="mb-4 text-2xl font-black text-[#7C5CFC]">:</span>
-            <CountdownUnit value={seconds} label="sec" />
-          </div>
         </FadeInUp>
 
         <FadeInUp delay={0.26} className="mt-10">

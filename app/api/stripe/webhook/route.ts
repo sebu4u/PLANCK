@@ -220,13 +220,14 @@ export async function POST(req: NextRequest) {
         }
 
         await redeemCheckoutPerks(session)
+        const trial = session.metadata?.premium_trial === "true"
         void sendTikTokCheckoutPurchase(session)
         if (userId) {
           void capturePosthogServerEvent({
             distinctId: userId,
-            event: "subscription_purchased",
+            event: trial ? "subscription_trial_started" : "subscription_purchased",
             properties: {
-              $insert_id: `purchase:${session.id}`,
+              $insert_id: `${trial ? "trial" : "purchase"}:${session.id}`,
               session_id: session.id,
               interval: session.metadata?.interval,
               campaign: session.metadata?.campaign,
@@ -259,6 +260,30 @@ export async function POST(req: NextRequest) {
             const userId =
               subscription.metadata?.payer_user_id || subscription.metadata?.user_id || null
             await applyStripeSubscription(subscription, customerId, userId, stripeMode)
+            // Only count the first paid cycle following a trial, never the zero-value signup invoice.
+            if (event.type === "invoice.paid" && userId && invoice.amount_paid > 0 &&
+                subscription.metadata.premium_trial === "true" && subscription.trial_end &&
+                invoice.billing_reason === "subscription_cycle" &&
+                invoice.lines.data.some(line => line.period.start === subscription.trial_end)) {
+              await capturePosthogServerEvent({
+                distinctId: userId,
+                event: "subscription_purchased",
+                properties: {
+                  $insert_id: `purchase:${subscription.id}`,
+                  interval: subscription.metadata.interval,
+                  campaign: subscription.metadata.campaign,
+                  value: invoice.amount_paid / 100,
+                  currency: invoice.currency,
+                  plan: "premium",
+                  after_trial: true,
+                },
+              })
+              void sendTikTokCheckoutPurchase({
+                id: invoice.id, customer_email: invoice.customer_email,
+                currency: invoice.currency, amount_total: invoice.amount_paid,
+                metadata: { ...subscription.metadata, premium_trial: "false" },
+              })
+            }
           }
         }
         break

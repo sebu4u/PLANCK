@@ -5,9 +5,8 @@ import { LandingPageContent } from "@/components/landing-page-content"
 import { pageTitle } from "@/lib/metadata"
 
 export const metadata: Metadata = {
-  title: pageTitle("Earlybird Premium — 799 RON/an până pe 7 septembrie"),
-  description:
-    "1 an de Planck Premium la 799 RON — ofertă earlybird până pe 7 septembrie. Trasee complete, Insight AI, pregătiri live și PlanckPass. Începe gratuit.",
+  title: pageTitle("PLANCK Premium — 7 zile gratuite"),
+  description: "Încearcă PLANCK Premium gratuit 7 zile. Lecții de fizică, probleme și explicații cu Insight. Alege plata săptămânală, lunară sau anuală.",
 }
 
 export default function LandingPage() {

@@ -45,11 +45,11 @@ const menus = [
   },
 ]
 
-export function PhysicsHomeLinks() {
+export function PhysicsHomeLinks({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname()
   const [open, setOpen] = useState<string | null>(null)
   return (
-    <div className="relative ml-6 mr-auto hidden h-full items-stretch gap-1 lg:flex">
+    <div className={`relative ml-6 mr-auto hidden h-full items-stretch gap-1 lg:flex tablet:ml-2 ${compact ? "" : "tablet:flex"}`}>
       {menus.map(menu => (
         <DesktopNavHoverLink
           key={menu.href}

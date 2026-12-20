@@ -27,7 +27,7 @@ function LevelCardSkeleton() {
 
 function LessonAsideSkeleton() {
   return (
-    <div className="flex w-full flex-col gap-3 lg:sticky lg:top-28 lg:z-20 lg:ml-16 lg:w-[360px] lg:max-w-[360px] lg:self-start xl:ml-28 xl:w-[400px] xl:max-w-[400px]">
+    <div className="flex w-full flex-col gap-3 lg:sticky lg:top-28 lg:z-20 lg:ml-16 tablet:lg:ml-0 tablet:lg:w-full lg:w-[360px] lg:max-w-[360px] lg:self-start xl:ml-28 xl:w-[400px] xl:max-w-[400px]">
       <aside className="border-0 bg-transparent p-0 shadow-none lg:max-h-[calc(100vh-8rem)] lg:w-full lg:overflow-hidden lg:rounded-[24px] lg:border-[3px] lg:border-[#e5e5e5] lg:bg-white lg:p-5">
         <div className="flex w-full justify-center lg:justify-start">
           <Skeleton className="h-36 w-36 rounded-2xl bg-[#e6e6e6] sm:h-40 sm:w-40 lg:h-36 lg:w-36" />
@@ -67,11 +67,11 @@ function TrailSkeleton() {
 export function LearningPathLessonPageSkeleton() {
   return (
     <div
-      className="mx-auto w-full max-w-7xl px-5 pt-16 pb-6 sm:px-8 lg:px-12 lg:pt-32 lg:pb-10"
+      className="mx-auto w-full max-w-7xl px-5 pt-16 pb-6 sm:px-8 lg:px-12 tablet:lg:px-8 lg:pt-32 tablet:lg:pt-24 lg:pb-10"
       aria-busy="true"
       aria-label="Se încarcă lecția"
     >
-      <div className="grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)]">
+      <div className="grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)] tablet:lg:grid-cols-[30%_minmax(0,1fr)] tablet:lg:gap-6">
         <LessonAsideSkeleton />
         <TrailSkeleton />
       </div>

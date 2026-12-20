@@ -251,7 +251,7 @@ function BibliotecaPanel({
         <OtherCatalogs />
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.9fr)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.9fr)] tablet:max-xl:grid-cols-1">
         <div className="grid grid-cols-2 gap-3 xl:gap-4">
           {cards.map((card) => (
             <DesktopCard
@@ -262,7 +262,7 @@ function BibliotecaPanel({
           ))}
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 tablet:max-xl:grid tablet:max-xl:grid-cols-2">
           <ExerseazaPregatirePromoCard />
           <ExerseazaMonthCalendar />
         </div>
@@ -334,7 +334,7 @@ export function ExerseazaHub({
             )}
           >
             {/* Mobile layout */}
-            <main className="mx-auto max-w-xl space-y-4 px-4 pb-12 pt-3 text-[#312d47] lg:hidden">
+            <main className="mx-auto max-w-xl space-y-4 px-4 tablet:max-w-3xl tablet:px-6 tablet:pt-6 pb-12 pt-3 text-[#312d47] lg:hidden">
               <h1 className="text-2xl font-bold tracking-tight">Exersează</h1>
               {dailyProblem}
               <MobilePracticeOptions countLabel={card => getCardCountLabel(card, counts, flashcardCount)} />
@@ -342,7 +342,7 @@ export function ExerseazaHub({
             </main>
 
             {/* Desktop layout */}
-            <div className="hidden px-5 pb-12 pt-0 sm:px-8 lg:block lg:px-10 lg:pt-10 xl:px-12">
+            <div className="hidden px-5 pb-12 pt-0 sm:px-8 lg:block lg:px-10 lg:pt-10 xl:px-12 tablet:px-6 tablet:pt-6">
               {activeTab === "biblioteca" ? (
                 <BibliotecaPanel
                   counts={counts}

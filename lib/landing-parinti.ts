@@ -1,8 +1,5 @@
 import type { WorkshopSubject } from "@/lib/pregatire/types"
-import {
-  EARLYBIRD_DEADLINE_LABEL,
-  EARLYBIRD_YEARLY_RON,
-} from "@/lib/landing-earlybird"
+import { PREMIUM_YEARLY_RON } from "@/lib/premium-billing"
 
 export const PARENT_LANDING_CTA_HREF = "/register/guardian"
 
@@ -104,7 +101,7 @@ export const PARENT_FAQ_ITEMS = [
   {
     id: "cost-vs-meditatii",
     question: "Cât economisesc față de meditațiile private?",
-    answer: `O meditație privată costă de obicei ${PARENT_TUTORING_HOUR_MIN_RON}–${PARENT_TUTORING_HOUR_MAX_RON} RON/oră. Două ședințe pe săptămână înseamnă circa ${PARENT_TUTORING_MONTHLY_MIN_RON}–${PARENT_TUTORING_MONTHLY_MAX_RON} RON/lună — pe o singură materie. PLANCK e ${EARLYBIRD_YEARLY_RON} RON/an (earlybird până pe ${EARLYBIRD_DEADLINE_LABEL}) pentru toate materiile, cu pregătiri live zilnice și înregistrări.`,
+    answer: `O meditație privată costă de obicei ${PARENT_TUTORING_HOUR_MIN_RON}–${PARENT_TUTORING_HOUR_MAX_RON} RON/oră. Două ședințe pe săptămână înseamnă circa ${PARENT_TUTORING_MONTHLY_MIN_RON}–${PARENT_TUTORING_MONTHLY_MAX_RON} RON/lună — pe o singură materie. PLANCK e ${PREMIUM_YEARLY_RON} RON/an pentru toate materiile, cu pregătiri live zilnice și înregistrări.`,
   },
   {
     id: "anulare",
@@ -119,11 +116,9 @@ export const PARENT_FAQ_ITEMS = [
       "Matematică, fizică, informatică, chimie și biologie — trasee complete pentru clasele 9–12, de la notă la clasă până la BAC.",
   },
   {
-    id: "earlybird",
-    question: `Ce înseamnă oferta earlybird de ${EARLYBIRD_YEARLY_RON} RON/an?`,
-    answer: `Până pe ${EARLYBIRD_DEADLINE_LABEL} prețul de campanie pentru 1 an de Premium este ${EARLYBIRD_YEARLY_RON} RON. Creezi contul de părinte, legi copilul și activezi abonamentul. Oferta e limitată în timp.`,
-    href: PARENT_LANDING_CTA_HREF,
-    linkLabel: "Înscrie copilul",
+    id: "trial",
+    question: "Cum activez cele 7 zile gratuite?",
+    answer: "Creezi contul de părinte, conectezi copilul și alegi perioada de facturare. După cele 7 zile, abonamentul se reînnoiește automat dacă nu îl anulezi.",
   },
 ] as const
 

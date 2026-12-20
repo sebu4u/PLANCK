@@ -340,7 +340,7 @@ function GrilePageShell() {
                     isLoading={isLoading}
                     onSelectClass={handleClassSelect}
                 />
-                <div className="relative z-10 flex min-h-0 flex-1 flex-col lg:ml-[300px]">
+                <div className="relative z-10 flex min-h-0 flex-1 flex-col lg:ml-[300px] tablet:lg:ml-64">
                     <div
                         className={cn(
                             'flex flex-1 items-start justify-center',

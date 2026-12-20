@@ -17,10 +17,8 @@ import { LandingFaqSection } from "@/components/landing/faq-section"
 import { LandingFinalCtaSection } from "@/components/landing/final-cta-section"
 import { LandingStickyMobileCta } from "@/components/landing/sticky-mobile-cta"
 import { LandingCtaIrisScope } from "@/components/landing/iris-transition"
-import { useCountdown } from "@/lib/landing-campaign"
 
 export function LandingPageContent() {
-  const countdown = useCountdown()
 
   return (
     <LandingCtaIrisScope>
@@ -38,9 +36,9 @@ export function LandingPageContent() {
       <LandingPlanckPassSection />
       <LandingFounderSection />
       <LandingTestimonialsSection />
-      <LandingPricingSection countdown={countdown} />
+      <LandingPricingSection />
       <LandingFaqSection />
-      <LandingFinalCtaSection countdown={countdown} />
+      <LandingFinalCtaSection />
       <Footer
         theme="light"
         backgroundColor="bg-[#F8F7FF]"

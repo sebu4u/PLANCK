@@ -22,7 +22,7 @@ export function GrileDesktopSidebar({
   const { backHref, backLabel, classDescriptions, classIcons } = useGrileSubject()
 
   return (
-    <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[300px] bg-white lg:block">
+    <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[300px] tablet:w-64 bg-white lg:block">
       <div className="catalog-sidebar-scroll flex h-full flex-col overflow-y-auto px-5 py-5">
         <Link
           href={backHref}

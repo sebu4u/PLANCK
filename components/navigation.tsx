@@ -713,7 +713,7 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
   const mobileShellNavSurfaceClass = pathname === "/invata"
     ? "bg-white"
     : mobileStudyHeader
-    ? cn(mobileStyles.topbar, pathname === "/dashboard" && mobileStyles.dashboardTopbar)
+    ? mobileStyles.topbar
     : showMobileAppShellNav
     ? isInformaticaProblemDetail
       ? "bg-[#ffffff] border-gray-200 burger:bg-[#181818] burger:border-gray-600"
@@ -1041,7 +1041,7 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
                 )}
               </div>
 
-              <div className="hidden burger:flex items-center h-full gap-6 flex-1 min-w-0">
+              <div className="hidden burger:flex items-center h-full gap-6 flex-1 min-w-0 tablet:gap-2">
                 <Link
                   href="/"
                   className={`relative flex h-full items-center gap-1 flex-shrink-0 text-2xl font-bold ${navPrimaryText} title-font animate-fade-in transition-all duration-300 after:absolute after:bottom-0 after:left-0 after:right-0 after:block after:h-[2px] after:content-[''] after:rounded-none ${isTransparent ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]' : ''} ${isHomepage ? (useLightNav ? 'after:bg-gray-900' : 'after:bg-white') : 'after:bg-transparent'}`}
@@ -1054,7 +1054,7 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
                     className="h-9 w-9 shrink-0 object-contain"
                     aria-hidden
                   />
-                  <span className="hidden logo:block font-black whitespace-nowrap">PLANCK</span>
+                  <span className="hidden logo:block tablet:max-xl:hidden font-black whitespace-nowrap">PLANCK</span>
                 </Link>
 
                 {isGuestProblemeOrCursuri ? (
@@ -1172,7 +1172,7 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
                 )}
               </div>
 
-              <div className={`hidden burger:flex items-center animate-fade-in-delay-2 justify-end gap-3 ${isTransparent ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]' : ''}`}>
+              <div className={`hidden burger:flex items-center animate-fade-in-delay-2 justify-end gap-3 tablet:gap-1 ${isTransparent ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]' : ''}`}>
                 <div className="inline-flex items-center gap-2 px-1 py-1">
                   <span
                     className={`text-xs leading-tight ${

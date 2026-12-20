@@ -10,7 +10,7 @@ export const PRIZE_WHEEL_COUPON_IDS = {
   month_70: "planck_wheel_month_70",
   // New id: Stripe amount_off is immutable. The original planck_wheel_year_1_leu
   // charged 1 RON, below Stripe's 2 RON minimum.
-  year_1_leu: "planck_wheel_year_1_leu_min2",
+  year_1_leu: `planck_wheel_year_1_leu_min2_${YEAR_1_LEU_AMOUNT_OFF_BANI}`,
 } as const
 
 const COUPON_PARAMS: Record<

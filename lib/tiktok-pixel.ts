@@ -433,7 +433,7 @@ class TikTokPixel {
     )
   }
 
-  trackCheckoutSuccess(sessionId?: string | null): void {
+  trackCheckoutSuccess(sessionId?: string | null, trial = false): void {
     try {
       const recent = Number(sessionStorage.getItem('ttq_purchase_recent') || 0)
       if (recent && Date.now() - recent < 8000) return
@@ -452,6 +452,11 @@ class TikTokPixel {
     }
 
     const offer = readCheckoutOffer()
+    if (trial) {
+      const params = premiumCommerceParams(offer?.interval ?? 'month', { value: 0 })
+      this.trackStartTrial(params, tiktokEventId('StartTrial', key))
+      return
+    }
     const params = offer
       ? premiumCommerceParams(offer.interval, { value: offer.value, campaign: offer.campaign })
       : premiumCommerceParams('month')
@@ -459,14 +464,11 @@ class TikTokPixel {
     this.trackPlaceAnOrder(params, tiktokEventId('PlaceAnOrder', key))
     this.trackPurchase(params, tiktokEventId('Purchase', key))
     this.trackSubscribe(params, tiktokEventId('Subscribe', key))
-    if (offer?.interval === 'week') {
-      this.trackStartTrial(params, tiktokEventId('StartTrial', key))
-    }
   }
 
   trackViewContentForPath(pathname: string): void {
     if (pathname === '/pricing' || pathname === '/abonament') {
-      this.trackViewContent(premiumCommerceParams('year', { campaign: 'earlybird' }))
+      this.trackViewContent(premiumCommerceParams('month'))
       return
     }
     if (pathname === '/landing' || pathname === '/rezerva' || pathname === '/1leu') {

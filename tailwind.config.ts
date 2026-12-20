@@ -1,3 +1,5 @@
+import plugin from "tailwindcss/plugin"
+import { TABLET_QUERY } from "./lib/tablet"
 import type { Config } from "tailwindcss";
 
 const config: Config = {
@@ -138,6 +140,12 @@ const config: Config = {
   		}
   	}
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    plugin(({ addVariant }) => {
+      // Keep tablet overrides ahead of overlapping sm/lg/xl utilities in the cascade.
+      addVariant("tablet", `@media ${TABLET_QUERY} { html & }`)
+    }),
+  ],
 };
 export default config;

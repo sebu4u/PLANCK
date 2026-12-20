@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { FreePlanComparisonOverlay } from "@/components/invata/free-plan-comparison-overlay"
+import { PREMIUM_WEEKLY_RON } from "@/lib/premium-billing"
 import { useOnboardingTrialOfferWindow } from "@/hooks/use-onboarding-trial-offer-window"
 import { useSubscriptionPlan } from "@/hooks/use-subscription-plan"
 import { useToast } from "@/hooks/use-toast"
@@ -78,6 +79,7 @@ export function PremiumUpgradeBanner({
       })
 
       if (!result.ok) {
+        if (result.code === "TRIAL_USED") return router.push("/pricing?interval=week")
         throw new Error(result.error)
       }
 
@@ -188,7 +190,7 @@ export function PremiumUpgradeBanner({
               <>
                 <span>
                   Premium <span className="font-extrabold tracking-wide">GRATUIT</span> 7 zile ·{" "}
-                  {trialOffer.remainingLabel}
+                  apoi {PREMIUM_WEEKLY_RON} lei/săpt.
                 </span>
                 <PremiumBannerGradientLink>
                   {checkoutLoading ? "..." : "Începe"}
@@ -199,7 +201,7 @@ export function PremiumUpgradeBanner({
                 <span>
                   Încearcă Premium{" "}
                   <span className="font-extrabold tracking-wide">GRATUIT</span> 7 zile.
-                  Oferta expiră în {trialOffer.remainingLabel}.
+                  Apoi {PREMIUM_WEEKLY_RON} lei/săptămână. Anulezi oricând.
                 </span>
                 <PremiumBannerGradientLink>
                   {checkoutLoading ? (

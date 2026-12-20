@@ -238,7 +238,7 @@ const ProfilPage = () => {
     <>
       <div className="min-h-screen bg-[linear-gradient(135deg,#ffffff_0%,#fafafa_38%,#fefefe_72%,#ffffff_100%)]">
         <Navigation />
-        <main className={cn("pt-16 px-4 md:px-6 lg:px-8 md:pt-24 animate-fade-in-up lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden", MOBILE_BOTTOM_NAV_PADDING_CLASS, "burger:pb-12 lg:pb-4")}>
+        <main className={cn("pt-16 px-4 md:px-6 lg:px-8 md:pt-24 tablet:pt-20 animate-fade-in-up lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden", MOBILE_BOTTOM_NAV_PADDING_CLASS, "burger:pb-12 lg:pb-4")}>
           <div className="mx-auto w-full max-w-7xl lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
             <VerifyEmailBanner className="mb-3 shrink-0" />
             <h1 className="mb-3 shrink-0 text-2xl font-bold tracking-tight text-zinc-900">Profil</h1>
@@ -250,7 +250,7 @@ const ProfilPage = () => {
                 ) : profileLoading ? (
                   <div className="min-h-64" aria-busy="true" aria-label="Se încarcă profilul" />
                 ) : (
-                  <section className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5 lg:h-full" aria-label="Date de profil">
+                  <section className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5 lg:h-full tablet:lg:overflow-y-auto" aria-label="Date de profil">
                     <div className="flex items-center gap-4">
                       <div className="relative shrink-0">
                         <CosmeticsAvatarFrame

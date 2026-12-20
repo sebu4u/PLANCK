@@ -2,10 +2,10 @@ export type PricingPlanId = "free" | "plus" | "premium"
 
 export const PRICING_PLAN_FEATURES: Record<PricingPlanId, string[]> = {
   free: [
-    "Probleme, cursuri și materiale pentru BAC — acces limitat",
+    "Probleme de fizică și o lecție pe zi din trasee",
     "Insight: câteva prompt-uri gratuite pe zi",
     "Acces limitat la trasee și la încărcare fișiere",
-    "Workshop-uri, PlanckPass și Insight nelimitat — nu sunt incluse",
+    "Recompensele gratuite din PlanckPass",
   ],
   plus: [
     "Tot ce include planul Free",

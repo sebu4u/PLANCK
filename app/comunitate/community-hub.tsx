@@ -227,7 +227,7 @@ export function CommunityHub({ userId, classrooms, assignments, tutoringLabel }:
     <div data-insight-activity={tab}
       data-insight-deadlines={weekTasks.filter(task => task.kind === "assignment").map(task => task.day).join(",")}
       className={cn(
-      "mx-auto max-w-6xl px-4 pb-6 pt-4 sm:px-6 burger:flex burger:h-full burger:flex-col burger:gap-4 burger:pb-4",
+      "mx-auto max-w-6xl tablet:max-burger:max-w-3xl px-4 pb-6 pt-4 sm:px-6 burger:flex burger:h-full burger:flex-col burger:gap-4 burger:pb-4",
       tab === "pregatiri" && "pb-24 burger:pb-4",
     )}>
       <header className="hidden shrink-0 items-center justify-between gap-3 burger:flex">
@@ -249,7 +249,7 @@ export function CommunityHub({ userId, classrooms, assignments, tutoringLabel }:
         </Dialog>
       </header>
 
-      <div className="flex flex-col gap-4 burger:grid burger:min-h-0 burger:flex-1 burger:grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)] burger:gap-6">
+      <div className="flex flex-col gap-4 burger:grid burger:min-h-0 burger:flex-1 burger:grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)] burger:gap-6 tablet:burger:gap-4 tablet:burger:grid-cols-[minmax(17rem,30%)_minmax(0,1fr)]">
         <aside className="contents burger:flex burger:min-h-0 burger:min-w-0 burger:flex-col burger:gap-3" aria-label="Clasă, calendar și agendă">
           {tutoringLabel && <Link href="/comunitate/meditatii" className="rounded-xl border border-violet-200 bg-white px-4 py-3 font-semibold text-violet-800">{tutoringLabel} →</Link>}
           <RecentClassroomCard key={userId} userId={userId} classrooms={classrooms} />

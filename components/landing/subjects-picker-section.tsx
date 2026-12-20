@@ -5,7 +5,7 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { FadeInUp } from "@/components/scroll-animations"
 import { LANDING_SUBJECT_GROUPS } from "@/lib/landing-subjects"
-import { EARLYBIRD_YEARLY_RON } from "@/lib/landing-earlybird"
+import { PREMIUM_YEARLY_RON } from "@/lib/premium-billing"
 import { tiktokPixel } from "@/lib/tiktok-pixel"
 import { cn } from "@/lib/utils"
 
@@ -61,7 +61,7 @@ export function LandingSubjectsPickerSection() {
                           content_name: subject.heading,
                         },
                       ],
-                      value: EARLYBIRD_YEARLY_RON,
+                      value: PREMIUM_YEARLY_RON,
                       currency: "RON",
                     })
                   }}
@@ -97,7 +97,7 @@ export function LandingSubjectsPickerSection() {
                 tiktokPixel.trackSchedule(
                   `workshop_${selected.id}`,
                   selected.heading,
-                  EARLYBIRD_YEARLY_RON,
+                  PREMIUM_YEARLY_RON,
                 )
               }
               className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-gray-900 px-6 text-sm font-bold text-white transition-[filter] hover:brightness-110 sm:px-7"

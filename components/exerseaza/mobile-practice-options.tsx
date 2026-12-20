@@ -73,7 +73,7 @@ export function MobilePracticeOptions({ countLabel }: { countLabel?: (card: Exer
   const cards = getExerseazaCards("fizica")
   return (
     <>
-      <nav aria-label="Exersează la fizică" className="grid grid-cols-2 gap-2.5">
+      <nav aria-label="Exersează la fizică" className="grid grid-cols-2 gap-2.5 tablet:grid-cols-4 tablet:gap-4">
         {cards.map((card) => (
           <MobileCard
             key={card.id}
@@ -81,7 +81,7 @@ export function MobilePracticeOptions({ countLabel }: { countLabel?: (card: Exer
             countLabel={countLabel?.(card) ?? "\u00a0"}
           />
         ))}
-        <Link href="/simulari-bac" className="press-shrink col-span-2 flex items-center gap-3 rounded-2xl border border-b-[3px] border-violet-200 bg-white p-3 font-bold text-violet-800">
+        <Link href="/simulari-bac" className="press-shrink col-span-2 tablet:col-span-4 flex items-center gap-3 rounded-2xl border border-b-[3px] border-violet-200 bg-white p-3 font-bold text-violet-800">
           <span className="flex size-10 items-center justify-center rounded-xl bg-violet-100">
             <GraduationCap size={23} aria-hidden />
           </span>

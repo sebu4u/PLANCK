@@ -1,5 +1,6 @@
 "use client"
 
+import { DashboardTrial, useDashboardTrial } from "./dashboard-trial"
 import { useTabFreshness } from "@/hooks/use-tab-freshness"
 import { useCallback, useEffect, useRef, useState, useMemo } from "react"
 import { useMobilePath } from "./free-mobile/mobile-path-context"
@@ -80,6 +81,7 @@ export function DashboardAuth() {
   const [studyRoadmap, setStudyRoadmap] = useState<DiagnosticRoadmap | null | undefined>(undefined)
   const [showPrizeWheel, setShowPrizeWheel] = useState(false)
   const [showOpenWheelNudge, setShowOpenWheelNudge] = useState(false)
+  const [unlimitedKeys, setUnlimitedKeys] = useState(false)
   const [firstPathChoices, setFirstPathChoices] = useState<FirstPathChoice[]>([])
   const [dashboardData, setDashboardData] = useState<{
     stats: UserStats
@@ -93,11 +95,18 @@ export function DashboardAuth() {
     dashboardPaths: DashboardPath[]
 } | null>(null)
 
+  const trial = useDashboardTrial(user?.id,
+    !authLoading && profileSyncedUserId === user?.id && !!profile && isStudent && !isPaid && !isAdmin && !isDev &&
+    !loading && !!dashboardData && studyRoadmap !== undefined && dailyLessonUsed !== null &&
+    !holdDashboardOverlays && !showWelcomeBack && !showPrizeWheel,
+  )
+
   useSocialProofTrigger({
     enabled:
       Boolean(user?.id) &&
       !authLoading &&
       !loading &&
+      !trial.open &&
       !showWelcomeBack &&
       !showPrizeWheel &&
       !holdDashboardOverlays,
@@ -116,12 +125,13 @@ export function DashboardAuth() {
     void fetch("/api/learning-path/keys", { credentials: "same-origin" })
       .then(async (response) => {
         if (!response.ok) return null
-        return (await response.json()) as { needsFirstPathPick?: boolean; paths?: FirstPathChoice[] }
+        return (await response.json()) as { needsFirstPathPick?: boolean; unlimitedKeys?: boolean; paths?: FirstPathChoice[] }
       })
       .then((data) => {
         if (cancelled) return
         if (data && !data.needsFirstPathPick) keysRead.complete()
         if (data?.needsFirstPathPick && data.paths && data.paths.length > 0) {
+          setUnlimitedKeys(data.unlimitedKeys === true)
           setFirstPathChoices(data.paths)
           setFirstPathGate("open")
           return
@@ -138,7 +148,7 @@ export function DashboardAuth() {
   }, [authLoading, isStudent, user?.id, keysRead])
 
   useEffect(() => {
-    setProductGuideBlocked("welcome-back", showWelcomeBack)
+    setProductGuideBlocked("welcome-back", showWelcomeBack || trial.open)
     setProductGuideBlocked("prize-wheel", showPrizeWheel)
     setProductGuideBlocked("first-path", firstPathGate === "open")
     return () => {
@@ -148,6 +158,7 @@ export function DashboardAuth() {
     }
   }, [
     setProductGuideBlocked,
+    trial.open,
     showWelcomeBack,
     showPrizeWheel,
     firstPathGate,
@@ -632,7 +643,7 @@ export function DashboardAuth() {
                       rank={dashboardData.stats.rank}
                       problemsSolvedTotal={dashboardData.stats.problems_solved_total}
                       hideDiagnosticStart={
-                        firstPathGate !== "closed" || showPrizeWheel || showWelcomeBack || showOpenWheelNudge
+                        trial.open || firstPathGate !== "closed" || showPrizeWheel || showWelcomeBack || showOpenWheelNudge
                       }
                       studyRoadmap={displayedPlan}
                     />
@@ -655,14 +666,16 @@ export function DashboardAuth() {
               stats={dashboardData.stats}
               studentName={profile?.nickname || profile?.name || "Tu"}
               showPremium={!isPaid}
-              hideDiagnostic={firstPathGate !== "closed" || showPrizeWheel || showWelcomeBack || showOpenWheelNudge}
+              hideDiagnostic={trial.open || firstPathGate !== "closed" || showPrizeWheel || showWelcomeBack || showOpenWheelNudge}
             />
           </PlanckPassDesktopShell>
         </div>
       </div>
 
+      {trial.open && <DashboardTrial userId={user.id} returning={trial.returning} onClose={trial.dismiss} />}
+
       {firstPathGate === "open" && firstPathChoices.length > 0 ? (
-        <FirstPathUnlockOverlay paths={firstPathChoices} />
+        <FirstPathUnlockOverlay paths={firstPathChoices} unlimitedKeys={unlimitedKeys} />
       ) : null}
 
       {showPrizeWheel ? (
@@ -685,7 +698,7 @@ export function DashboardAuth() {
 
       <DashboardUnusedPrizeNudge
         key={showPrizeWheel ? "hidden" : "visible"}
-        hidden={showPrizeWheel || showOpenWheelNudge}
+        hidden={trial.open || showPrizeWheel || showOpenWheelNudge}
       />
 
       {showWelcomeBack && isPaid ? (

@@ -13,7 +13,9 @@ export type StartPremiumCheckoutInput = {
   cancelPath?: string
   campaign?: "earlybird" | "back2school" | "blackfriday"
   onboardingTrial?: boolean
+  dashboardTrial?: boolean
   dailyLessonTrial?: boolean
+  confirmPaidRenewal?: boolean
 }
 
 export type StartPremiumCheckoutResult =
@@ -41,7 +43,7 @@ export async function startPremiumCheckout(
   metaPixel.trackCheckoutStart(offer)
   trackFunnelEvent("checkout_started", {
     interval: input.interval,
-    campaign: input.dailyLessonTrial ? "daily_lesson_trial" : input.onboardingTrial ? "onboarding_trial" : input.campaign,
+    campaign: input.dashboardTrial ? "dashboard_trial" : input.dailyLessonTrial ? "daily_lesson_trial" : input.onboardingTrial ? "onboarding_trial" : input.campaign,
   })
 
   const response = await fetch("/api/stripe/checkout", {
@@ -53,12 +55,14 @@ export async function startPremiumCheckout(
     body: JSON.stringify({
       plan: "premium",
       interval: input.interval,
+      confirmPaidRenewal: input.confirmPaidRenewal,
       promotionCodeId: input.promotionCodeId,
       shopCouponId: input.shopCouponId,
       ...(input.childId ? { childId: input.childId } : {}),
       ...(input.successPath ? { successPath: input.successPath } : {}),
       ...(input.cancelPath ? { cancelPath: input.cancelPath } : {}),
       ...(input.campaign ? { campaign: input.campaign } : {}),
+      ...(input.dashboardTrial ? { dashboardTrial: true } : {}),
       ...(input.dailyLessonTrial ? { dailyLessonTrial: true } : {}),
       ...(input.onboardingTrial ? { onboardingTrial: true } : {}),
     }),
@@ -80,7 +84,7 @@ export async function startPremiumCheckout(
     metaPixel.trackCheckoutSuccess(`applied_${input.interval}`)
     trackFunnelEvent("subscription_purchased", {
       interval: input.interval,
-      campaign: input.dailyLessonTrial ? "daily_lesson_trial" : input.onboardingTrial ? "onboarding_trial" : input.campaign,
+      campaign: input.dashboardTrial ? "dashboard_trial" : input.dailyLessonTrial ? "daily_lesson_trial" : input.onboardingTrial ? "onboarding_trial" : input.campaign,
       applied: true,
       $insert_id: `purchase:applied_${input.interval}`,
     })

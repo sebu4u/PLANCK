@@ -2,7 +2,7 @@
 
 import { CalendarClock, GraduationCap, Wallet } from "lucide-react"
 import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/scroll-animations"
-import { EARLYBIRD_YEARLY_RON } from "@/lib/landing-campaign"
+import { PREMIUM_YEARLY_RON } from "@/lib/premium-billing"
 import {
   PARENT_TUTORING_HOUR_MAX_RON,
   PARENT_TUTORING_HOUR_MIN_RON,
@@ -19,7 +19,7 @@ const COMPARISON = [
   {
     Icon: CalendarClock,
     title: "PLANCK, un an întreg",
-    text: `${EARLYBIRD_YEARLY_RON} RON/an pentru toate cele 5 materii, cu pregătiri live zilnice și înregistrări dacă a ratat ora.`,
+    text: `${PREMIUM_YEARLY_RON} RON/an pentru toate cele 5 materii, cu pregătiri live zilnice și înregistrări dacă a ratat ora.`,
   },
   {
     Icon: GraduationCap,
