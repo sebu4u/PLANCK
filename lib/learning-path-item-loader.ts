@@ -449,6 +449,7 @@ export async function loadLearningPathItemPayload(
   const liveOrder =
     chapterSlug === "termodinamica" ||
     chapterSlug === "circuite-electrice" ||
+    chapterSlug === "magnetism-si-fenomene-magnetice" ||
     fizicaMapContext?.routeSlug === "termodinamica" ||
     fizicaMapContext?.routeSlug === "electricitate"
   const loadStatic = liveOrder

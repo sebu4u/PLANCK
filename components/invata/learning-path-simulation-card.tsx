@@ -26,7 +26,7 @@ function isSimulationMessage(value: unknown): value is SimulationMessage {
   return type === "learning-path-simulation-state" || type === "trajectory-simulation-state"
 }
 
-function CircuitLab({ src, title }: { src: string; title: string }) {
+function ResponsiveLab({ src, title }: { src: string; title: string }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [height, setHeight] = useState(560)
 
@@ -61,8 +61,8 @@ function CircuitLab({ src, title }: { src: string; title: string }) {
 }
 
 export function LearningPathSimulationCard({ embedUrl, title }: LearningPathSimulationCardProps) {
-  const circuit = /^https:\/\/planck\.academy(\/simulations\/circuite-electrice\/index\.html\?lab=[a-z-]+)$/.exec(embedUrl)
-  if (circuit) return <CircuitLab key={circuit[1]} src={circuit[1]} title={title} />
+  const interactive = /^https:\/\/planck\.academy(\/simulations\/(?:circuite-electrice|magnetism)\/index\.html\?lab=[a-z-]+)$/.exec(embedUrl)
+  if (interactive) return <ResponsiveLab key={interactive[1]} src={interactive[1]} title={title} />
 
   // Use the bundled lab on preview deployments too. These labs are controlled
   // by sliders and have their own explanation and reset, with no playback.
