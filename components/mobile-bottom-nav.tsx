@@ -7,15 +7,11 @@ import { mobilePage, mobileInsightPages } from "@/lib/mobile-insight"
 import { PROBLEMS_BG_AVATAR_SRC } from "@/lib/planck-catalog-avatar"
 import Image from "next/image"
 import Link, { useLinkStatus } from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { createPortal } from "react-dom"
-import type { LucideIcon } from "lucide-react"
-import { LogOut, MessageSquare, Settings, Sparkles, User } from "lucide-react"
+import { usePathname } from "next/navigation"
 import { PRESS_SHRINK_CLASS, PRESS_SHRINK_STRONG_CLASS } from "@/lib/press-shrink"
 import { cn } from "@/lib/utils"
 import {
   shouldShowMobileBottomNav,
-  MOBILE_BOTTOM_NAV_HEIGHT,
   MOBILE_BOTTOM_NAV_ITEMS,
   MOBILE_BOTTOM_NAV_PARENT_ITEMS,
   MOBILE_BOTTOM_NAV_TEACHER_ITEMS,
@@ -27,23 +23,8 @@ import { CosmeticsAvatarFrame } from "@/components/planckpass/cosmetics-avatar-f
 import { useEquippedCosmetics } from "@/components/planckpass/planckpass-inventory"
 import { MobileTabPreview } from "./mobile-tab-preview"
 import { useMobileTabSwipe } from "@/hooks/use-mobile-tab-swipe"
-import { useToast } from "@/hooks/use-toast"
 
 const MobileInsight = dynamic(() => import("./mobile-insight"), { ssr: false })
-
-const PROFILE_MENU_ITEMS: Array<{
-  id: string
-  label: string
-  icon: LucideIcon
-  href: string | null
-  danger?: boolean
-}> = [
-  { id: "profil", label: "Profil", icon: User, href: "/profil" },
-  { id: "setari", label: "Setari", icon: Settings, href: "/profil?setari=1" },
-  { id: "premium", label: "Premium", icon: Sparkles, href: "/abonament" },
-  { id: "feedback", label: "Feedback", icon: MessageSquare, href: "/contact" },
-  { id: "logout", label: "Deconecteaza-te", icon: LogOut, href: null, danger: true },
-]
 
 export type MobileBottomNavVariant = "light" | "dark"
 
@@ -74,13 +55,9 @@ function PendingTab({ index, setPending }: {
 
 export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
   const pathname = usePathname()
-  const router = useRouter()
-  const { isTeacher, isParent, logout, profile, user } = useAuth()
+  const { isTeacher, isParent, profile, user } = useAuth()
   const cosmetics = useEquippedCosmetics()
-  const { toast } = useToast()
   const [pendingIndex, setPendingIndex] = useState<number | null>(null)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const [compact, setCompact] = useState(false)
   const [insightOpen, setInsightOpen] = useState(false)
   const [insightLoaded, setInsightLoaded] = useState(false)
@@ -93,19 +70,12 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
       ? MOBILE_BOTTOM_NAV_PARENT_ITEMS
       : MOBILE_BOTTOM_NAV_ITEMS
 
-  const swipe = useMobileTabSwipe(navItems, pathname, !menuOpen && !insightOpen && pendingIndex === null, user?.id)
+  const swipe = useMobileTabSwipe(navItems, pathname, !insightOpen && pendingIndex === null, user?.id)
 
-  const selectedIndex = menuOpen
-    ? navItems.findIndex(item => item.href === "/profil")
-    : pendingIndex ?? swipe.destination ?? navItems.findIndex(item => item.isActive(pathname))
+  const selectedIndex = pendingIndex ?? swipe.destination ?? navItems.findIndex(item => item.isActive(pathname))
   const violet = navItems[selectedIndex]?.href === "/dashboard" && !isTeacher && !isParent
 
   useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  useEffect(() => {
-    setMenuOpen(false)
     setInsightOpen(false)
 
     const mobile = window.matchMedia("(max-width: 947px)")
@@ -139,100 +109,6 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
       document.removeEventListener("scroll", onScroll, true)
     }
   }, [pathname])
-
-  useEffect(() => {
-    if (!menuOpen) return
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false)
-    }
-
-    document.addEventListener("keydown", onKeyDown)
-    return () => document.removeEventListener("keydown", onKeyDown)
-  }, [menuOpen])
-
-  const handleLogout = async () => {
-    setMenuOpen(false)
-    await logout()
-    toast({ title: "Te-ai delogat cu succes!" })
-    router.push("/")
-  }
-
-  const profileMenu =
-    mounted && menuOpen
-      ? createPortal(
-          <div className="fixed inset-0 z-[560] burger:hidden" role="presentation">
-            <button
-              type="button"
-              aria-label="Închide meniul"
-              className="absolute inset-0"
-              onClick={() => setMenuOpen(false)}
-            />
-            <div
-              role="menu"
-              aria-label="Meniu profil"
-              className="absolute right-3 w-[13.5rem] animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 duration-150"
-              style={{
-                bottom: `calc(${MOBILE_BOTTOM_NAV_HEIGHT} + env(safe-area-inset-bottom, 0px) + 0.5rem)`,
-              }}
-            >
-              <div
-                className={cn(
-                  "overflow-hidden rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14)]",
-                  isDark
-                    ? "border border-white/10 bg-[#181818]"
-                    : "border border-[#e8eaed] bg-white",
-                )}
-              >
-                {PROFILE_MENU_ITEMS.map((item) => {
-                  const Icon = item.icon
-                  const itemClass = cn(
-                    PRESS_SHRINK_CLASS,
-                    "flex w-full items-center gap-2.5 px-3.5 py-3 text-left text-[13px] font-medium transition-colors last:border-b-0",
-                    isDark ? "border-b border-white/10" : "border-b border-[#f0f1f3]",
-                    item.danger
-                      ? isDark
-                        ? "text-red-400 active:bg-red-500/10"
-                        : "text-red-600 active:bg-red-50"
-                      : isDark
-                        ? "text-white/85 active:bg-white/10"
-                        : "text-[#191919] active:bg-[#f5f6f8]",
-                  )
-
-                  if (item.href) {
-                    return (
-                      <Link
-                        key={item.id}
-                        href={item.href}
-                        role="menuitem"
-                        onClick={() => setMenuOpen(false)}
-                        className={itemClass}
-                      >
-                        <Icon className="h-4 w-4 shrink-0 stroke-[1.75] text-current opacity-70" aria-hidden />
-                        <span>{item.label}</span>
-                      </Link>
-                    )
-                  }
-
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="menuitem"
-                      onClick={handleLogout}
-                      className={itemClass}
-                    >
-                      <Icon className="h-4 w-4 shrink-0 stroke-[1.75] text-current opacity-70" aria-hidden />
-                      <span>{item.label}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )
-      : null
 
   return (
     <>
@@ -326,15 +202,17 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
               )
 
               return (
-                <button
+                <Link
                   key={href}
-                  type="button"
-                  aria-haspopup="menu"
-                  aria-expanded={menuOpen}
-                  aria-label="Deschide meniul profil"
-                  onClick={() => setMenuOpen((open) => !open)}
+                  href={href}
+                  aria-label={label}
+                  aria-current={active ? "page" : undefined}
+                  onNavigate={event => {
+                    if (pathname === href && !window.location.search) event.preventDefault()
+                  }}
                   className={tabClass}
                 >
+                  <PendingTab index={index} setPending={setPendingIndex} />
                   <span className={tabClusterClass}>
                     <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                     <CosmeticsAvatarFrame
@@ -376,7 +254,7 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
                   </span>
                   {tabLabel}
                   </span>
-                </button>
+                </Link>
               )
             }
 
@@ -433,7 +311,6 @@ export function MobileBottomNav({ variant = "light" }: MobileBottomNavProps) {
           })}
         </nav>
       </div>
-      {profileMenu}
     </>
   )
 }

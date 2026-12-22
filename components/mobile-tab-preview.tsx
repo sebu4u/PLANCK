@@ -1,5 +1,5 @@
 import practice from "@/components/exerseaza/practice.module.css"
-import { ProfileSkeleton, StatsSkeleton } from "@/app/profil/profile-skeletons"
+import { TrackerSkeleton } from "@/app/profil/profile-skeletons"
 import { InvataHubLectiiPanel } from "@/components/invata/invata-hub-lectii-panel"
 import { InvataHubTabBar } from "@/components/invata/invata-hub-tab-bar"
 import { MobilePracticeOptions } from "@/components/exerseaza/mobile-practice-options"
@@ -49,13 +49,7 @@ export function MobileTabPreview({ item }: { item: MobileBottomNavItem }) {
     )
   }
   if (item.href === "/profil") {
-    return (
-      <div className="space-y-4 px-4 pt-16">
-        <h1 className="text-2xl font-bold">Profil</h1>
-        <ProfileSkeleton />
-        <StatsSkeleton />
-      </div>
-    )
+    return <TrackerSkeleton />
   }
   const Icon = item.icon
   return (

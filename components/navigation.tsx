@@ -12,7 +12,7 @@ import {
 } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
-import { ChevronDown, Menu, Home, BookOpen, Calculator, Rocket, Search as SearchIcon, Loader2, ArrowUpRight, ArrowRight, ArrowLeft, Github, Chrome, Trophy, Users, NotebookPen, Library, KeyRound, User, Sparkles, MessageSquare, LogOut, UserPlus, ShoppingBag, Code, Route, Brain, Layers, Atom, Sigma, ListChecks } from "lucide-react"
+import { ChevronDown, Menu, Home, BookOpen, Calculator, Rocket, Search as SearchIcon, Loader2, ArrowUpRight, ArrowRight, ArrowLeft, Github, Chrome, Trophy, Users, NotebookPen, Library, KeyRound, User, Sparkles, MessageSquare, LogOut, UserPlus, ShoppingBag, Code, ChartNoAxesColumnIncreasing, Route, Brain, Layers, Atom, Sigma, ListChecks } from "lucide-react"
 import { DesktopNavHoverLink, desktopNavItemClass, type DesktopNavCard } from "@/components/desktop-nav-hover-link"
 import { BlogNotificationsDropdown } from "@/components/blog/blog-notifications-dropdown"
 import { Button } from "@/components/ui/button"
@@ -1159,11 +1159,11 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
                     />
 
                     <Link
-                      href="/planckcode/ide"
-                      className={desktopNavItemClass(isPlanckCodeRoute, useLightNav, navPrimaryText)}
+                      href="/profil"
+                      className={desktopNavItemClass(isProfileRoute, useLightNav, navPrimaryText)}
                     >
-                      <Code size={16} />
-                      Code
+                      <ChartNoAxesColumnIncreasing size={16} />
+                      Progres
                     </Link>
 
                     <Link

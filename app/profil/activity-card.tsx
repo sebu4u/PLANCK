@@ -6,6 +6,9 @@ import { BookOpen, CalendarDays, ClipboardCheck, GraduationCap } from "lucide-re
 import { supabase } from "@/lib/supabaseClient"
 import { cn } from "@/lib/utils"
 
+import type { ProfileInsights } from "@/app/api/profile/stats/route"
+import { Tracker, type ActivityDay } from "./tracker"
+
 const WEEKS = 13
 const DAY_MS = 86_400_000
 const LEVELS = ["bg-zinc-100", "bg-violet-200", "bg-violet-400", "bg-violet-600", "bg-violet-800"]
@@ -17,81 +20,20 @@ const dateLabel = new Intl.DateTimeFormat("ro-RO", {
 })
 const schoolGrades: Record<string, string> = { "9": "IX", "10": "X", "11": "XI", "12": "XII" }
 
-type ActivityDay = { activity_date: string; activity_level: number }
 type ProfileActivity = {
   days: ActivityDay[] | null
-  homework: number | null
   lessons: number | null
 }
 
-type HomeworkRow = {
-  learning_path_chapter_id: string | null
-  assignment_problems: { problem_id: string }[]
-  submissions: { problem_id: string }[]
-  learning_path_chapters: {
-    learning_path_lessons: {
-      learning_path_lesson_items: { user_learning_path_item_progress: { item_id: string }[] }[]
-    }[]
-  } | null
-}
-
 function getCalendar() {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Bucharest" }).format(new Date())
   const midnight = new Date(today)
   const weekday = (midnight.getUTCDay() + 6) % 7
   const start = midnight.getTime() - (weekday + (WEEKS - 1) * 7) * DAY_MS
   return { today, start }
 }
 
-async function countCompletedHomework(userId: string, signal: AbortSignal) {
-  const pageSize = 200
-  let count = 0
-
-  for (let offset = 0; !signal.aborted; offset += pageSize) {
-    const { data, error } = await supabase
-      .from("assignments")
-      .select(`
-        id, learning_path_chapter_id,
-        classrooms!inner(classroom_members!inner(user_id, role)),
-        assignment_problems(problem_id),
-        submissions(problem_id),
-        learning_path_chapters(
-          learning_path_lessons(is_active, learning_path_lesson_items(id, user_learning_path_item_progress(item_id)))
-        )
-      `)
-      .eq("classrooms.classroom_members.user_id", userId)
-      .eq("classrooms.classroom_members.role", "student")
-      .eq("submissions.student_id", userId)
-      .eq("learning_path_chapters.learning_path_lessons.is_active", true)
-      .eq("learning_path_chapters.learning_path_lessons.learning_path_lesson_items.user_learning_path_item_progress.user_id", userId)
-      .eq("kind", "homework")
-      .neq("status", "draft")
-      .order("id")
-      .range(offset, offset + pageSize - 1)
-      .abortSignal(signal)
-      .overrideTypes<HomeworkRow[], { merge: false }>()
-
-    if (error || !data) return null
-
-    for (const assignment of data) {
-      if (assignment.learning_path_chapter_id) {
-        const items = assignment.learning_path_chapters?.learning_path_lessons
-          .flatMap((lesson) => lesson.learning_path_lesson_items) ?? []
-        if (items.length && items.every((item) => item.user_learning_path_item_progress.length > 0)) count++
-      } else {
-        const submitted = new Set(assignment.submissions.map(({ problem_id }) => problem_id))
-        const required = assignment.assignment_problems
-        if (required.length && required.every(({ problem_id }) => submitted.has(problem_id))) count++
-      }
-    }
-
-    if (data.length < pageSize) return count
-  }
-
-  return null
-}
-
-export function ProfileActivityCard({ userId, grade }: { userId: string; grade?: string | number | null }) {
+export function ProfileActivityCard({ userId, grade, elo }: { userId: string; elo?: number; grade?: string | number | null }) {
   const activityRead = useTabFreshness(userId)
   const [activity, setActivity] = useState<ProfileActivity | null>(null)
   const [{ today, start }] = useState(getCalendar)
@@ -102,11 +44,11 @@ export function ProfileActivityCard({ userId, grade }: { userId: string; grade?:
     const { signal } = controller
 
     async function load() {
-      const [daily, pathLessons, catalogLessons, homework] = await Promise.all([
+      const [daily, pathLessons, catalogLessons] = await Promise.all([
         supabase.from("daily_activity")
-          .select("activity_date, activity_level")
+          .select("activity_date, time_minutes, problems_solved")
           .eq("user_id", userId)
-          .gte("activity_date", new Date(start).toISOString().slice(0, 10))
+          .gte("activity_date", new Date(start + (WEEKS - 4) * 7 * DAY_MS).toISOString().slice(0, 10))
           .lte("activity_date", today)
           .abortSignal(signal),
         supabase.from("user_learning_path_lesson_progress")
@@ -117,31 +59,49 @@ export function ProfileActivityCard({ userId, grade }: { userId: string; grade?:
           .select("lesson_id", { count: "exact", head: true })
           .eq("user_id", userId)
           .abortSignal(signal),
-        countCompletedHomework(userId, signal),
       ])
 
       if (signal.aborted) return
-      if (!daily.error && !pathLessons.error && !catalogLessons.error && homework !== null) activityRead.complete()
       setActivity({
         days: daily.data,
-        homework,
         lessons: pathLessons.error || catalogLessons.error
           ? null
           : (pathLessons.count ?? 0) + (catalogLessons.count ?? 0),
       })
+      if (!daily.error && !pathLessons.error && !catalogLessons.error) activityRead.complete()
     }
 
     void load()
     return () => controller.abort()
   }, [userId, start, today, activityRead])
 
-  const levels = new Map(activity?.days?.map((day) => [day.activity_date, day.activity_level]))
-  const activeDays = activity?.days?.filter((day) => day.activity_level > 0).length
+  return (
+    <div className="relative !-mt-7 rounded-t-[2rem] bg-white px-4 pb-4 pt-9 sm:px-7">
+      <Tracker elo={elo} days={activity?.days} lessons={activity?.lessons} today={today}>
+        {details => <Heatmap details={details} today={today} start={start} grade={grade} lessons={activity?.lessons} />}
+      </Tracker>
+    </div>
+  )
+}
+
+function Heatmap({ details, today, start, grade, lessons }: {
+  details: ProfileInsights["details"]
+  today: string
+  start: number
+  grade?: string | number | null
+  lessons?: number | null
+}) {
+  const days = details ? details.heatmap : Array.from({ length: WEEKS * 7 }, (_, index) => ({
+    activity_date: new Date(start + index * DAY_MS).toISOString().slice(0, 10),
+    activity_level: (index * 7 + Math.floor(index / 4)) % 5,
+  }))
+  const levels = new Map(days?.map(day => [day.activity_date, day.activity_level]))
+  const activeDays = days?.filter(day => day.activity_level > 0).length
   const gradeValue = String(grade ?? "").trim()
   const stats = [
-    { label: "Teme finalizate", value: activity?.homework, icon: ClipboardCheck },
+    { label: "Teme finalizate", value: details?.homework, icon: ClipboardCheck },
     { label: "Clasă", value: schoolGrades[gradeValue] ?? (gradeValue || null), icon: GraduationCap },
-    { label: "Lecții finalizate", value: activity?.lessons, icon: BookOpen },
+    { label: "Lecții finalizate", value: lessons, icon: BookOpen },
   ]
 
   return (
@@ -169,9 +129,7 @@ export function ProfileActivityCard({ userId, grade }: { userId: string; grade?:
           ))}
         </dl>
         <div className="min-w-0">
-          {!activity ? (
-            <div className="h-32 animate-pulse rounded-xl bg-zinc-100" aria-label="Se încarcă activitatea" aria-busy="true" />
-          ) : activity.days === null ? (
+          {days === null ? (
             <p className="text-sm text-zinc-500">Activitatea nu a putut fi încărcată.</p>
           ) : (
             <>

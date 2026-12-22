@@ -20,3 +20,16 @@ export function StatsSkeleton() {
     </div>
   )
 }
+
+export function TrackerSkeleton() {
+  return (
+    <div>
+      <Skeleton className="h-52 bg-violet-50 burger:rounded-t-[2rem]" />
+      <div className="grid grid-cols-2 gap-3 p-4">
+        <Skeleton className="h-36 rounded-3xl bg-violet-100" />
+        <Skeleton className="h-36 rounded-3xl bg-amber-100" />
+        <Skeleton className="col-span-2 mt-4 h-56 rounded-3xl bg-zinc-50" />
+      </div>
+    </div>
+  )
+}

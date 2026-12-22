@@ -10,7 +10,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Navigation } from "@/components/navigation";
 import { MOBILE_BOTTOM_NAV_PADDING_CLASS } from "@/lib/mobile-app-nav";
-import { Camera, Pencil, Settings, Lock, Shield, Trophy, Gift, CreditCard, LogOut } from "lucide-react";
+import { ArrowLeft, EllipsisVertical, Camera, Pencil, Settings, Lock, Shield, Trophy, Gift, CreditCard, LogOut } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useResendConfirmationEmail } from "@/hooks/use-resend-confirmation";
 import { UserBadges } from "@/components/user-badges";
@@ -47,11 +47,13 @@ import {
 import { ProfileActivityCard } from "./activity-card";
 
 const ProfilPage = () => {
-  const { user, loading, logout, profile: authProfile, profileSyncedUserId } = useAuth();
+  const { user, subscriptionPlan, loading, logout, profile: authProfile, profileSyncedUserId } = useAuth();
   const { toast } = useToast();
   const { toastUnverified } = useResendConfirmationEmail();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const editing = searchParams.get("edit") === "1";
+  const openEditor = () => router.push("/profil?edit=1");
   const profileRead = useTabFreshness(user?.id ?? "")
   const statsRead = useTabFreshness(user?.id ?? "")
   const [profile, setProfile] = useState<any>(null);
@@ -236,21 +238,27 @@ const ProfilPage = () => {
 
   return (
     <>
-      <div className="min-h-screen bg-[linear-gradient(135deg,#ffffff_0%,#fafafa_38%,#fefefe_72%,#ffffff_100%)]">
-        <Navigation />
-        <main className={cn("pt-16 px-4 md:px-6 lg:px-8 md:pt-24 tablet:pt-20 animate-fade-in-up lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden", MOBILE_BOTTOM_NAV_PADDING_CLASS, "burger:pb-12 lg:pb-4")}>
-          <div className="mx-auto w-full max-w-7xl lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
-            <VerifyEmailBanner className="mb-3 shrink-0" />
-            <h1 className="mb-3 shrink-0 text-2xl font-bold tracking-tight text-zinc-900">Profil</h1>
-
-            <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
-              <div className="min-w-0 lg:min-h-0">
+      <div className="min-h-screen bg-white text-zinc-950">
+        <div className="hidden burger:block"><Navigation /></div>
+        <main className={cn("burger:px-6 burger:pt-24 burger:pb-12", MOBILE_BOTTOM_NAV_PADDING_CLASS)}>
+          <div className="mx-auto w-full max-w-6xl">
+            <VerifyEmailBanner />
+            {editing && (
+              <div className="flex items-center gap-3 px-4 py-4 lg:px-0">
+                <button aria-label="Înapoi la profil" onClick={() => router.replace("/profil")} className="grid size-10 place-items-center rounded-full bg-violet-100 hover:bg-violet-200">
+                  <ArrowLeft className="size-5" />
+                </button>
+                <h1 className="text-xl font-bold">Editează profilul</h1>
+              </div>
+            )}
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
+              <div className={cn("mx-4 min-w-0 lg:sticky lg:top-24 lg:mx-0", !editing && "hidden lg:block")}>
                 {showProfileSkeleton ? (
                   <ProfileSkeleton />
                 ) : profileLoading ? (
                   <div className="min-h-64" aria-busy="true" aria-label="Se încarcă profilul" />
                 ) : (
-                  <section className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5 lg:h-full tablet:lg:overflow-y-auto" aria-label="Date de profil">
+                  <section className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto" aria-label="Date de profil">
                     <div className="flex items-center gap-4">
                       <div className="relative shrink-0">
                         <CosmeticsAvatarFrame
@@ -397,6 +405,11 @@ const ProfilPage = () => {
                       </div>
                     </div>
 
+                    {!editing && (
+                      <Button variant="outline" onClick={openEditor} className="rounded-xl">
+                        <Pencil className="size-4" /> Editează profilul
+                      </Button>
+                    )}
                     {user.user_metadata?.[PLAN_KEY] && (
                       <Button variant="outline" className="w-full rounded-lg text-violet-700" onClick={() => router.push("/evaluare-bac?plan=1")}>
                         Planul meu de recapitulare
@@ -450,10 +463,31 @@ const ProfilPage = () => {
 
               <section
                 aria-label="Activitate și progres"
-                tabIndex={0}
-                className="dashboard-scrollbar min-w-0 space-y-4 focus-visible:outline-2 focus-visible:outline-violet-500 lg:min-h-0 lg:overflow-y-auto lg:overscroll-y-contain lg:pr-2 lg:[scrollbar-gutter:stable]"
+                hidden={editing} className="min-w-0 space-y-4 pb-4"
               >
-                <ProfileActivityCard key={user.id} userId={user.id} grade={authProfile?.grade} />
+                <div className="bg-gradient-to-br from-[#f6f3ff] to-[#e9e1ff] px-4 pt-4 burger:rounded-t-[2rem]">
+                  <div className="flex items-center justify-between">
+                    <button aria-label="Înapoi la dashboard" onClick={() => router.push("/dashboard")} className="grid size-10 place-items-center rounded-full bg-violet-200/50 hover:bg-violet-200">
+                      <ArrowLeft className="size-5" />
+                    </button>
+                    <h1 className="text-lg font-bold tracking-tight sm:text-xl">Profilul meu</h1>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button aria-label="Opțiuni profil" className="grid size-10 place-items-center rounded-full bg-violet-200/50 hover:bg-violet-200"><EllipsisVertical className="size-5" /></button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={openEditor}><Pencil /> Editează profilul</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setShowPrivacyModal(true)}><Shield /> Confidențialitate</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => router.push("/pricing")}><CreditCard /> Abonament</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                  <Image src="/profile-reader.webp" alt="" width={640} height={427} priority className="relative z-10 mx-auto mt-3 w-[62%] max-w-60" />
+                </div>
+                <ProfileActivityCard key={user.id + ":" + subscriptionPlan} userId={user.id} grade={authProfile?.grade} elo={userStats?.elo} />
+              </section>
+              {editing && (
+              <section aria-label="Rang și personalizare" className="mx-4 min-w-0 space-y-4 pb-6 lg:mx-0">
                 {showStatsSkeleton ? (
                   <StatsSkeleton />
                 ) : statsLoading ? (
@@ -467,7 +501,7 @@ const ProfilPage = () => {
                           <div className="flex min-w-0 items-center gap-2.5">
                             <Image src={rankIconPath} alt="" width={44} height={44} />
                             <div>
-                              <h2 id="profile-rank" className="text-xs text-zinc-500">Rang</h2>
+                              <h2 id="profile-rank" className="scroll-mt-32 text-xs text-zinc-500">Rang</h2>
                               <p className={cn("font-bold", rankColor)}>{userStats.rank}</p>
                             </div>
                           </div>
@@ -513,6 +547,7 @@ const ProfilPage = () => {
                 )}
                 <TeacherSubjectSetting />
               </section>
+              )}
             </div>
           </div>
         </main>
