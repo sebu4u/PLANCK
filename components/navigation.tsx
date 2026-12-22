@@ -129,7 +129,12 @@ const EXERSEAZA_NAV_ITEMS: DesktopNavCard[] = [
   },
 ]
 
-export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoading = false }: { studyLoading?: boolean; disableShadow?: boolean; mobileStudyMenu?: React.ReactNode } = {}) {
+export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoading = false, courseBackHref }: {
+  studyLoading?: boolean
+  disableShadow?: boolean
+  mobileStudyMenu?: React.ReactNode
+  courseBackHref?: string
+} = {}) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [openDesktopMenu, setOpenDesktopMenu] = useState<"invata" | "exerseaza" | null>(null)
   const openDesktopNavMenu = useCallback((menuId: "invata" | "exerseaza") => {
@@ -670,7 +675,7 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
   const navbarElevationClass =
     disableShadow || isProblemDetailPage || isCoursePage
       ? "shadow-none"
-      : pathname === "/invata" || showMobileFocusedShell
+      : pathname === "/invata" || pathname === "/teste" || showMobileFocusedShell
         ? "shadow-none burger:shadow-md"
         : isDashboardPage
           ? "shadow-none"
@@ -708,9 +713,9 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
     }
     return () => document.body.classList.remove("mobile-app-shell")
   }, [showMobileAppShell])
-  const mobileStudyHeader = (pathname === "/dashboard" || isExerseazaHubPage || pathname === "/invata") &&
+  const mobileStudyHeader = (pathname === "/dashboard" || isExerseazaHubPage || pathname === "/teste" || pathname === "/invata") &&
     (studyLoading || loading || (mobileStudyMenu && isStudent))
-  const mobileShellNavSurfaceClass = pathname === "/invata"
+  const mobileShellNavSurfaceClass = pathname === "/invata" || pathname === "/teste"
     ? "bg-white"
     : mobileStudyHeader
     ? mobileStyles.topbar
@@ -848,8 +853,8 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
                         <>
                       {isCoursePage ? (
                         <Link
-                          href="/invata/cursuri"
-                          aria-label="Înapoi la cursuri"
+                          href={courseBackHref ?? "/invata/cursuri"}
+                          aria-label={courseBackHref ? "Înapoi la listă" : "Înapoi la cursuri"}
                           className={`${MOBILE_BACK_BUTTON_CLASS} shrink-0`}
                         >
                           <ArrowLeft className="h-7 w-7" strokeWidth={2.25} />
@@ -969,11 +974,11 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
                             <Calculator className="h-5 w-5" />
                           </Link>
                           <Link
-                            href="/comunitate"
-                            aria-label="Comunitate"
-                            className={`${MOBILE_FALLBACK_NAV_ICON_CLASS} ${navPrimaryText} ${navHoverBg} ${isCommunityActive ? (useLightNav ? 'after:bg-gray-900' : 'after:bg-white') : `after:bg-transparent ${useLightNav ? 'hover:after:bg-gray-400' : 'hover:after:bg-gray-500'}`}`}
+                            href="/teste"
+                            aria-label="Teste"
+                            className={`${MOBILE_FALLBACK_NAV_ICON_CLASS} ${navPrimaryText} ${navHoverBg} ${isTesteRoute ? (useLightNav ? 'after:bg-gray-900' : 'after:bg-white') : `after:bg-transparent ${useLightNav ? 'hover:after:bg-gray-400' : 'hover:after:bg-gray-500'}`}`}
                           >
-                            <Users className="h-5 w-5" />
+                            <NotebookPen className="h-5 w-5" />
                           </Link>
                         </>
                       )}
@@ -1162,11 +1167,11 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
                     </Link>
 
                     <Link
-                      href="/comunitate"
-                      className={`relative h-full px-3 py-0 text-sm flex items-center gap-1 transition-all duration-300 rounded-lg whitespace-nowrap after:absolute after:bottom-0 after:left-0 after:right-0 after:block after:h-[2px] after:content-[''] after:rounded-none ${navPrimaryText} font-semibold ${isCommunityActive ? (useLightNav ? 'after:bg-gray-900' : 'after:bg-white') : `after:bg-transparent ${useLightNav ? 'hover:after:bg-gray-400' : 'hover:after:bg-gray-500'}`} ${useLightNav ? 'hover:text-gray-700' : 'hover:text-gray-300'}`}
+                      href="/teste"
+                      className={`relative h-full px-3 py-0 text-sm flex items-center gap-1 transition-all duration-300 rounded-lg whitespace-nowrap after:absolute after:bottom-0 after:left-0 after:right-0 after:block after:h-[2px] after:content-[''] after:rounded-none ${navPrimaryText} font-semibold ${isTesteRoute ? (useLightNav ? 'after:bg-gray-900' : 'after:bg-white') : `after:bg-transparent ${useLightNav ? 'hover:after:bg-gray-400' : 'hover:after:bg-gray-500'}`} ${useLightNav ? 'hover:text-gray-700' : 'hover:text-gray-300'}`}
                     >
-                      <Users size={16} />
-                      Comunitate
+                      <NotebookPen size={16} />
+                      Teste
                     </Link>
                   </div>
                 )}

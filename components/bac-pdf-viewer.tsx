@@ -2,7 +2,8 @@
 
 import { BacSubject } from '@/lib/supabase-bac'
 import { Skeleton } from '@/components/ui/skeleton'
-import { FileText } from 'lucide-react'
+import { useState } from 'react'
+import { ExternalLink, FileText } from 'lucide-react'
 
 interface BacPdfViewerProps {
     subject: BacSubject | null
@@ -13,6 +14,7 @@ export function BacPdfViewer({
     subject,
     isLoading = false
 }: BacPdfViewerProps) {
+    const [document, setDocument] = useState<'subiect' | 'barem'>('subiect')
     if (isLoading) {
         return <BacPdfViewerSkeleton />
     }
@@ -31,13 +33,31 @@ export function BacPdfViewer({
 
     return (
         <div className="flex-1 h-full flex flex-col bg-[#323232] rounded-l-2xl overflow-hidden">
-            {/* PDF Viewer */}
+            {subject.source && (
+                <div className="px-4 pt-4 lg:px-6">
+                    <h2 className="pr-14 text-sm font-medium lg:pr-0">{subject.year} · {subject.name}</h2>
+                    <div className="flex items-center gap-2 mt-3 text-sm">
+                        {(['subiect', 'barem'] as const).map(type => (
+                            <button key={type} aria-pressed={document === type}
+                                onClick={() => setDocument(type)}
+                                className="rounded-lg px-3 py-2 capitalize hover:bg-white/20 aria-pressed:bg-white aria-pressed:text-black">
+                                {type}
+                            </button>
+                        ))}
+                        <a href={subject.source[document]} target="_blank" rel="noopener noreferrer"
+                            className="ml-auto flex items-center gap-1 text-white/80 hover:text-white"
+                            aria-label="Deschide PDF-ul original într-o filă nouă">
+                            PDF <ExternalLink size={16} />
+                        </a>
+                    </div>
+                </div>
+            )}
             <div className="flex-1 overflow-hidden p-4 lg:p-6">
                 <div className="w-full h-full bg-white rounded-lg overflow-hidden shadow-lg">
                     <iframe
-                        src={`${subject.pdf_url}#view=FitH`}
+                        src={`${document === 'barem' ? subject.barem_url : subject.pdf_url}#view=FitH`}
                         className="w-full h-full border-0"
-                        title={subject.name}
+                        title={`${subject.name} · ${document}`}
                     />
                 </div>
             </div>

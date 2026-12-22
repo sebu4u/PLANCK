@@ -56,8 +56,6 @@ export function isExerseazaRoute(pathname: string | null | undefined): boolean {
     pathname.startsWith("/informatica/probleme") ||
     pathname === "/grile" ||
     pathname.startsWith("/grile/") ||
-    pathname === "/teste" ||
-    pathname.startsWith("/teste/") ||
     isFlashcardRoute(pathname)
   )
 }
@@ -375,10 +373,10 @@ export const MOBILE_BOTTOM_NAV_ITEMS: MobileBottomNavItem[] = [
     isActive: (pathname) => isExerseazaRoute(pathname),
   },
   {
-    href: "/comunitate",
-    label: "Comunitate",
-    icon: Users,
-    isActive: (pathname) => isCommunityRoute(pathname) || isClassroomsRoute(pathname),
+    href: "/teste",
+    label: "Teste",
+    icon: NotebookPen,
+    isActive: isTesteRoute,
   },
   {
     href: "/profil",

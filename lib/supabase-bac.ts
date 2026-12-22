@@ -8,12 +8,15 @@ export interface BacSubject {
     pdf_url: string
     order_index: number
     is_active: boolean
-    created_at: string
-    updated_at: string
+    created_at?: string
+    updated_at?: string
+    barem_url?: string
+    source?: { subiect: string, barem: string }
 }
 
 // Rezumat pentru listare în sidebar (fără pdf_url pentru performanță)
 export interface BacSubjectSummary {
+    source?: { subiect: string, barem: string }
     id: string
     year: number
     name: string

@@ -139,7 +139,7 @@ export function TesteReviewClient({ testId, attemptId }: TesteReviewClientProps)
             <Link href={`/teste/${encodeURIComponent(testId)}`}>Reia testul</Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/teste">Toate testele</Link>
+            <Link href="/teste/catalog">Toate testele</Link>
           </Button>
         </div>
       </div>

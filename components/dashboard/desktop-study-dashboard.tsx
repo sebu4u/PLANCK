@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { TextReview } from "@/components/physics-text/review"
 import { useRouter } from "next/navigation"
 import {
   ArrowRight, Award, BookOpen, Check, ChevronDown, ChevronsRight, ClipboardCheck,
@@ -106,6 +107,9 @@ type PanelProps = Pick<Props, "dailyLessonUsed" | "path" | "plan" | "userId" | "
 
 export function StudyPanel({ dailyLessonUsed, pathMenu, path, plan, userId, profileGrade, subject, hideDiagnostic, mobile = false }: PanelProps) {
   const [tab, setTab] = useState(0)
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("tab") === "recapitulare") setTab(2)
+  }, [])
   const [expanded, setExpanded] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -285,15 +289,17 @@ export function StudyPanel({ dailyLessonUsed, pathMenu, path, plan, userId, prof
         {tab === 2 && (
           <div className={styles.scroll}>
             <h2 className="my-5 text-xl font-bold">Recapitulare</h2>
-            {review.length ? (
-              <ol className={styles.list}>
-                {review.map(step => <li key={step.id}><a href={step.href}><RotateCcw size={17} /><LatexRichText content={step.title} /><ArrowRight size={18} /></a></li>)}
-              </ol>
-            ) : (
+            <TextReview empty={
               <button type="button" className={styles.notice} onClick={() => setTab(0)}>
-                Lecțiile finalizate vor apărea aici. Înapoi la traseu <ArrowRight />
+                Lecțiile finalizate și întrebările greșite vor apărea aici. Înapoi la traseu <ArrowRight />
               </button>
-            )}
+            }>
+              {review.length > 0 && (
+                <ol className={styles.list}>
+                  {review.map(step => <li key={step.id}><a href={step.href}><RotateCcw size={17} /><LatexRichText content={step.title} /><ArrowRight size={18} /></a></li>)}
+                </ol>
+              )}
+            </TextReview>
           </div>
         )}
       </section>

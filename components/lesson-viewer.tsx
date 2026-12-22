@@ -23,6 +23,7 @@ import { LessonRichContent } from '@/components/lesson-rich-content'
 import { LessonExercisesTab } from '@/components/cursuri/lesson-exercises-tab'
 import { ReportIssueButton } from '@/components/content-reports/report-issue-button'
 import { slugify } from '@/lib/slug'
+import { chapterFor, textHref } from '@/lib/physics-text/catalog'
 import type { CursuriSubjectId } from '@/lib/cursuri-subjects'
 import type { LessonExercisePublic } from '@/lib/lesson-exercises'
 
@@ -310,6 +311,12 @@ export function LessonViewer({
               </div>
 
               <LessonExercisesTab exercises={exercises} />
+              {subject === 'fizica' && chapterFor(slugify(lesson.title)) && (
+                <a className="mt-6 flex min-h-12 items-center justify-center rounded-2xl bg-violet-700 px-4 py-3 text-center font-bold text-white"
+                  href={textHref(slugify(lesson.title)) + '?test=1#test'}>
+                  Verifică ce ai învățat · 3 întrebări
+                </a>
+              )}
 
               <div className="mt-8 flex flex-row gap-2">
                 <Button

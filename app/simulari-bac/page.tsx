@@ -4,10 +4,8 @@ import { BacSimulationsClient } from "@/components/bac-simulations-client"
 import { generateMetadata } from "@/lib/metadata"
 import { StructuredData } from "@/components/structured-data"
 import { breadcrumbStructuredData } from "@/lib/structured-data"
-import {
-    getAllBacSubjectsGrouped,
-    getAllBacSubjectsFlat
-} from "@/lib/supabase-bac"
+import { physicsPapers } from "@/lib/bac-physics"
+import { getAllBacSubjectsGrouped } from "@/lib/supabase-bac"
 
 export const metadata: Metadata = generateMetadata('bac-simulations')
 
@@ -17,7 +15,18 @@ export const revalidate = 21600
 export default async function BacSimulationsPage() {
     // Obținem datele din Supabase
     const yearGroups = await getAllBacSubjectsGrouped()
-    const allSubjects = await getAllBacSubjectsFlat()
+    for (const { id, year, name, order_index, subiect, barem } of physicsPapers) {
+        let group = yearGroups.find(group => group.year === year)
+        if (!group) {
+            group = { year, subjects: [] }
+            yearGroups.push(group)
+        }
+        const existing = group.subjects.find(item => item.name === name)
+        const paper = { id, year, name, order_index, source: { subiect, barem } }
+        if (existing) Object.assign(existing, paper)
+        else group.subjects.push(paper)
+    }
+    yearGroups.sort((a, b) => b.year - a.year)
 
     // Structured Data: Breadcrumbs
     const breadcrumbs = breadcrumbStructuredData([
@@ -31,10 +40,7 @@ export default async function BacSimulationsPage() {
 
             <div className="pt-16 h-full relative z-10">
                 <StructuredData data={breadcrumbs} />
-                <BacSimulationsClient
-                    yearGroups={yearGroups}
-                    allSubjects={allSubjects}
-                />
+                <BacSimulationsClient yearGroups={yearGroups} />
             </div>
         </div>
     )

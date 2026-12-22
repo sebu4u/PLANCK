@@ -1,3 +1,4 @@
+import { TextReview } from "@/components/physics-text/review"
 import { StudentMonth } from "./student-month"
 import Link from "next/link"
 import { BookOpen, CalendarDays, ClipboardList, FileText, GraduationCap, History, Home, NotebookPen, Paperclip, Sparkles, TrendingUp, Video, Timer, ChartColumn } from "lucide-react"
@@ -43,7 +44,7 @@ export async function StudentHome(filters: Filters) {
   })
   if (!students.length) return null
   const {db,user} = ctx
-  const tab = tabs.find(t=>t[0]===filters.tab)?.[0] ?? "home"
+  const tab = filters.tab === "recapitulare" ? "mistakes" : tabs.find(t=>t[0]===filters.tab)?.[0] ?? "home"
   const home = tab==="home"
   const now = new Date()
   const today = now.toLocaleDateString("sv-SE",{timeZone:zone})
@@ -245,6 +246,7 @@ export async function StudentHome(filters: Filters) {
               </section>}
               {tab==="journal" && (history.length ? history.map(e=><section className={panel} key={e.id}>{material(e)}{materials.filter(m=>m.session_id===e.id).map(material)}</section>) : <p className={panel}>Aici apar ședințele încheiate.</p>)}
               {tab==="mistakes" && <section className={panel}>
+                <TextReview />
                 <Form op="mistake" button="Adaugă în caiet">
                   <label className="w-full">Problema sau linkul ei<input name="problem" required/></label>
                   <label className="w-full">Unde ai greșit și cum poți corecta?<textarea name="notes" required/></label>

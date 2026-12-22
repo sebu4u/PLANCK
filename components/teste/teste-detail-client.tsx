@@ -95,7 +95,7 @@ export function TesteDetailClient({ testId }: TesteDetailClientProps) {
     return (
       <div className={cn("mx-auto max-w-3xl px-4 py-10", MOBILE_BOTTOM_NAV_PADDING_CLASS)}>
         <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-6 text-red-700">{error}</div>
-        <Link href="/teste" className="mt-4 inline-flex items-center gap-2 text-sm text-[#2c2f33]/70 hover:underline">
+        <Link href="/teste/catalog" className="mt-4 inline-flex items-center gap-2 text-sm text-[#2c2f33]/70 hover:underline">
           <ArrowLeft className="h-4 w-4" />
           Înapoi la teste
         </Link>
@@ -109,7 +109,7 @@ export function TesteDetailClient({ testId }: TesteDetailClientProps) {
 
   return (
     <div className={cn("mx-auto max-w-3xl px-4 py-8 burger:px-6", MOBILE_BOTTOM_NAV_PADDING_CLASS)}>
-      <Link href="/teste" className="inline-flex items-center gap-2 text-sm text-[#2c2f33]/65 hover:underline">
+      <Link href="/teste/catalog" className="inline-flex items-center gap-2 text-sm text-[#2c2f33]/65 hover:underline">
         <ArrowLeft className="h-4 w-4" />
         Toate testele
       </Link>

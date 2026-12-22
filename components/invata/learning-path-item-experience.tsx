@@ -106,25 +106,6 @@ function resolveCompletionFinishHref(payload: LearningPathItemPayload, isGuest: 
   return payload.lessonBaseHref
 }
 
-/** True when this visit completed ≥2 adjacent items in lesson order (ignores prior progress). */
-function hasMinConsecutiveSessionCompletions(
-  items: ReadonlyArray<{ id: string }>,
-  sessionCompletedIds: ReadonlySet<string>,
-  min = 2,
-): boolean {
-  if (sessionCompletedIds.size < min) return false
-  let streak = 0
-  for (const item of items) {
-    if (sessionCompletedIds.has(item.id)) {
-      streak += 1
-      if (streak >= min) return true
-    } else {
-      streak = 0
-    }
-  }
-  return false
-}
-
 export function LearningPathItemExperience({ initialPayload }: LearningPathItemExperienceProps) {
   const router = useRouter()
   const { user } = useAuth()
@@ -196,37 +177,21 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
     return baselineCompletedIdsRef.current.has(itemId)
   }, [])
 
-  const leaveLearningPath = useCallback(
-    (exitHref: string, options?: { forceCompletion?: boolean }) => {
-      if (
-        !options?.forceCompletion &&
-        !hasMinConsecutiveSessionCompletions(
-          payload.items,
-          sessionCompletedIdsRef.current,
-          2,
-        )
-      ) {
-        if (
-          payload.isOnboardingLesson ||
-          exitHref === "/dashboard" ||
-          exitHref.startsWith("/register")
-        ) {
-          setIsLeavingToDashboard(true)
-        }
-        router.push(exitHref)
-        return
-      }
+  const requestLessonExit = useCallback((lessonCompleted: boolean) => {
+    const exitHref = resolveLessonExitHref(payload)
+    if (lessonCompleted && sessionCompletedIdsRef.current.size > 0) {
       openLessonCompletion(exitHref)
-    },
-    [openLessonCompletion, payload.isOnboardingLesson, payload.items, router],
-  )
-
-  const requestLessonExit = useCallback(() => {
-    leaveLearningPath(resolveLessonExitHref(payload))
-  }, [leaveLearningPath, payload])
+      return
+    }
+    clearLearningPathItemCache()
+    if (payload.isOnboardingLesson || exitHref === "/dashboard" || exitHref.startsWith("/register")) {
+      setIsLeavingToDashboard(true)
+    }
+    router.push(exitHref)
+  }, [openLessonCompletion, payload, router])
 
   useEffect(() => {
-    // New lesson visit → reset session streak; keep only progress already done before entry.
+    // New lesson visit → reset session completions; keep only progress already done before entry.
     sessionCompletedIdsRef.current = new Set()
     baselineCompletedIdsRef.current = new Set(payload.completedItemIdsForLesson ?? [])
   }, [payload.lessonId])

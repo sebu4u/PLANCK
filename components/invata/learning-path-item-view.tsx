@@ -25,7 +25,7 @@ interface LearningPathItemViewProps {
   slideDirection: LearningPathSlideDirection
   usesFizicaLessonCompletionScreen?: boolean
   animateFirstItemEntry?: boolean
-  requestLessonExit?: () => void
+  requestLessonExit?: (lessonCompleted: boolean) => void
   recordSessionItemCompletion?: (itemId: string) => void
   wasCompletedAtSessionStart?: (itemId: string) => boolean
 }

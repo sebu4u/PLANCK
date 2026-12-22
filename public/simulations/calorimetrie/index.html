@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laborator de calorimetrie</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;color:#292142;background:white;font:500 15px/1.45 system-ui,sans-serif}
+    main{display:grid;gap:12px;padding:2px;overflow-wrap:anywhere}
+    p,form{margin:0}
+    svg{display:block;width:100%;height:auto;background:#f4f7ff;border-radius:16px;font:bold 13px system-ui,sans-serif}
+    label,footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+    output{color:#174399;font-weight:700;font-variant-numeric:tabular-nums}
+    input{accent-color:#305ce2;width:100%;display:block;height:35px;margin:0;cursor:pointer}
+    button{color:#354269;background:#eef2fa;border:0;border-radius:12px;padding:10px 12px;font:inherit;font-weight:650;cursor:pointer}
+    :focus-visible{outline:2px solid #305ce2;outline-offset:1px}
+    strong{color:#153b98;font-size:16px}
+    #note{color:#414967}
+    @media(max-width:320px){body{font-size:14px}main{gap:9px}}
+  </style>
+</head>
+<body>
+  <main>
+    <p id="goal"></p>
+    <svg viewBox="0 0 304 152" role="img"></svg>
+    <form></form>
+    <footer><strong aria-live="polite"></strong><button type="button">Resetează</button></footer>
+    <p id="note"></p>
+  </main>
+  <script type="module">
+    import {labs,fmt} from "./models.mjs"
+    const key = new URLSearchParams(location.search).get("lab")
+    const lab = Object.hasOwn(labs,key) ? labs[key] : labs.temperatura
+    const form = document.querySelector("form")
+    const graph = document.querySelector("svg")
+    document.querySelector("#goal").textContent = lab.goal
+    const inputs = lab.controls.map(([name,unit,min,max,step,start],i) => {
+      const label = document.createElement("label")
+      const output = document.createElement("output")
+      const input = document.createElement("input")
+      Object.assign(input,{id:"control-"+i,type:"range",min,max,step,defaultValue:start})
+      label.htmlFor = input.id
+      label.append(name,output)
+      form.append(label,input)
+      return () => {
+        const val = input.valueAsNumber
+        const text = Array.isArray(unit) ? unit[val] : fmt(val)+" "+unit
+        output.value = text
+        input.setAttribute("aria-valuetext",text)
+        return val
+      }
+    })
+    function render() {
+      const {drawing,result,note} = lab.run(...inputs.map(read=>read()))
+      graph.innerHTML = drawing
+      graph.setAttribute("aria-label",Array.from(graph.querySelectorAll("text"),el=>el.textContent).join(", "))
+      document.querySelector("strong").textContent = result
+      document.querySelector("#note").textContent = note
+    }
+    form.addEventListener("input",render)
+    document.querySelector("button").addEventListener("click",()=>{form.reset();render()})
+    render()
+  </script>
+</body>
+</html>

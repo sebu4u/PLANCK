@@ -4,11 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { X, ChevronLeft, ChevronRight } from "lucide-react"
+import { Drawer } from "vaul"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useAuth } from "@/components/auth-provider"
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
+  DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
@@ -123,6 +125,7 @@ function LessonItemShellInner({
   const mobileChatDisplacesContent = Boolean(explainChat?.mobileSheetDisplacesContent)
   const { user } = useAuth()
   const router = useRouter()
+  const isMobile = useIsMobile()
   const [showQuitDialog, setShowQuitDialog] = useState(false)
   const [isExitingLesson, setIsExitingLesson] = useState(false)
   const [showPrevItemCue, setShowPrevItemCue] = useState(false)
@@ -367,7 +370,62 @@ function LessonItemShellInner({
     }
   }, [prevItemHref, currentItemCompleted])
 
-  const progress = lessonProgress
+  const progressPercent = Math.round(lessonProgress * 100)
+  const progressBar = (
+    <div
+      role="progressbar"
+      aria-label="Progres în lecție"
+      aria-valuenow={progressPercent}
+      className="h-2.5 w-full overflow-hidden rounded-full bg-[#e5e5e5]"
+    >
+      <div
+        className="h-full rounded-full bg-gradient-to-r from-[#8b5cf6] to-[#7c3aed] transition-[width] duration-200"
+        style={{ width: `${lessonProgress * 100}%` }}
+      />
+    </div>
+  )
+
+  const QuitTitle = isMobile ? Drawer.Title : DialogTitle
+  const QuitDescription = isMobile ? Drawer.Description : DialogDescription
+  const quitContent = (
+    <div className="w-full text-center">
+      <QuitTitle className="text-xl font-bold text-[#111111]">Vrei să ieși din lecție?</QuitTitle>
+      <QuitDescription className="mt-3 text-sm text-[#4d4d4d]">
+        Progresul tău este salvat. Poți continua lecția mai târziu.
+      </QuitDescription>
+      <div className="mt-5">
+        <div className="mb-2 flex items-center justify-between text-sm font-semibold text-zinc-800">
+          <span>Progres în lecție</span>
+          <span className="font-bold tabular-nums text-violet-700">{progressPercent}%</span>
+        </div>
+        {progressBar}
+      </div>
+      <div className="mt-6 flex w-full flex-col items-stretch gap-3">
+        <button
+          type="button"
+          onClick={() => setShowQuitDialog(false)}
+          className="inline-flex w-full items-center justify-center rounded-full bg-[#2a2a2a] px-6 py-4 text-base font-semibold text-[#f5f4f2] shadow-[0_4px_0_#050505] transition-[transform,box-shadow] hover:translate-y-1 hover:shadow-[0_1px_0_#050505]"
+        >
+          Continuă să înveți
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setShowQuitDialog(false)
+            if (itemNavigation?.requestLessonExit) {
+              itemNavigation.requestLessonExit(lessonProgress === 1)
+              return
+            }
+            if (isOnboardingLesson) setIsExitingLesson(true)
+            router.push(exitTargetHref)
+          }}
+          className="text-sm font-medium text-red-500 transition-colors hover:text-red-600"
+        >
+          Ieși din lecție
+        </button>
+      </div>
+    </div>
+  )
 
   const shell = (
     <>
@@ -403,12 +461,7 @@ function LessonItemShellInner({
 
         <div className="flex min-w-0 flex-1 justify-center px-2 sm:px-4">
           <div className="w-full max-w-[240px] sm:max-w-[340px]">
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#e5e5e5]">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#8b5cf6] to-[#7c3aed] transition-all duration-200"
-                style={{ width: `${progress * 100}%` }}
-              />
-            </div>
+            {progressBar}
           </div>
         </div>
 
@@ -591,49 +644,28 @@ function LessonItemShellInner({
         chrome?.fixedBottomBar
       ) : null}
 
-      <Dialog open={showQuitDialog} onOpenChange={setShowQuitDialog}>
-        <DialogContent
-          hideClose
-          className="!z-[401] max-w-sm border-[#e5e5e5] bg-white p-6 shadow-xl"
-          style={{ borderRadius: "24px" }}
-          overlayClassName="!z-[400] !bg-black/45 backdrop-blur-none"
-        >
-          <div className="flex w-full flex-col items-center">
-            <DialogHeader className="text-center">
-              <DialogTitle className="text-center text-xl font-bold text-[#111111]">
-                Ești sigur?
-              </DialogTitle>
-            </DialogHeader>
-            <p className="mt-4 flex-1 text-center text-sm font-bold text-[#4d4d4d]">
-              Dacă ieși, îți vei pierde progresul.
-            </p>
-            <div className="mt-6 flex w-full flex-col items-stretch gap-3">
-            <button
-              type="button"
-              onClick={() => setShowQuitDialog(false)}
-              className="inline-flex w-full items-center justify-center rounded-full bg-[#2a2a2a] px-6 py-4 text-base font-semibold text-[#f5f4f2] shadow-[0_4px_0_#050505] transition-[transform,box-shadow] hover:translate-y-1 hover:shadow-[0_1px_0_#050505]"
-            >
-              Continuă să înveți
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowQuitDialog(false)
-                if (itemNavigation?.requestLessonExit) {
-                  itemNavigation.requestLessonExit()
-                  return
-                }
-                if (isOnboardingLesson) setIsExitingLesson(true)
-                router.push(exitTargetHref)
-              }}
-              className="text-sm font-medium text-red-500 transition-colors hover:text-red-600"
-            >
-              Ieși din lecție
-            </button>
-          </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {isMobile ? (
+        <Drawer.Root open={showQuitDialog} onOpenChange={setShowQuitDialog}>
+          <Drawer.Portal>
+            <Drawer.Overlay className="fixed inset-0 z-[400] bg-black/45" />
+            <Drawer.Content className="fixed inset-x-0 bottom-0 z-[401] mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] outline-none">
+              <div aria-hidden className="mx-auto mb-5 mt-3 h-1 w-12 rounded-full bg-zinc-400" />
+              {quitContent}
+            </Drawer.Content>
+          </Drawer.Portal>
+        </Drawer.Root>
+      ) : (
+        <Dialog open={showQuitDialog} onOpenChange={setShowQuitDialog}>
+          <DialogContent
+            hideClose
+            className="!z-[401] max-w-sm border-[#e5e5e5] bg-white p-6 shadow-xl"
+            style={{ borderRadius: "24px" }}
+            overlayClassName="!z-[400] !bg-black/45 backdrop-blur-none"
+          >
+            {quitContent}
+          </DialogContent>
+        </Dialog>
+      )}
 
       {isExitingLesson ? <LoadingVideoOverlay zIndex={500} /> : null}
     </>

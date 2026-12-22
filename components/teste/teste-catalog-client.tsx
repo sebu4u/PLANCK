@@ -78,7 +78,7 @@ export function TesteCatalogClient() {
       if (!value || value === "toate") params.delete(key)
       else params.set(key, value)
       const qs = params.toString()
-      router.replace(qs ? `/teste?${qs}` : "/teste", { scroll: false })
+      router.replace(qs ? `/teste/catalog?${qs}` : "/teste/catalog", { scroll: false })
     },
     [router, searchParams],
   )
@@ -123,11 +123,11 @@ export function TesteCatalogClient() {
     <div className={cn("mx-auto max-w-5xl px-4 py-8 burger:px-6", MOBILE_BOTTOM_NAV_PADDING_CLASS)}>
       <div className="mb-8">
         <Link
-          href="/exerseaza"
+          href="/teste"
           className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-[#2c2f33]/70 transition-colors hover:text-[#0b0c0f]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
-          Înapoi la Exersează
+          Centru de teste
         </Link>
         <h1 className="text-3xl font-bold tracking-tight text-[#0b0c0f]">Teste</h1>
         <p className="mt-2 max-w-2xl text-[#2c2f33]/75">

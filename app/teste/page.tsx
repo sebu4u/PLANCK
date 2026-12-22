@@ -1,30 +1,22 @@
-import { Suspense } from "react"
-import type { Metadata } from "next"
+import { MobileTabPage } from "@/components/mobile-tab-pages"
 import { Navigation } from "@/components/navigation"
-import { CatalogThemeProvider } from "@/components/catalog-theme-provider"
-import { CatalogThemeBackground } from "@/components/catalog-theme-background"
-import { TesteCatalogClient } from "@/components/teste/teste-catalog-client"
-import { generateMetadata as buildMetadata } from "@/lib/metadata"
+import { PracticePathMenu } from "@/components/exerseaza/practice-path-menu"
+import { TestCenter } from "@/components/teste/test-center"
+import { generateMetadata, pageTitle } from "@/lib/metadata"
 
-export const metadata: Metadata = buildMetadata("teste")
+const title = "Centru de teste și simulări BAC"
+const description = "Creează un test de fizică, rezolvă subiecte BAC și consultă calendarul simulărilor PLANCK."
+export const metadata = generateMetadata("teste", {
+  title: pageTitle(title), description, openGraph: { title, description }, twitter: { title, description },
+})
 
 export default function TestePage() {
   return (
-    <CatalogThemeProvider catalogType="physics">
-      <CatalogThemeBackground defaultBackgroundClass="bg-[#f5f4f2]">
-        <Navigation />
-        <main className="min-h-[100dvh] pt-14 burger:pt-16">
-          <Suspense
-            fallback={
-              <div className="flex items-center justify-center py-24 text-[#2c2f33]/60">
-                Se încarcă…
-              </div>
-            }
-          >
-            <TesteCatalogClient />
-          </Suspense>
-        </main>
-      </CatalogThemeBackground>
-    </CatalogThemeProvider>
+    <MobileTabPage href="/teste">
+      <Navigation mobileStudyMenu={<PracticePathMenu />} />
+      <main className="mobile-bottom-nav-pad min-h-dvh bg-white pt-16 text-[#353535]">
+        <TestCenter />
+      </main>
+    </MobileTabPage>
   )
 }

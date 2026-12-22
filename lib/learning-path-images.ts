@@ -2,6 +2,7 @@ import type { LearningPathChapter, LearningPathLesson } from "@/lib/supabase-lea
 
 function illustratedChapterSlug(slug: string | null) {
   const normalized = slug?.toLowerCase()
+  if (slug === "calorimetrie") return slug
   if (normalized === "algoritmi" || normalized === "introducere-matematica" || normalized === "alcatuirea-corpului-uman") {
     return normalized
   }
@@ -22,6 +23,15 @@ export function withChapterIllustration<T extends Pick<LearningPathChapter, "slu
 }
 
 const illustratedLessons = new Set([
+  "calorimetrie/temperatura-si-caldura",
+  "calorimetrie/capacitatea-calorica-si-caldura-specifica",
+  "calorimetrie/caldura-specifica",
+  "calorimetrie/ecuatia-calorimetrica",
+  "calorimetrie/calorimetrul",
+  "calorimetrie/caldura-molara",
+  "calorimetrie/gaze-ideale-la-bac",
+  "calorimetrie/schimbari-de-stare",
+  "calorimetrie/calduri-latente",
   "cinematica/traiectoria-unui-corp",
   "cinematica/viteza-medie",
   "cinematica/miscarea-rectilinie-uniforma",

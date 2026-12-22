@@ -61,7 +61,7 @@ function ResponsiveLab({ src, title }: { src: string; title: string }) {
 }
 
 export function LearningPathSimulationCard({ embedUrl, title }: LearningPathSimulationCardProps) {
-  const interactive = /^https:\/\/planck\.academy(\/simulations\/(?:circuite-electrice|magnetism)\/index\.html\?lab=[a-z-]+)$/.exec(embedUrl)
+  const interactive = /^https:\/\/planck\.academy(\/simulations\/(?:circuite-electrice|magnetism|calorimetrie)\/index\.html\?lab=[a-z-]+)$/.exec(embedUrl)
   if (interactive) return <ResponsiveLab key={interactive[1]} src={interactive[1]} title={title} />
 
   // Use the bundled lab on preview deployments too. These labs are controlled

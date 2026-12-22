@@ -1,0 +1,722 @@
+[
+  {
+    "year": 2017,
+    "name": "Real și vocațional · Iunie–iulie · V4",
+    "subiect": "https://subiectebac.ro/fizica/2017/e_d_fizica_teoretic_vocational_2017_var_04_lro.pdf",
+    "barem": "https://subiectebac.ro/fizica/2017/e_d_fizica_teoretic_vocational_2017_bar_04_lro.pdf"
+  },
+  {
+    "year": 2017,
+    "name": "Real și vocațional · August · V7",
+    "subiect": "https://subiectebac.ro/fizica/2017/e_d_fizica_teoretic_vocational_2017_var_07_lro.pdf",
+    "barem": "https://subiectebac.ro/fizica/2017/e_d_fizica_teoretic_vocational_2017_bar_07_lro.pdf"
+  },
+  {
+    "year": 2017,
+    "name": "Real și vocațional · Specială · V3",
+    "subiect": "https://subiectebac.ro/fizica/2017/e_d_fizica_teoretic_vocational_2017_var_03_lro.pdf",
+    "barem": "https://subiectebac.ro/fizica/2017/e_d_fizica_teoretic_vocational_2017_bar_03_lro.pdf"
+  },
+  {
+    "year": 2017,
+    "name": "Real și vocațional · Simulare",
+    "subiect": "https://subiectebac.ro/fizica/2017/e_d_fizica_teoretic_vocational_2017_var_simulare_lro.pdf",
+    "barem": "https://subiectebac.ro/fizica/2017/e_d_fizica_teoretic_vocational_2017_bar_simulare_lro.pdf"
+  },
+  {
+    "year": 2017,
+    "name": "Real și vocațional · Model",
+    "subiect": "https://subiectebac.ro/fizica/2017/e_d_fizica_teoretic_vocational_2017_var_model.pdf",
+    "barem": "https://subiectebac.ro/fizica/2017/e_d_fizica_teoretic_vocational_2017_bar_model.pdf"
+  },
+  {
+    "year": 2017,
+    "name": "Tehnologic · Iunie–iulie · V4",
+    "subiect": "https://subiectebac.ro/fizica/2017/e_d_fizica_tehnologic_2017_var_04_lro.pdf",
+    "barem": "https://subiectebac.ro/fizica/2017/e_d_fizica_tehnologic_2017_bar_04_lro.pdf"
+  },
+  {
+    "year": 2017,
+    "name": "Tehnologic · August · V7",
+    "subiect": "https://subiectebac.ro/fizica/2017/e_d_fizica_tehnologic_2017_var_07_lro.pdf",
+    "barem": "https://subiectebac.ro/fizica/2017/e_d_fizica_tehnologic_2017_bar_07_lro.pdf"
+  },
+  {
+    "year": 2017,
+    "name": "Tehnologic · Simulare",
+    "subiect": "https://subiectebac.ro/fizica/2017/e_d_fizica_tehnologic_2017_var_simulare_lro.pdf",
+    "barem": "https://subiectebac.ro/fizica/2017/e_d_fizica_tehnologic_2017_bar_simulare_lro.pdf"
+  },
+  {
+    "year": 2017,
+    "name": "Tehnologic · Model",
+    "subiect": "https://subiectebac.ro/fizica/2017/e_d_fizica_tehnologic_2017_var_model.pdf",
+    "barem": "https://subiectebac.ro/fizica/2017/e_d_fizica_tehnologic_2017_bar_model.pdf"
+  },
+  {
+    "year": 2018,
+    "name": "Real și vocațional · Iunie–iulie · V2",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2018-iunie-iulie-varianta-2/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2018-iunie-iulie-varianta-2/barem"
+  },
+  {
+    "year": 2018,
+    "name": "Real și vocațional · August · V1",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2018-august-varianta-1/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2018-august-varianta-1/barem"
+  },
+  {
+    "year": 2018,
+    "name": "Real și vocațional · Specială · V9",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2018-sesiunea-speciala-varianta-9/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2018-sesiunea-speciala-varianta-9/barem"
+  },
+  {
+    "year": 2018,
+    "name": "Real și vocațional · Simulare",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2018-simulare-nationala/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2018-simulare-nationala/barem"
+  },
+  {
+    "year": 2018,
+    "name": "Real și vocațional · Model",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2018-model-oficial/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2018-model-oficial/barem"
+  },
+  {
+    "year": 2018,
+    "name": "Tehnologic · Iunie–iulie · V2",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2018-iunie-iulie-varianta-2/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2018-iunie-iulie-varianta-2/barem"
+  },
+  {
+    "year": 2018,
+    "name": "Tehnologic · August · V1",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2018-august-varianta-1/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2018-august-varianta-1/barem"
+  },
+  {
+    "year": 2018,
+    "name": "Tehnologic · Simulare",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2018-simulare-nationala/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2018-simulare-nationala/barem"
+  },
+  {
+    "year": 2018,
+    "name": "Tehnologic · Model",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2018-model-oficial/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2018-model-oficial/barem"
+  },
+  {
+    "year": 2018,
+    "name": "Real și vocațional · August · V3 (rezervă)",
+    "subiect": "https://dauexamen.ro/storage/subiecte/bac/2018/bac-2018-august-rezerva-fizica-teoretic-vocational-03-subiect-1cfbf862.pdf",
+    "barem": "https://dauexamen.ro/storage/subiecte/bac/2018/bac-2018-august-rezerva-fizica-teoretic-vocational-03-barem-5c29dd9b.pdf"
+  },
+  {
+    "year": 2019,
+    "name": "Real și vocațional · Iunie–iulie · V4",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2019-iunie-iulie-varianta-4/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2019-iunie-iulie-varianta-4/barem"
+  },
+  {
+    "year": 2019,
+    "name": "Real și vocațional · August · V2",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2019-august-varianta-2/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2019-august-varianta-2/barem"
+  },
+  {
+    "year": 2019,
+    "name": "Real și vocațional · Specială · V1",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2019-sesiunea-speciala-varianta-1/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2019-sesiunea-speciala-varianta-1/barem"
+  },
+  {
+    "year": 2019,
+    "name": "Real și vocațional · Simulare",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2019-simulare-nationala/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2019-simulare-nationala/barem"
+  },
+  {
+    "year": 2019,
+    "name": "Real și vocațional · Model",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2019-model-oficial/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2019-model-oficial/barem"
+  },
+  {
+    "year": 2019,
+    "name": "Tehnologic · Iunie–iulie · V4",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2019-iunie-iulie-varianta-4/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2019-iunie-iulie-varianta-4/barem"
+  },
+  {
+    "year": 2019,
+    "name": "Tehnologic · August · V2",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2019-august-varianta-2/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2019-august-varianta-2/barem"
+  },
+  {
+    "year": 2019,
+    "name": "Tehnologic · Specială · V1",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2019-sesiunea-speciala-varianta-1/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2019-sesiunea-speciala-varianta-1/barem"
+  },
+  {
+    "year": 2019,
+    "name": "Tehnologic · Simulare",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2019-simulare-nationala/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2019-simulare-nationala/barem"
+  },
+  {
+    "year": 2019,
+    "name": "Tehnologic · Model",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2019-model-oficial/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2019-model-oficial/barem"
+  },
+  {
+    "year": 2019,
+    "name": "Tehnologic · Iunie–iulie · V5 (rezervă)",
+    "subiect": "https://dauexamen.ro/storage/subiecte/bac/2019/bac-2019-iunie-rezerva-fizica-tehnologic-05-subiect-642d9089.pdf",
+    "barem": "https://dauexamen.ro/storage/subiecte/bac/2019/bac-2019-iunie-rezerva-fizica-tehnologic-05-barem-90fa57b2.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Iunie–iulie · V6",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2020-iunie-iulie-varianta-6/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2020-iunie-iulie-varianta-6/barem"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · August · V5",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2020-august-varianta-5/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2020-august-varianta-5/barem"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Specială · V2",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2020-sesiunea-speciala-varianta-2/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2020-sesiunea-speciala-varianta-2/barem"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Model",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2020-model-oficial/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-teoretic-2020-model-oficial/barem"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Iunie–iulie · V6",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2020-iunie-iulie-varianta-6/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2020-iunie-iulie-varianta-6/barem"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · August · V5",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2020-august-varianta-5/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2020-august-varianta-5/barem"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Specială · V2",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2020-sesiunea-speciala-varianta-2/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2020-sesiunea-speciala-varianta-2/barem"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Model",
+    "subiect": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2020-model-oficial/subiect",
+    "barem": "https://selfbac.com/subiecte-bac/pdf/fizica-tehnologic-2020-model-oficial/barem"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Iunie–iulie · V1",
+    "subiect": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-iunie-fizica-teoretic-vocational-01-subiect-e18c8f71.pdf",
+    "barem": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-iunie-fizica-teoretic-vocational-01-barem-67db1b5f.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · August · V4",
+    "subiect": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-august-fizica-teoretic-vocational-04-subiect-67ad6dc8.pdf",
+    "barem": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-august-fizica-teoretic-vocational-04-barem-32968bf1.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Specială · V7",
+    "subiect": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-speciala-fizica-teoretic-vocational-07-subiect-38e2bfbf.pdf",
+    "barem": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-speciala-fizica-teoretic-vocational-07-barem-c7b39a53.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Simulare",
+    "subiect": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-simulare-fizica-teoretic-vocational-subiect-382ec47b.pdf",
+    "barem": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-simulare-fizica-teoretic-vocational-barem-964ce3fc.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Model",
+    "subiect": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-model-fizica-teoretic-vocational-model-subiect-7cff23af.pdf",
+    "barem": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-model-fizica-teoretic-vocational-model-barem-5a4ddd06.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Iunie–iulie · V1",
+    "subiect": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-iunie-fizica-tehnologic-01-subiect-234eeb24.pdf",
+    "barem": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-iunie-fizica-tehnologic-01-barem-ce2918f0.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · August · V4",
+    "subiect": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-august-fizica-tehnologic-04-subiect-9919d9a4.pdf",
+    "barem": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-august-fizica-tehnologic-04-barem-b1fd6a23.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Simulare",
+    "subiect": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-simulare-fizica-tehnologic-subiect-85df0dfc.pdf",
+    "barem": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-simulare-fizica-tehnologic-barem-91602907.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Model",
+    "subiect": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-model-fizica-tehnologic-model-subiect-4ad84bdb.pdf",
+    "barem": "https://dauexamen.ro/storage/subiecte/bac/2021/bac-2021-model-fizica-tehnologic-model-barem-7dd4ecf3.pdf"
+  },
+  {
+    "year": 2022,
+    "name": "Real și vocațional · Iunie–iulie · V1",
+    "subiect": "https://subiectebac.ro/fizica/2022/E_d_fizica_teoretic_vocational_2022_var_01_LRO.pdf",
+    "barem": "https://subiectebac.ro/fizica/2022/E_d_fizica_teoretic_vocational_2022_bar_01_LRO.pdf"
+  },
+  {
+    "year": 2022,
+    "name": "Real și vocațional · August · V5",
+    "subiect": "https://subiectebac.ro/fizica/2022/E_d_fizica_teoretic_vocational_2022_var_05_LRO.pdf",
+    "barem": "https://subiectebac.ro/fizica/2022/E_d_fizica_teoretic_vocational_2022_bar_05_LRO.pdf"
+  },
+  {
+    "year": 2022,
+    "name": "Real și vocațional · Specială · V4",
+    "subiect": "https://subiectebac.ro/fizica/2022/E_d_fizica_teoretic_vocational_2022_var_04_LRO.pdf",
+    "barem": "https://subiectebac.ro/fizica/2022/E_d_fizica_teoretic_vocational_2022_bar_04_LRO.pdf"
+  },
+  {
+    "year": 2022,
+    "name": "Real și vocațional · Simulare",
+    "subiect": "https://subiectebac.ro/fizica/2022/E_d_fizica_teoretic_vocational_2022_var_simulare_LRO.pdf",
+    "barem": "https://subiectebac.ro/fizica/2022/E_d_fizica_teoretic_vocational_2022_bar_simulare_LRO.pdf"
+  },
+  {
+    "year": 2022,
+    "name": "Real și vocațional · Model",
+    "subiect": "https://subiectebac.ro/fizica/2022/E_d_fizica_teoretic_vocational_2022_var_model.pdf",
+    "barem": "https://subiectebac.ro/fizica/2022/E_d_fizica_teoretic_vocational_2022_bar_model.pdf"
+  },
+  {
+    "year": 2022,
+    "name": "Tehnologic · Iunie–iulie · V1",
+    "subiect": "https://subiectebac.ro/fizica/2022/E_d_fizica_tehnologic_2022_var_01_LRO.pdf",
+    "barem": "https://subiectebac.ro/fizica/2022/E_d_fizica_tehnologic_2022_bar_01_LRO.pdf"
+  },
+  {
+    "year": 2022,
+    "name": "Tehnologic · August · V5",
+    "subiect": "https://subiectebac.ro/fizica/2022/E_d_fizica_tehnologic_2022_var_05_LRO.pdf",
+    "barem": "https://subiectebac.ro/fizica/2022/E_d_fizica_tehnologic_2022_bar_05_LRO.pdf"
+  },
+  {
+    "year": 2022,
+    "name": "Tehnologic · Simulare",
+    "subiect": "https://subiectebac.ro/fizica/2022/E_d_fizica_tehnologic_2022_var_simulare_LRO.pdf",
+    "barem": "https://subiectebac.ro/fizica/2022/E_d_fizica_tehnologic_2022_bar_simulare_LRO.pdf"
+  },
+  {
+    "year": 2022,
+    "name": "Tehnologic · Model",
+    "subiect": "https://subiectebac.ro/fizica/2022/E_d_fizica_tehnologic_2022_var_model.pdf",
+    "barem": "https://subiectebac.ro/fizica/2022/E_d_fizica_tehnologic_2022_bar_model.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 1",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_teoretic_vocational_2020_test_01.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_teoretic_vocational_2020_bar_01.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 2",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_teoretic_vocational_2020_test_02.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_teoretic_vocational_2020_bar_02.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 3",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_teoretic_vocational_2020_test_03.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_teoretic_vocational_2020_bar_03.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 4",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_teoretic_vocational_2020_test_04.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_teoretic_vocational_2020_bar_04.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 5",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_teoretic_vocational_2020_test_05.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_teoretic_vocational_2020_bar_05.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 6",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_06.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_06.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 7",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_07.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_07.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 8",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_08.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_08.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 9",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_09.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_09.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 10",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_10.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_10.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 11",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_11.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_11.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 12",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_12.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_12.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 13",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_13.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_13.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 14",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_14.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_14.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 15",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_15.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_15.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 16",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_16.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_16.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 17",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_17.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_17.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 18",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_18.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_18.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 19",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_19.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_19.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Real și vocațional · Antrenament 20",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_test_20.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_teoretic_vocational_2020_bar_20.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 1",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_tehnologic_2020_test_01.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_tehnologic_2020_bar_01.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 2",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_tehnologic_2020_test_02.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_tehnologic_2020_bar_02.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 3",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_tehnologic_2020_test_03.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_tehnologic_2020_bar_03.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 4",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_tehnologic_2020_test_04.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_tehnologic_2020_bar_04.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 5",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_tehnologic_2020_test_05.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/04/e_d_fizica_tehnologic_2020_bar_05.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 6",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_06.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_06.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 7",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_07.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_07.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 8",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_08.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_08.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 9",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_09.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_09.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 10",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_10.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_10.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 11",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_11.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_11.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 12",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_12.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_12.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 13",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_13.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_13.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 14",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_14.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_14.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 15",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_15.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_15.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 16",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_16.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_16.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 17",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_17.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_17.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 18",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_18.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_18.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 19",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_19.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_19.pdf"
+  },
+  {
+    "year": 2020,
+    "name": "Tehnologic · Antrenament 20",
+    "subiect": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_test_20.pdf",
+    "barem": "https://matefizica.wordpress.com/wp-content/uploads/2020/12/e_d_fizica_tehnologic_2020_bar_20.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 1",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_test_01.pdf",
+    "barem": "https://alba24.ro/wp-content/uploads/2021/02/E_d_fizica_teoretic_vocational_2021_bar_01.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 2",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_test_02.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_bar_02.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 3",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_test_03.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_bar_03.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 4",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_test_04.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_bar_04.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 5",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_test_05.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_bar_05.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 6",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_test_06.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_bar_06.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 7",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_test_07.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_bar_07.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 8",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_test_08.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_bar_08.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 9",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_test_09.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_bar_09.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 10",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_Test_10.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_Bar_10.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 11",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_Test_11.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_Bar_11.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Real și vocațional · Antrenament 12",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_Test_12.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_teoretic_vocational_2021_Bar_12.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 1",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_test_01.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_bar_01.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 2",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_test_02.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_bar_02.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 3",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_test_03.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_bar_03.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 4",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_test_04.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_bar_04.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 5",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_test_05.pdf",
+    "barem": "https://profesorjitaruionel.com/wp-content/uploads/2021/04/E_d_fizica_tehnologic_2021_bar_05.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 6",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_test_06.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_bar_06.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 7",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_test_07.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_bar_07.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 8",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_test_08.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_bar_08.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 9",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_test_09.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_bar_09.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 10",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_Test_10.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_Bar_10.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 11",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_Test_11.pdf",
+    "barem": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_Bar_11.pdf"
+  },
+  {
+    "year": 2021,
+    "name": "Tehnologic · Antrenament 12",
+    "subiect": "https://subiectebac.ro/teste/2021/E_d_fizica_tehnologic_2021_Test_12.pdf",
+    "barem": "https://alba24.ro/wp-content/uploads/2021/06/E_d_fizica_tehnologic_2021_Bar_12.pdf"
+  }
+]

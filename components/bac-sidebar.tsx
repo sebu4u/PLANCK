@@ -103,9 +103,9 @@ export function BacSidebar({
                                     </button>
 
                                     {/* Subjects */}
-                                    <div className={`transition-all duration-500 ease-in-out overflow-hidden ${isExpanded ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'
+                                    <div className={`grid transition-[grid-template-rows] duration-300 overflow-hidden ${isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
                                         }`}>
-                                        <div className={`transition-all duration-500 ease-in-out ${isExpanded
+                                        <div inert={!isExpanded} className={`min-h-0 transition-all duration-300 ease-in-out ${isExpanded
                                                 ? 'translate-y-0 opacity-100'
                                                 : '-translate-y-4 opacity-0'
                                             }`}>

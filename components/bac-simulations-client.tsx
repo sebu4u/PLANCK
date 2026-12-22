@@ -12,13 +12,13 @@ const BacPdfViewer = lazy(() => import('@/components/bac-pdf-viewer').then(m => 
 
 interface BacSimulationsClientProps {
     yearGroups: BacYearGroup[]
-    allSubjects: BacSubjectSummary[]
 }
 
-export function BacSimulationsClient({ yearGroups, allSubjects }: BacSimulationsClientProps) {
+export function BacSimulationsClient({ yearGroups }: BacSimulationsClientProps) {
     const [currentSubject, setCurrentSubject] = useState<BacSubject | null>(null)
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
     const [isSubjectLoading, setIsSubjectLoading] = useState(false)
+    const selectedId = useRef<string | null>(null)
     const subjectCache = useRef<Map<string, BacSubject>>(new Map())
 
     // Block scroll when mobile sidebar is shown
@@ -80,16 +80,25 @@ export function BacSimulationsClient({ yearGroups, allSubjects }: BacSimulations
         } catch (e) {
             console.error('Failed to fetch subject by id', subjectId, e)
         } finally {
-            if (!options?.silent) setIsSubjectLoading(false)
+            if (!options?.silent && selectedId.current === subjectId) setIsSubjectLoading(false)
         }
         return null
     }
 
     const handleSubjectSelect = (subject: BacSubjectSummary) => {
-        // Fetch detaliile subiectului selectat
-        fetchSubjectById(subject.id).then((detail) => {
-            if (detail) setCurrentSubject(detail)
-        })
+        selectedId.current = subject.id
+        setIsSubjectLoading(false)
+        if (subject.source) {
+            setCurrentSubject({
+                ...subject, is_active: true,
+                pdf_url: `/simulari-bac/pdf/${subject.id}/subiect`,
+                barem_url: `/simulari-bac/pdf/${subject.id}/barem`,
+            })
+        } else {
+            fetchSubjectById(subject.id).then(detail => {
+                if (detail && selectedId.current === subject.id) setCurrentSubject(detail)
+            })
+        }
 
         // Închide sidebar-ul pe mobil
         setIsMobileSidebarOpen(false)
@@ -145,6 +154,7 @@ export function BacSimulationsClient({ yearGroups, allSubjects }: BacSimulations
                         <div className="flex-1 h-full bg-[#323232] rounded-l-2xl animate-pulse" />
                     }>
                         <BacPdfViewer
+                            key={currentSubject?.id}
                             subject={currentSubject}
                             isLoading={isSubjectLoading}
                         />
