@@ -16,6 +16,7 @@ export interface LearningPathAccess {
   userId: string | null
   isAdmin: boolean
   isDev: boolean
+  isPremium?: boolean
   /** Guest on an official path: unlocking requires an account. */
   dailyLimit?: "available" | "used" | "blocked"
   needsAuth: boolean
@@ -71,7 +72,9 @@ export async function getLearningPathAccessForUser(
   lessonId?: string,
 ): Promise<LearningPathAccess> {
   if (chapter?.slug === ONBOARDING_CUSTOM_LESSON_CHAPTER_SLUG) {
-    return accessResult("full", user?.id ?? null)
+    const access = accessResult("full", user?.id ?? null)
+    if (user && lessonId) access.isPremium = (await getLearningPathActor(supabase, user)).isPremium
+    return access
   }
 
   if (!user) {
@@ -84,15 +87,16 @@ export async function getLearningPathAccessForUser(
   const actor = await getLearningPathActor(supabase, user)
 
   if (actor.isAdmin) {
-    return accessResult("full", user.id, { isAdmin: true, isDev: actor.isDev })
+    return { ...accessResult("full", user.id, { isAdmin: true, isDev: actor.isDev }), isPremium: actor.isPremium }
   }
 
   if (actor.isDev) {
-    return accessResult("full", user.id, { isDev: true })
+    return { ...accessResult("full", user.id, { isDev: true }), isPremium: actor.isPremium }
   }
 
   const fullAccess = async (): Promise<LearningPathAccess> => {
     const access = accessResult("full", user.id)
+    access.isPremium = actor.isPremium
     if (!lessonId || actor.isPaid) return access
     const completed = await todayPathLesson(user.id)
     access.dailyLimit = !completed ? "available" : completed === lessonId ? "used" : "blocked"

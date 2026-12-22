@@ -1,166 +1,144 @@
-'use client'
+"use client"
 
-import { useState, useEffect, useRef, Suspense, lazy } from 'react'
-import { BacYearGroup, BacSubjectSummary, BacSubject, getBacSubjectById } from '@/lib/supabase-bac'
-import { Button } from '@/components/ui/button'
-import { Menu } from 'lucide-react'
-import { Skeleton } from '@/components/ui/skeleton'
+import Image from "next/image"
+import Link from "next/link"
+import { useRef, useState, type UIEvent } from "react"
+import { ArrowLeft, ChevronDown, ChevronRight, ClipboardCheck, FileText, Search, SearchX } from "lucide-react"
+import type { BacSubjectSummary, BacYearGroup } from "@/lib/supabase-bac"
+import { BacSidebar, getProfile, paperTitle } from "./bac-sidebar"
+import { BacPdfViewer } from "./bac-pdf-viewer"
 
-// Lazy load heavy components
-const BacSidebar = lazy(() => import('@/components/bac-sidebar').then(m => ({ default: m.BacSidebar })))
-const BacPdfViewer = lazy(() => import('@/components/bac-pdf-viewer').then(m => ({ default: m.BacPdfViewer })))
+const profiles = ["Real și vocațional", "Tehnologic"]
 
-interface BacSimulationsClientProps {
-    yearGroups: BacYearGroup[]
+function normalize(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
 }
 
-export function BacSimulationsClient({ yearGroups }: BacSimulationsClientProps) {
-    const [currentSubject, setCurrentSubject] = useState<BacSubject | null>(null)
-    const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
-    const [isSubjectLoading, setIsSubjectLoading] = useState(false)
-    const selectedId = useRef<string | null>(null)
-    const subjectCache = useRef<Map<string, BacSubject>>(new Map())
+export function BacSimulationsClient({ yearGroups }: { yearGroups: BacYearGroup[] }) {
+  const [query, setQuery] = useState("")
+  const [year, setYear] = useState("")
+  const [profile, setProfile] = useState("")
+  const [selection, setSelection] = useState<{ paper: BacSubjectSummary, barem: boolean } | null>(null)
+  const [compact, setCompact] = useState(false)
+  const lastScroll = useRef(0)
 
-    // Block scroll when mobile sidebar is shown
-    useEffect(() => {
-        if (isMobileSidebarOpen) {
-            document.body.style.overflow = 'hidden'
-            document.documentElement.style.overflow = 'hidden'
-        } else {
-            document.body.style.overflow = 'unset'
-            document.documentElement.style.overflow = 'unset'
-        }
+  function handleCatalogScroll({ currentTarget }: UIEvent<HTMLDivElement>) {
+    const top = Math.max(0, Math.min(currentTarget.scrollTop, currentTarget.scrollHeight - currentTarget.clientHeight))
+    const delta = top - lastScroll.current
+    if (top > 0 && Math.abs(delta) < 6) return
+    lastScroll.current = top
+    const shrink = top > 24 && delta > 0
+    if (shrink !== compact) setCompact(shrink)
+  }
 
-        return () => {
-            document.body.style.overflow = 'unset'
-            document.documentElement.style.overflow = 'unset'
-        }
-    }, [isMobileSidebarOpen])
+  const words = normalize(query).split(" ")
+  const results = yearGroups
+    .filter(group => !year || String(group.year) === year)
+    .map(group => ({
+      ...group,
+      subjects: group.subjects.filter(subject => {
+        const text = normalize([group.year, subject.name, getProfile(subject.name), subject.source || subject.barem_url ? "barem" : ""].join(" "))
+        return (!profile || getProfile(subject.name) === profile) && words.every(word => text.includes(word))
+      }),
+    }))
+    .filter(group => group.subjects.length)
 
-    // Skeletons
-    const SidebarSkeleton = () => (
-        <div className="w-full lg:w-80 h-full lg:h-[calc(100vh-4rem)] overflow-y-auto flex-shrink-0 lg:block">
-            <div className="p-3 lg:p-4 space-y-3 lg:space-y-4">
-                <div className="flex items-center justify-between">
-                    <Skeleton className="h-5 lg:h-6 w-32 lg:w-44 bg-white/10" />
-                    <Skeleton className="h-5 lg:h-6 w-5 lg:w-6 rounded bg-white/10" />
-                </div>
-                {[...Array(4)].map((_, i) => (
-                    <div key={i} className="p-2 lg:p-3 space-y-2 lg:space-y-3">
-                        <div className="flex items-center gap-2 lg:gap-3">
-                            <Skeleton className="h-4 lg:h-5 w-4 lg:w-5 rounded bg-white/10" />
-                            <Skeleton className="h-4 lg:h-5 w-32 lg:w-48 bg-white/10" />
-                        </div>
-                        <div className="space-y-1 lg:space-y-2 pl-5 lg:pl-7">
-                            {[...Array(3)].map((_, j) => (
-                                <div key={j} className="flex items-center gap-2 lg:gap-3">
-                                    <Skeleton className="h-4 lg:h-5 w-4 lg:w-5 rounded bg-white/10" />
-                                    <Skeleton className={`h-3 lg:h-4 bg-white/10 ${j % 3 === 0 ? 'w-40 lg:w-56' : j % 3 === 1 ? 'w-32 lg:w-44' : 'w-48 lg:w-64'}`} />
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                ))}
+  function reset() {
+    setQuery("")
+    setYear("")
+    setProfile("")
+  }
+
+  return (
+    <main className="mx-auto grid h-[calc(100dvh-4rem)] max-w-[1480px] grid-rows-[minmax(0,1fr)] burger:grid-cols-[270px_minmax(0,1fr)]">
+      {yearGroups.length > 0 && <BacSidebar compact={compact || !!selection} groups={yearGroups} current={selection?.paper}
+        onSelect={paper => setSelection({ paper, barem: false })} />}
+      <div className="relative min-w-0 burger:col-start-2">
+      <div onScroll={handleCatalogScroll} hidden={!!selection} className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-5xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 burger:px-8 burger:pt-8 burger:pb-16">
+          <Link href="/teste" className="mb-4 hidden burger:inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-[#0074c9]">
+            <ArrowLeft size={17} /> Centru de teste
+          </Link>
+          <header className="relative isolate overflow-hidden rounded-3xl bg-[#fff6df] px-5 py-6 pr-28 sm:px-8 sm:py-8 sm:pr-48">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">Subiecte BAC la fizică</h1>
+            <p className="mt-2 text-sm leading-relaxed text-[#665637] sm:text-base">Alege o variantă și verifică-ți rezolvarea cu baremul.</p>
+            <div className="absolute -right-7 top-1/2 -z-10 size-32 -translate-y-1/2 rounded-full bg-[#ffe59d] sm:-right-3 sm:size-52" />
+            <Image src="/images/lessons/chapters/cinematica.webp" alt="" width={168} height={168}
+              className="absolute right-0 top-1/2 w-28 -translate-y-1/2 mix-blend-multiply sm:right-4 sm:w-40" />
+          </header>
+
+          <div role="search" aria-label="Filtre pentru subiecte" className="mt-5 grid grid-cols-[2fr_3fr] gap-2 sm:grid-cols-[1fr_150px_205px] sm:gap-3">
+            <label className="col-span-2 flex h-12 items-center gap-3 rounded-2xl border border-gray-200 bg-gray-50 px-4 focus-within:ring-2 focus-within:ring-[#0074c9] sm:col-span-1">
+              <Search size={19} className="shrink-0 text-gray-500" />
+              <input type="search" aria-label="Caută subiecte" placeholder="Caută o sesiune sau o variantă" value={query}
+                onChange={event => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-gray-500 sm:text-sm" />
+            </label>
+            {[
+              { label: "Toți anii", options: yearGroups.map(group => String(group.year)), value: year, update: setYear },
+              { label: "Toate profilurile", options: profiles, value: profile, update: setProfile },
+            ].map(filter => (
+              <label key={filter.label} className="relative">
+                <select aria-label={filter.label} value={filter.value} onChange={event => filter.update(event.target.value)}
+                  className="h-12 w-full cursor-pointer appearance-none truncate rounded-2xl border border-gray-200 bg-white pl-3 pr-8 text-sm font-semibold focus:ring-2 focus:ring-[#0074c9]">
+                  <option value="">{filter.label}</option>
+                  {filter.options.map(option => <option key={option}>{option}</option>)}
+                </select>
+                <ChevronDown size={16} className="pointer-events-none absolute right-3 top-4" />
+              </label>
+            ))}
+          </div>
+          {(query || year || profile) && (
+            <div className="mt-3 flex justify-between text-sm">
+              <span role="status">{results.reduce((total, group) => total + group.subjects.length, 0)} în total</span>
+              <button onClick={reset} className="font-semibold text-[#0074c9] hover:underline">Șterge filtrele</button>
             </div>
-        </div>
-    )
+          )}
 
-    // Helper: fetch subject detail by id with cache
-    const fetchSubjectById = async (subjectId: string, options?: { silent?: boolean }): Promise<BacSubject | null> => {
-        if (subjectCache.current.has(subjectId)) {
-            return subjectCache.current.get(subjectId) as BacSubject
-        }
-        try {
-            if (!options?.silent) setIsSubjectLoading(true)
-            const data = await getBacSubjectById(subjectId)
-            if (data) {
-                subjectCache.current.set(subjectId, data)
-                return data
-            }
-        } catch (e) {
-            console.error('Failed to fetch subject by id', subjectId, e)
-        } finally {
-            if (!options?.silent && selectedId.current === subjectId) setIsSubjectLoading(false)
-        }
-        return null
-    }
-
-    const handleSubjectSelect = (subject: BacSubjectSummary) => {
-        selectedId.current = subject.id
-        setIsSubjectLoading(false)
-        if (subject.source) {
-            setCurrentSubject({
-                ...subject, is_active: true,
-                pdf_url: `/simulari-bac/pdf/${subject.id}/subiect`,
-                barem_url: `/simulari-bac/pdf/${subject.id}/barem`,
-            })
-        } else {
-            fetchSubjectById(subject.id).then(detail => {
-                if (detail && selectedId.current === subject.id) setCurrentSubject(detail)
-            })
-        }
-
-        // Închide sidebar-ul pe mobil
-        setIsMobileSidebarOpen(false)
-    }
-
-
-
-    return (
-        <div className="relative h-[calc(100vh-4rem)] overflow-hidden bg-[#101010]">
-
-            {/* Main Content */}
-            <div className="flex relative h-full">
-                {/* Mobile Menu Button */}
-                {!isMobileSidebarOpen && (
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="fixed right-4 top-20 z-[90] lg:hidden bg-[#101010] border-white/20 text-white shadow-lg transition-all duration-300 ease-in-out hover:scale-105 hover:bg-white/10"
-                        onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
-                    >
-                        <Menu className="w-4 h-4 animate-in zoom-in duration-200" />
-                    </Button>
-                )}
-
-                {/* Mobile Sidebar Overlay */}
-                {isMobileSidebarOpen && (
-                    <div
-                        className="fixed inset-0 bg-black bg-opacity-50 z-[350] lg:hidden animate-in fade-in duration-300"
-                        onClick={() => setIsMobileSidebarOpen(false)}
-                    />
-                )}
-
-                {/* Sidebar - Desktop & Mobile */}
-                <div className={`
-                    ${isMobileSidebarOpen
-                        ? 'fixed inset-y-0 right-0 z-[360] w-4/5 block animate-in slide-in-from-right duration-300 ease-out bg-[#101010]'
-                        : 'hidden lg:block h-full z-10'
-                    }
-                `}>
-                    <Suspense fallback={<SidebarSkeleton />}>
-                        <BacSidebar
-                            yearGroups={yearGroups}
-                            currentSubjectId={currentSubject?.id}
-                            onSubjectSelect={handleSubjectSelect}
-                            onClose={() => setIsMobileSidebarOpen(false)}
-                        />
-                    </Suspense>
-                </div>
-
-                {/* Main Content Area with Rounded Corners and Margins */}
-                <div className="flex-1 lg:ml-0 h-full overflow-hidden pr-[3px] pb-[3px]">
-                    <Suspense fallback={
-                        <div className="flex-1 h-full bg-[#323232] rounded-l-2xl animate-pulse" />
-                    }>
-                        <BacPdfViewer
-                            key={currentSubject?.id}
-                            subject={currentSubject}
-                            isLoading={isSubjectLoading}
-                        />
-                    </Suspense>
-                </div>
+          {!results.length && (
+            <div className="py-16 text-center">
+              <SearchX className="mx-auto mb-3 text-gray-400" size={36} />
+              <p className="font-semibold">{yearGroups.length ? "Nu am găsit subiecte pentru filtrele alese." : "Momentan nu sunt subiecte disponibile."}</p>
             </div>
-        </div>
-    )
+          )}
+          {results.map(group => (
+            <section key={group.year} className="mt-7">
+              <h2 className="mb-3 flex items-center gap-3 text-2xl font-bold">
+                {group.year}
+                <span className="text-sm font-medium text-gray-500">{group.subjects.length === 1 ? "1 rezultat" : group.subjects.length + " rezultate"}</span>
+              </h2>
+              <div className="grid gap-3 md:grid-cols-2 burger:grid-cols-1 xl:grid-cols-2">
+                {group.subjects.map(paper => {
+                  const track = getProfile(paper.name)
+                  const title = paperTitle(paper.name)
+                  return (
+                    <article key={paper.id} className="flex items-center gap-2 rounded-2xl border border-b-[3px] border-gray-200 bg-white pr-3 transition hover:border-blue-200">
+                      <button onClick={() => setSelection({ paper, barem: false })} aria-label={`Deschide subiectul ${paper.year} · ${paper.name}`}
+                        className="flex min-h-24 min-w-0 flex-1 items-center gap-3 rounded-xl py-4 pl-3 text-left hover:text-[#0074c9] sm:pl-4">
+                        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${track === "Tehnologic" ? "bg-violet-50 text-violet-600" : "bg-[#e8f4ff] text-[#0074c9]"}`}>
+                          <FileText size={21} />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-xs font-medium text-gray-500">{track || "Fizică"}</span>
+                          <span className="mt-1 block break-words text-sm font-bold sm:text-base">{title}</span>
+                        </span>
+                        <ChevronRight className="ml-auto hidden shrink-0 text-gray-400 sm:block" size={17} />
+                      </button>
+                      {(paper.source || paper.barem_url) && (
+                        <button onClick={() => setSelection({ paper, barem: true })} aria-label={`Barem ${paper.year} · ${paper.name}`}
+                          className="flex min-h-11 items-center gap-1.5 rounded-xl bg-[#edf7ff] px-3 text-sm font-semibold text-[#0068b4] transition hover:bg-blue-100">
+                          <ClipboardCheck size={16} /> Barem
+                        </button>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
+      </div>
+      </div>
+      {selection && <BacPdfViewer key={selection.paper.id} paper={selection.paper} startWithBarem={selection.barem} onClose={() => setSelection(null)} />}
+      </div>
+    </main>
+  )
 }

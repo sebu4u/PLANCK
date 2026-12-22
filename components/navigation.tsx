@@ -160,7 +160,8 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
     pathname?.startsWith("/invata") === true
   const isProfileRoute = pathname?.startsWith("/profil") ?? false
   const isGrileRoute = matchGrileRoute(pathname)
-  const isTesteRoute = matchTesteRoute(pathname)
+  const isBacSimulationsPage = pathname === "/simulari-bac"
+  const isTesteRoute = matchTesteRoute(pathname) || isBacSimulationsPage
   const isDashboardPage = pathname === "/dashboard" || pathname?.startsWith("/dashboard/")
   const isMatematicaProblemsCatalog = pathname === "/matematica/probleme"
   const isMatematicaProblemDetail = Boolean(pathname?.match(/^\/matematica\/probleme\/[^/]+$/))
@@ -577,7 +578,6 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
       isExerseazaHub ||
       (pathname?.startsWith("/invata/cursuri") ?? false) ||
       (pathname?.startsWith("/cursuri") ?? false))
-  const isBacSimulationsPage = pathname?.startsWith('/simulari-bac') ?? false
   // On mobile, navbar should never be transparent when at the top of the screen
   const isSpaceRoute = pathname === '/space'
   const isTransparent = isHomepage || (isTransparentRoute && !isScrolled && !isMobile) || isSpaceRoute
@@ -599,7 +599,7 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
         dropdownBackground: 'bg-[#111111]',
         dropdownBorder: 'border-gray-800/80',
       }
-      : isProblemPage || isBacSimulationsPage
+      : isProblemPage
         ? {
           background: 'bg-[#101010]',
           border: 'border-white/10',
@@ -675,7 +675,7 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
   const navbarElevationClass =
     disableShadow || isProblemDetailPage || isCoursePage
       ? "shadow-none"
-      : pathname === "/invata" || pathname === "/teste" || showMobileFocusedShell
+      : pathname === "/invata" || pathname === "/teste" || isBacSimulationsPage || showMobileFocusedShell
         ? "shadow-none burger:shadow-md"
         : isDashboardPage
           ? "shadow-none"
@@ -804,17 +804,17 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
                       {blogNotificationsBell}
                     </div>
                   </>
-                ) : showMobileProblemDetailShell ? (
+                ) : showMobileProblemDetailShell || isBacSimulationsPage ? (
                   <>
                     <Link
-                      href={mobileProblemCatalogHref}
-                      aria-label="Înapoi la catalog"
+                      href={isBacSimulationsPage ? "/teste" : mobileProblemCatalogHref}
+                      aria-label={isBacSimulationsPage ? "Înapoi la Centrul de teste" : "Înapoi la catalog"}
                       className={MOBILE_BACK_BUTTON_CLASS}
                     >
                       <ArrowLeft className="h-7 w-7" strokeWidth={2.25} />
                     </Link>
                     <div className="flex shrink-0 items-center gap-2">
-                      <NavbarEloDisplay userElo={userElo} useLightNav />
+                      {user && <NavbarEloDisplay userElo={userElo} useLightNav />}
                       <NavbarKeysStreak />
                       {blogNotificationsBell}
                     </div>

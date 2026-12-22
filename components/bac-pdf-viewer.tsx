@@ -1,77 +1,54 @@
-'use client'
+"use client"
 
-import { BacSubject } from '@/lib/supabase-bac'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useState } from 'react'
-import { ExternalLink, FileText } from 'lucide-react'
+import { useState } from "react"
+import { ExternalLink, X } from "lucide-react"
+import type { BacSubjectSummary } from "@/lib/supabase-bac"
 
 interface BacPdfViewerProps {
-    subject: BacSubject | null
-    isLoading?: boolean
+  paper: BacSubjectSummary
+  startWithBarem: boolean
+  onClose: () => void
 }
 
-export function BacPdfViewer({
-    subject,
-    isLoading = false
-}: BacPdfViewerProps) {
-    const [document, setDocument] = useState<'subiect' | 'barem'>('subiect')
-    if (isLoading) {
-        return <BacPdfViewerSkeleton />
-    }
+export function BacPdfViewer({ paper, startWithBarem, onClose }: BacPdfViewerProps) {
+  const [document, setDocument] = useState<"subiect" | "barem">(startWithBarem ? "barem" : "subiect")
 
-    if (!subject) {
-        return (
-            <div className="flex-1 h-full flex items-center justify-center bg-[#323232] rounded-l-2xl">
-                <div className="text-center text-white/60 p-8">
-                    <FileText className="w-16 h-16 mx-auto mb-4 opacity-50" />
-                    <h3 className="text-xl font-semibold mb-2">Selectează un subiect</h3>
-                    <p className="text-sm">Alege un subiect din sidebar pentru a-l vizualiza</p>
-                </div>
-            </div>
-        )
-    }
+  const url = paper.source
+    ? `/simulari-bac/pdf/${paper.id}/${document}`
+    : document === "barem" ? paper.barem_url : paper.pdf_url
 
-    return (
-        <div className="flex-1 h-full flex flex-col bg-[#323232] rounded-l-2xl overflow-hidden">
-            {subject.source && (
-                <div className="px-4 pt-4 lg:px-6">
-                    <h2 className="pr-14 text-sm font-medium lg:pr-0">{subject.year} · {subject.name}</h2>
-                    <div className="flex items-center gap-2 mt-3 text-sm">
-                        {(['subiect', 'barem'] as const).map(type => (
-                            <button key={type} aria-pressed={document === type}
-                                onClick={() => setDocument(type)}
-                                className="rounded-lg px-3 py-2 capitalize hover:bg-white/20 aria-pressed:bg-white aria-pressed:text-black">
-                                {type}
-                            </button>
-                        ))}
-                        <a href={subject.source[document]} target="_blank" rel="noopener noreferrer"
-                            className="ml-auto flex items-center gap-1 text-white/80 hover:text-white"
-                            aria-label="Deschide PDF-ul original într-o filă nouă">
-                            PDF <ExternalLink size={16} />
-                        </a>
-                    </div>
-                </div>
+  return (
+    <section aria-label="Cititor PDF" className="flex h-full flex-col overflow-hidden bg-white pb-[calc(5rem+env(safe-area-inset-bottom))] burger:pb-0">
+      <div className="flex items-center justify-between gap-3 px-4 py-2 sm:px-6 sm:pt-4">
+        <h1 className="text-sm font-bold sm:text-lg">{paper.year} · {paper.name.replace(/^Subiect /, "")}</h1>
+        <button onClick={onClose} aria-label="Închide documentul" className="grid size-11 shrink-0 place-items-center rounded-full bg-gray-100 hover:bg-gray-200">
+          <X size={20} />
+        </button>
+      </div>
+      {url ? (
+        <>
+          <div className="flex items-center justify-between gap-2 px-3 pb-3 text-sm font-semibold sm:px-6">
+            {(paper.source || paper.barem_url) && (
+              <div className="flex rounded-2xl bg-gray-100 p-1">
+                {(["subiect", "barem"] as const).map(type => (
+                  <button key={type} aria-pressed={document === type} onClick={() => setDocument(type)}
+                    className="rounded-xl px-3 py-2.5 capitalize transition aria-pressed:bg-[#0074c9] aria-pressed:text-white sm:px-6">
+                    {type}
+                  </button>
+                ))}
+              </div>
             )}
-            <div className="flex-1 overflow-hidden p-4 lg:p-6">
-                <div className="w-full h-full bg-white rounded-lg overflow-hidden shadow-lg">
-                    <iframe
-                        src={`${document === 'barem' ? subject.barem_url : subject.pdf_url}#view=FitH`}
-                        className="w-full h-full border-0"
-                        title={`${subject.name} · ${document}`}
-                    />
-                </div>
-            </div>
-        </div>
-    )
-}
-
-function BacPdfViewerSkeleton() {
-    return (
-        <div className="flex-1 h-full flex flex-col bg-[#323232] rounded-l-2xl overflow-hidden">
-            {/* PDF skeleton */}
-            <div className="flex-1 overflow-hidden p-4 lg:p-6">
-                <Skeleton className="w-full h-full bg-white/10 rounded-lg" />
-            </div>
-        </div>
-    )
+            <a href={paper.source?.[document] || url} target="_blank" rel="noopener noreferrer"
+              className="ml-auto flex items-center gap-1.5 py-3 text-[#0074c9] hover:underline" aria-label="Deschide PDF-ul într-o filă nouă">
+              <span className="hidden sm:inline">Deschide</span> PDF <ExternalLink size={16} />
+            </a>
+          </div>
+          <iframe key={url} src={`${url}#toolbar=0&view=FitH`} title={`${paper.name} · ${document}`}
+            className="min-h-0 w-full flex-1 border-t border-gray-200 bg-gray-50" />
+        </>
+      ) : (
+        <p role="alert" className="m-auto">Documentul nu este disponibil.</p>
+      )}
+    </section>
+  )
 }

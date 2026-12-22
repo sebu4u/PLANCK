@@ -1,142 +1,115 @@
-'use client'
+"use client"
 
-import { useState, useEffect } from 'react'
-import { Button } from '@/components/ui/button'
-import {
-    ChevronDown,
-    Calendar,
-    FileText,
-    X
-} from 'lucide-react'
-import { BacYearGroup, BacSubjectSummary } from '@/lib/supabase-bac'
+import { useState } from "react"
+import { ArrowLeft, CalendarDays, ChevronRight, FileText, ListFilter, X } from "lucide-react"
+import { Drawer } from "vaul"
+import type { BacSubjectSummary, BacYearGroup } from "@/lib/supabase-bac"
+import styles from "./dashboard/free-mobile/mobile-dashboard.module.css"
 
-interface BacSidebarProps {
-    yearGroups: BacYearGroup[]
-    currentSubjectId?: string
-    onSubjectSelect: (subject: BacSubjectSummary) => void
-    onClose?: () => void
+export function paperTitle(name: string) {
+  return name
+    .replace(/^(Real și vocațional|Tehnologic) · /, "")
+    .replace(/^(Subiect|Barem) Fizică \([^)]+\) - /, (_, kind) => kind === "Barem" ? "Barem · " : "")
+    .replace(/^Simulare \([^)]+\)$/, "Simulare")
 }
 
-export function BacSidebar({
-    yearGroups,
-    currentSubjectId,
-    onSubjectSelect,
-    onClose
-}: BacSidebarProps) {
-    const [expandedYears, setExpandedYears] = useState<Set<number>>(new Set())
+export function getProfile(name: string) {
+  if (/tehnologic/i.test(name)) return "Tehnologic"
+  if (/voca[țţt]ional|teoretic/i.test(name)) return "Real și vocațional"
+}
 
-    // Auto-expand anul care conține subiectul curent
-    useEffect(() => {
-        if (!currentSubjectId || yearGroups.length === 0) return
+interface Props {
+  groups: BacYearGroup[]
+  current?: BacSubjectSummary
+  onSelect: (paper: BacSubjectSummary) => void
+}
 
-        for (const group of yearGroups) {
-            if (group.subjects.some(s => s.id === currentSubjectId)) {
-                setExpandedYears(prev => {
-                    const next = new Set(prev)
-                    next.add(group.year)
-                    return next
-                })
-                break
-            }
-        }
-    }, [currentSubjectId, yearGroups])
+function SubjectList({ group, current, onSelect }: Omit<Props, "groups"> & { group: BacYearGroup }) {
+  return (
+    <div className="grid gap-2 burger:gap-1">
+      {group.subjects.map(paper => (
+        <button key={paper.id} aria-current={current?.id === paper.id ? "true" : undefined}
+          onClick={() => onSelect(paper)}
+          className="flex items-center gap-3 rounded-2xl border border-b-[3px] border-zinc-200 p-3 text-left hover:bg-violet-50 aria-[current=true]:border-violet-500 aria-[current=true]:bg-violet-50 burger:rounded-xl burger:border-0 burger:py-2">
+          <FileText size={18} className="shrink-0 text-violet-600" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-medium text-zinc-500">{getProfile(paper.name) || "Fizică"}</span>
+            <span className="block text-sm font-bold">{paperTitle(paper.name)}</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-zinc-500" />
+        </button>
+      ))}
+    </div>
+  )
+}
 
-    const toggleYear = (year: number) => {
-        const newExpanded = new Set(expandedYears)
-        if (newExpanded.has(year)) {
-            newExpanded.delete(year)
-        } else {
-            newExpanded.add(year)
-        }
-        setExpandedYears(newExpanded)
-    }
+export function BacSidebar({ groups, current, onSelect, compact }: Props & { compact: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [mobileYear, setMobileYear] = useState<number>()
+  const [expanded, setExpanded] = useState<number>()
+  const chosen = groups.find(group => group.year === mobileYear)
 
-    return (
-        <div className="lesson-sidebar-scroll w-full lg:w-80 h-full lg:h-[calc(100vh-4rem)] overflow-y-auto flex-shrink-0 lg:block">
-            <div className="p-4">
-                <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-lg font-bold text-white">Simulări BAC</h2>
-                    {onClose && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className="lg:hidden text-white hover:text-white/80 hover:bg-white/10 transition-all duration-200"
-                            onClick={onClose}
-                        >
-                            <X className="w-4 h-4 animate-in zoom-in duration-200" />
-                        </Button>
-                    )}
-                </div>
-
-                {yearGroups.length === 0 ? (
-                    <div className="text-white/50 text-sm text-center py-8">
-                        Nu există subiecte disponibile.
-                    </div>
-                ) : (
-                    <div className="space-y-1">
-                        {yearGroups.map((group) => {
-                            const isExpanded = expandedYears.has(group.year)
-                            const hasSelectedSubject = group.subjects.some(s => s.id === currentSubjectId)
-
-                            return (
-                                <div key={group.year} className="mb-2">
-                                    {/* Year Header */}
-                                    <button
-                                        className="w-full text-left p-2 h-auto transition-all duration-200 ease-in-out hover:opacity-80"
-                                        onClick={() => toggleYear(group.year)}
-                                    >
-                                        <div className="flex items-center w-full">
-                                            <ChevronDown
-                                                className={`w-4 h-4 mr-2 transition-transform duration-500 ease-in-out ${hasSelectedSubject ? 'text-blue-400' : 'text-white'
-                                                    } ${isExpanded ? 'rotate-0' : '-rotate-90'}`}
-                                            />
-                                            <Calendar className={`w-5 h-5 mr-3 ${hasSelectedSubject ? 'text-blue-400' : 'text-white'}`} />
-                                            <div className="flex-1 text-left">
-                                                <div className={`font-semibold ${hasSelectedSubject ? 'text-blue-400' : 'text-white'}`}>
-                                                    Anul {group.year}
-                                                </div>
-                                            </div>
-                                            <div className="text-xs text-white/50 bg-white/5 px-2 py-0.5 rounded-full ml-auto whitespace-nowrap">
-                                                {group.subjects.length} {group.subjects.length === 1 ? 'subiect' : 'subiecte'}
-                                            </div>
-                                        </div>
-                                    </button>
-
-                                    {/* Subjects */}
-                                    <div className={`grid transition-[grid-template-rows] duration-300 overflow-hidden ${isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-                                        }`}>
-                                        <div inert={!isExpanded} className={`min-h-0 transition-all duration-300 ease-in-out ${isExpanded
-                                                ? 'translate-y-0 opacity-100'
-                                                : '-translate-y-4 opacity-0'
-                                            }`}>
-                                            {group.subjects.map((subject) => {
-                                                const isCurrentSubject = currentSubjectId === subject.id
-
-                                                return (
-                                                    <button
-                                                        key={subject.id}
-                                                        className="w-full text-left p-2 h-auto transition-all duration-200 ease-in-out hover:opacity-80 pl-10"
-                                                        onClick={() => onSubjectSelect(subject)}
-                                                    >
-                                                        <div className="flex items-center w-full group">
-                                                            <FileText className={`w-4 h-4 mr-3 ${isCurrentSubject ? 'text-blue-400' : 'text-white/60'
-                                                                }`} />
-                                                            <div className={`font-medium text-sm break-words flex-1 ${isCurrentSubject ? 'text-blue-400' : 'text-white'
-                                                                }`}>
-                                                                {subject.name}
-                                                            </div>
-                                                        </div>
-                                                    </button>
-                                                )
-                                            })}
-                                        </div>
-                                    </div>
-                                </div>
-                            )
-                        })}
-                    </div>
-                )}
-            </div>
+  function yearButtons(mobile: boolean) {
+    return groups.map(group => {
+      const active = !mobile && expanded === group.year
+      return (
+        <div key={group.year}>
+          <button aria-expanded={mobile ? undefined : active} aria-label={`Subiecte din ${group.year}`}
+            onClick={event => {
+              if (mobile) return setMobileYear(group.year)
+              const container = event.currentTarget.parentElement
+              setExpanded(active ? undefined : group.year)
+              if (!active) requestAnimationFrame(() => container?.scrollIntoView({ block: "nearest" }))
+            }}
+            className={`flex w-full items-center gap-3 rounded-2xl border border-b-[3px] p-3 font-bold transition active:translate-y-px burger:rounded-xl burger:border-0 ${active || current?.year === group.year ? "border-violet-500 bg-violet-50 text-violet-800" : "border-zinc-200 bg-white hover:bg-zinc-50 burger:bg-transparent burger:hover:bg-zinc-50"}`}>
+            <CalendarDays size={20} className="text-violet-600" />
+            {group.year}
+            <span className="ml-auto rounded-lg bg-zinc-100 px-2 py-1 text-xs text-zinc-600 burger:bg-transparent burger:text-zinc-500">{group.subjects.length}</span>
+            <ChevronRight className={`size-4 text-zinc-500 transition-transform ${active ? "rotate-90" : ""}`} />
+          </button>
+          {active && <SubjectList group={group} current={current} onSelect={onSelect} />}
         </div>
-    )
+      )
+    })
+  }
+
+  return (
+    <>
+      <aside className="hidden min-h-0 flex-col bg-transparent px-4 py-6 burger:flex">
+        <h2 className="mb-4 px-3 text-lg font-bold">Alege subiectul</h2>
+        <div className="scrollbar-hide min-h-0 space-y-1 overflow-y-auto overscroll-contain">{yearButtons(false)}</div>
+      </aside>
+      <Drawer.Root open={open} onOpenChange={value => {
+        if (value) setMobileYear(undefined)
+        setOpen(value)
+      }}>
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[90] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] burger:hidden">
+          <div className={`absolute inset-0 -top-5 bg-gradient-to-t from-white via-white to-transparent transition-opacity duration-300 motion-reduce:transition-none ${compact ? "opacity-0" : "opacity-100"}`} />
+          <Drawer.Trigger
+            className={`pointer-events-auto relative mx-auto flex w-full items-center justify-center gap-2 border-b-[3px] border-violet-800 bg-violet-600 font-bold text-white shadow-md transition-[max-width,height,border-radius,font-size] duration-300 ease-out active:translate-y-px motion-reduce:transition-none ${compact
+              ? "h-11 max-w-[190px] rounded-full text-sm"
+              : "h-12 max-w-[312px] rounded-2xl text-[15px]"}`}>
+            <ListFilter size={18} /> Alege subiectul
+          </Drawer.Trigger>
+        </div>
+        <Drawer.Portal>
+          <Drawer.Overlay className={styles.pathOverlay} />
+          <Drawer.Content aria-describedby={undefined} className={styles.pathSheet}>
+            <div className="mx-auto mt-3 h-1 w-12 shrink-0 rounded-full bg-zinc-400" />
+            <div className="relative my-2 flex min-h-12 items-center justify-center">
+              {chosen && <button aria-label="Toți anii" onClick={() => setMobileYear(undefined)} className="absolute left-0 grid size-11 place-items-center"><ArrowLeft size={20} /></button>}
+              <Drawer.Title className="text-lg font-bold">{chosen ? `Subiecte din ${chosen.year}` : "Alege subiectul"}</Drawer.Title>
+              <Drawer.Close aria-label="Închide" className="absolute right-0 grid size-11 place-items-center"><X size={20} /></Drawer.Close>
+            </div>
+            <div key={mobileYear ?? "years"} className="min-h-0 space-y-3 overflow-y-auto overscroll-contain pb-1">
+              {chosen ? <SubjectList group={chosen} current={current} onSelect={paper => {
+                onSelect(paper)
+                setOpen(false)
+              }} /> : yearButtons(true)}
+            </div>
+          </Drawer.Content>
+        </Drawer.Portal>
+      </Drawer.Root>
+    </>
+  )
 }

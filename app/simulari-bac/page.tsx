@@ -26,6 +26,20 @@ export default async function BacSimulationsPage() {
         if (existing) Object.assign(existing, paper)
         else group.subjects.push(paper)
     }
+    // Supabase stores older imports as separate documents. Only pair exact matches within a year.
+    for (const group of yearGroups) {
+        const paired = new Set<string>()
+        for (const paper of group.subjects) {
+            if (paper.source || !paper.name.startsWith("Subiect ")) continue
+            const name = paper.name.replace(/^Subiect /, "Barem ")
+            const matches = group.subjects.filter(item => item.name === name)
+            if (matches.length === 1 && matches[0].pdf_url && !paired.has(matches[0].id)) {
+                paper.barem_url = matches[0].pdf_url
+                paired.add(matches[0].id)
+            }
+        }
+        group.subjects = group.subjects.filter(item => !paired.has(item.id))
+    }
     yearGroups.sort((a, b) => b.year - a.year)
 
     // Structured Data: Breadcrumbs
@@ -35,10 +49,10 @@ export default async function BacSimulationsPage() {
     ])
 
     return (
-        <div className="h-screen overflow-hidden bg-[#101010] text-white">
+        <div className="min-h-dvh bg-white text-[#353535]">
             <Navigation />
 
-            <div className="pt-16 h-full relative z-10">
+            <div className="pt-16">
                 <StructuredData data={breadcrumbs} />
                 <BacSimulationsClient yearGroups={yearGroups} />
             </div>

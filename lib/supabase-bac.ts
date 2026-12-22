@@ -14,8 +14,10 @@ export interface BacSubject {
     source?: { subiect: string, barem: string }
 }
 
-// Rezumat pentru listare în sidebar (fără pdf_url pentru performanță)
+// Documentele din catalogul BAC
 export interface BacSubjectSummary {
+    pdf_url?: string
+    barem_url?: string
     source?: { subiect: string, barem: string }
     id: string
     year: number
@@ -76,7 +78,7 @@ export async function getBacSubjectsByYear(year: number): Promise<BacSubjectSumm
 export async function getAllBacSubjectsGrouped(): Promise<BacYearGroup[]> {
     const { data, error } = await supabase
         .from('bac_subjects')
-        .select('id, year, name, order_index')
+        .select('id, year, name, order_index, pdf_url')
         .eq('is_active', true)
         .order('year', { ascending: false })
         .order('order_index')

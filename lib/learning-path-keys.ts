@@ -12,6 +12,7 @@ export interface LearningPathActor {
   userId: string
   isAdmin: boolean
   isDev: boolean
+  isPremium: boolean
   isPaid: boolean
 }
 
@@ -131,13 +132,15 @@ export async function getLearningPathActor(
     candidates.push(appMetadata[prop])
   })
 
+  const plan = resolvePlanFromCandidates(candidates)
   const plusMonthsRemaining = Number(profile?.plus_months_remaining ?? 0)
 
   return {
     userId: user.id,
     isAdmin: profile?.is_admin === true || isAdmin(user),
     isDev: profile?.is_dev === true,
-    isPaid: isPaidPlan(resolvePlanFromCandidates(candidates)) || plusMonthsRemaining > 0,
+    isPremium: plan === "premium",
+    isPaid: isPaidPlan(plan) || plusMonthsRemaining > 0,
   }
 }
 

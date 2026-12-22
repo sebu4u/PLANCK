@@ -5,7 +5,9 @@ import { useState } from "react"
 import { ArrowLeft, ChevronRight, Layers, Route, SlidersHorizontal, X } from "lucide-react"
 import { useTextProgress } from "@/components/physics-text/use-progress"
 import { physicsChapters } from "@/lib/physics-text/catalog"
-import { content } from "@/lib/physics-text/content"
+import { LatexContent } from "@/components/grile/question-card"
+import { useCompletedPaths } from "./use-completed-paths"
+import { drawProgressTest, progressBank, testGrade, textItems, type TestItem } from "@/lib/progress-test"
 import { questionPool, sampleQuestions } from "@/lib/custom-test"
 
 const primary = "mt-5 w-full rounded-2xl bg-[#0074c9] p-3 font-bold text-white disabled:opacity-50"
@@ -13,18 +15,27 @@ const secondary = "mt-3 flex w-full items-center gap-3 rounded-2xl border border
 const badge = "size-8 shrink-0 rounded-full bg-sky-50 p-2 text-sky-600"
 
 export function CustomTest({ close }: { close: () => void }) {
-  const { progress, ready } = useTextProgress()
+  const { progress, ready, scope } = useTextProgress()
+  const paths = useCompletedPaths(scope)
+  const [checking, setChecking] = useState(false)
   const [config, setConfig] = useState(false)
   const [chapter, setChapter] = useState("")
   const [count, setCount] = useState(10)
-  const [questions, setQuestions] = useState<ReturnType<typeof questionPool>>([])
+  const [questions, setQuestions] = useState<TestItem[]>([])
   const [answers, setAnswers] = useState<number[]>([])
   const [choice, setChoice] = useState<number>()
   const pool = questionPool(chapter)
-  const studied = progress ? questionPool("", progress) : []
+  const bank = progressBank(progress ?? { completed: [], answers: [] }, paths.paths)
+  const loaded = ready && paths.loaded
+  const unlocked = loaded && bank.completed >= 2 && bank.groups.length > 0
+  const hint = !loaded ? "Se încarcă progresul…" :
+    unlocked ? "Test din materia parcursă · " + bank.groups.length + " lecții cu grile" :
+    paths.error ? "Nu am putut încărca traseele. Apasă pentru a reîncerca." :
+    bank.completed < 2 ? bank.completed + "/2 lecții finalizate. Termină două lecții din trasee sau din lecțiile text." :
+    "Lecțiile finalizate nu au încă grile disponibile."
   const current = questions[answers.length]
-  const question = current && content[current.id].questions[current.index]
-  const score = answers.filter((a, i) => a === content[questions[i].id].questions[questions[i].index].answer).length
+  const question = current
+  const score = answers.filter((a, i) => a === questions[i].answer).length
   const heading = question ? `Întrebarea ${answers.length + 1} din ${questions.length}` :
     questions.length ? `${score} din ${questions.length} răspunsuri corecte` :
     config ? "Configurare avansată" : "Creează un test personalizat"
@@ -41,15 +52,17 @@ export function CustomTest({ close }: { close: () => void }) {
           {question ? (
             <div key={answers.length}>
               <p className="text-sm text-neutral-500">{current.title}</p>
-              <p className="mt-2 text-lg font-semibold">{question.prompt}</p>
+              {question.description && <LatexContent content={question.description} />}
+              {question.image && <img src={question.image} alt="Figura întrebării" className="mx-auto max-h-44 object-contain" />}
+              <div className="mt-2 overflow-x-auto text-lg font-semibold"><LatexContent content={question.prompt} /></div>
               {question.options.map((option, i) => (
                 <button key={i} disabled={choice !== undefined} onClick={() => setChoice(i)}
                   className={`${secondary} disabled:hover:bg-inherit ${choice === undefined ? "" : i === question.answer ? "!border-green-600 !bg-green-50" : i === choice ? "!border-red-500 !bg-red-50" : ""}`}>
-                  {String.fromCharCode(65 + i)}. {option}
+                  {String.fromCharCode(65 + i)}. <span className="min-w-0 overflow-x-auto"><LatexContent content={option} /></span>
                 </button>
               ))}
               {choice !== undefined && <>
-                <p className="mt-4 text-sm" role="status"><strong>{choice === question.answer ? "Corect!" : "Răspuns corect – " + question.options[question.answer] + "."}</strong> {question.explanation}</p>
+                <p className="mt-4 text-sm" role="status"><strong>{choice === question.answer ? "Corect!" : "Varianta corectă este " + String.fromCharCode(65 + question.answer) + "."}</strong> {question.explanation}</p>
                 <button className={primary} onClick={() => { setAnswers([...answers, choice]); setChoice(undefined) }}>
                   {answers.length + 1 === questions.length ? "Vezi rezultatul" : "Continuă"}
                 </button>
@@ -57,8 +70,13 @@ export function CustomTest({ close }: { close: () => void }) {
             </div>
           ) : questions.length ? (
             <>
+              {checking && <div className="mb-5 rounded-2xl bg-sky-50 p-5 text-center">
+                <p className="text-sm font-semibold">Nota ta la acest test</p>
+                <p className="my-2 text-4xl font-bold text-sky-800">{testGrade(score, questions.length)} / 10</p>
+                <p className="text-sm text-slate-600">1 punct din oficiu și 9 puncte împărțite egal între întrebări.</p>
+              </div>}
               {score === questions.length ? "Ai răspuns corect la toate întrebările!" : "Recapitulează lecțiile în care ai greșit."}
-              {Array.from(new Set(questions.filter((q, i) => answers[i] !== content[q.id].questions[q.index].answer).map(q => q.title)))
+              {Array.from(new Set(questions.filter((q, i) => answers[i] !== q.answer).map(q => q.title)))
                 .map(title => <p key={title} className="mt-2 font-semibold">{title}</p>)}
               <button onClick={close} className={primary}>Încheie testul</button>
             </>
@@ -73,19 +91,23 @@ export function CustomTest({ close }: { close: () => void }) {
               <label className="mt-4 block">Număr de întrebări · {Math.min(count, pool.length)}
                 <input className="mt-3 w-full" type="range" min={1} max={pool.length} value={Math.min(count, pool.length)} onChange={e => setCount(Number(e.target.value))} />
               </label>
-              <button className={primary} onClick={() => setQuestions(sampleQuestions(pool, count))}>Începe testul</button>
+              <button className={primary} onClick={() => setQuestions(textItems(sampleQuestions(pool, count)))}>Începe testul</button>
               <button className="mt-4 flex items-center gap-2" onClick={() => setConfig(false)}><ArrowLeft size={16} />Înapoi</button>
             </>
           ) : (
             <>
-              <button disabled={!ready || !studied.length} onClick={() => setQuestions(sampleQuestions(studied, 10))}
+              <button disabled={!unlocked && !paths.error} onClick={() => {
+                if (!unlocked) return paths.retry()
+                setChecking(true)
+                setQuestions(drawProgressTest(bank))
+              }}
                 className="mb-4 flex w-full items-center gap-3 rounded-3xl border-2 border-amber-200 p-4 text-left enabled:hover:bg-amber-50">
                 <Route className="size-11 shrink-0 rounded-full bg-amber-50 p-3 text-amber-500" />
                 <span className="flex-1 text-lg font-semibold">Verifică-ți progresul
-                  <span className="block text-sm leading-snug font-normal text-neutral-500">{!ready ? "Se încarcă progresul…" : studied.length ? "Testează-te din lecțiile de fizică parcurse până acum." : "Rezolvă prima grilă dintr-o lecție pentru a activa această opțiune."}</span>
+                  <span className="block text-sm leading-snug font-normal text-neutral-500">{hint}</span>
                 </span><ChevronRight size={20} />
               </button>
-              <button className={secondary} onClick={() => setQuestions(sampleQuestions(questionPool(""), 10))}>
+              <button className={secondary} onClick={() => setQuestions(textItems(sampleQuestions(questionPool(""), 10)))}>
                 <Layers className={badge} /><span className="flex-1 font-semibold">Verificarea cunoștințelor
                   <span className="block text-sm font-normal text-neutral-500">10 întrebări din toate capitolele de fizică.</span>
                 </span><ChevronRight size={18} />

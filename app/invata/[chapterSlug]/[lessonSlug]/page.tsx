@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import type { SupabaseClient } from "@supabase/supabase-js"
 import { notFound, redirect } from "next/navigation"
 import { Navigation } from "@/components/navigation"
 import { MarkLearningPathLessonProgress } from "@/components/invata/mark-learning-path-lesson-progress"
@@ -9,7 +8,7 @@ import { generateMetadata as generatePageMetadata, dynamicTitleSegment } from "@
 import { getLearningPathAccessForUser } from "@/lib/learning-path-access"
 import { withLessonIllustration } from "@/lib/learning-path-images"
 import { createClient } from "@/lib/supabase/server"
-import { createAdminClient } from "@/lib/supabaseAdmin"
+import { resolveLearningPathLesson } from "@/lib/learning-path-lesson-context"
 import {
   getCompletedLearningPathItemIdsForUser,
   getLearningPathChapterById,
@@ -25,48 +24,6 @@ import {
 } from "@/lib/supabase-learning-paths"
 import { sanitizeTestContentJson } from "@/lib/learning-path-test"
 export const dynamic = "force-dynamic"
-
-async function resolveOwnedPersonalizedLessonContext(
-  chapterSlug: string,
-  lessonSlug: string,
-  userId: string,
-): Promise<{
-  chapter: Awaited<ReturnType<typeof getLearningPathChapterBySlug>>
-  lesson: Awaited<ReturnType<typeof getLearningPathLessonBySlug>>
-  client: SupabaseClient | null
-}> {
-  const admin = createAdminClient()
-  const chapterQuery = admin
-    .from("learning_path_chapters")
-    .select("*")
-    .eq("generated_by_user_id", userId)
-    .eq("is_personalized", true)
-    .eq("is_active", true)
-
-  const { data: chapter, error: chapterError } = isUuid(chapterSlug)
-    ? await chapterQuery.eq("id", chapterSlug.trim()).maybeSingle()
-    : await chapterQuery.eq("slug", chapterSlug.trim()).maybeSingle()
-
-  if (chapterError || !chapter) {
-    return { chapter: null, lesson: null, client: null }
-  }
-
-  const lessonQuery = admin
-    .from("learning_path_lessons")
-    .select("*")
-    .eq("chapter_id", chapter.id)
-    .eq("is_active", true)
-
-  const { data: lesson, error: lessonError } = isUuid(lessonSlug)
-    ? await lessonQuery.eq("id", lessonSlug.trim()).maybeSingle()
-    : await lessonQuery.eq("slug", lessonSlug.trim()).maybeSingle()
-
-  if (lessonError || !lesson) {
-    return { chapter: null, lesson: null, client: null }
-  }
-
-  return { chapter, lesson, client: admin }
-}
 
 export async function generateMetadata({
   params,
@@ -117,31 +74,7 @@ export default async function InvataLessonDetailPage({
     data: { user },
   } = await supabase.auth.getUser()
 
-  let contentClient: SupabaseClient = supabase
-  let chapter = isUuid(chapterSlug)
-    ? await getLearningPathChapterById(chapterSlug, supabase)
-    : await getLearningPathChapterBySlug(chapterSlug, supabase)
-
-  let lesson = null
-  if (chapter) {
-    lesson = isUuid(lessonSlug)
-      ? await getLearningPathLessonById(lessonSlug, supabase)
-      : await getLearningPathLessonBySlug(chapterSlug, lessonSlug, supabase)
-  }
-
-  if ((!chapter || !lesson || lesson.chapter_id !== chapter.id) && user) {
-    const ownedPersonalized = await resolveOwnedPersonalizedLessonContext(
-      chapterSlug,
-      lessonSlug,
-      user.id,
-    )
-    if (ownedPersonalized.chapter && ownedPersonalized.lesson && ownedPersonalized.client) {
-      chapter = ownedPersonalized.chapter
-      lesson = ownedPersonalized.lesson
-      contentClient = ownedPersonalized.client
-    }
-  }
-
+  const { chapter, lesson, contentClient } = await resolveLearningPathLesson(supabase, user, chapterSlug, lessonSlug)
   if (!chapter || !lesson || lesson.chapter_id !== chapter.id) {
     notFound()
   }
@@ -196,6 +129,7 @@ export default async function InvataLessonDetailPage({
               nextLesson={nextLesson}
               initialSelectedItemId={initialSelectedItemId}
               completedItemIds={completedItemIdList}
+              isPremium={access.isPremium}
               itemGate="open"
             />
             {items.length === 0 ? <MarkLearningPathLessonProgress lessonId={lesson.id} /> : null}

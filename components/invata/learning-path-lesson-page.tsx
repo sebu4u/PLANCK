@@ -16,6 +16,7 @@ import {
 import { withLessonItemReturn } from "@/lib/learning-path-item-return"
 import { ITEM_TYPE_LABEL, getLessonItemDisplayIcon } from "@/components/invata/learning-path-item-body"
 import { LockedLevelStickyCard } from "@/components/invata/locked-level-sticky-card"
+import { LessonPractice } from "./lesson-practice"
 import { LearningPathTrail } from "@/components/invata/learning-path-trail"
 import { prefetchLearningPathItem } from "@/lib/learning-path-item-client-cache"
 import { markLearningPathUnlocksChanged } from "@/lib/learning-path-key-events"
@@ -53,6 +54,7 @@ interface LearningPathLessonPageProps {
   initialSelectedItemId?: string | null
   completedItemIds?: string[]
   /** `open` can start an item. `locked` shows the list only. `auth` asks the guest to sign in. */
+  isPremium?: boolean
   itemGate?: "open" | "locked" | "auth"
 }
 
@@ -121,6 +123,7 @@ export function LearningPathLessonPage({
   nextLesson = null,
   initialSelectedItemId = null,
   completedItemIds = [],
+  isPremium = false,
   itemGate = "open",
 }: LearningPathLessonPageProps) {
   const router = useRouter()
@@ -724,6 +727,14 @@ export function LearningPathLessonPage({
                           </div>
 
                           <div className="relative z-10 -mt-[min(200px,35vh)] w-full">
+                            <LessonPractice
+                              key={lesson.id}
+                              isPremium={isPremium}
+                              chapterId={chapter.id}
+                              lessonId={lesson.id}
+                              itemId={selectedItem.id}
+                              visible={showContinueCard && !isOpeningItem}
+                            />
                             <div
                               key={selectedItem.id}
                               className="animate-learning-path-card-pop w-full rounded-[28px] border-[2px] border-[#e5e5e5] bg-white px-5 py-4 shadow-[0_12px_28px_rgba(82,44,111,0.08)]"
