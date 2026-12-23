@@ -23,9 +23,11 @@ function safePath(path: string) {
     .replace(/\/[\da-f-]{32,}(?=\/|$)/gi, "/:id")
 }
 
-function cleanProperties(props: Record<string, unknown>) {
+function cleanProperties(props: Record<string, unknown>, projectToken?: string) {
   for (const [k, v] of Object.entries(props)) {
-    if (/^(email|phone|name|password|token|gclid|fbclid|ttclid|\$title)$/i.test(k)) delete props[k]
+    // PostHog transports the public project token in the top-level properties.
+    if (k === "token" && projectToken && v === projectToken) continue
+    if (/^(email|phone|name|password|(?:.*_)?token|gclid|fbclid|ttclid|\$title)$/i.test(k)) delete props[k]
     else if (typeof v === "string" && /url|referrer|pathname|landing_page|^path$|destination/i.test(k)) {
       props[k] = safePath(v)
     } else if (v && typeof v === "object" && !Array.isArray(v)) cleanProperties(v as Record<string, unknown>)
@@ -51,7 +53,7 @@ export function optInPosthog() {
         disable_surveys: true,
         before_send: event => {
           if (!event || !canUsePosthog()) return null
-          cleanProperties(event.properties)
+          cleanProperties(event.properties, key)
           if (event.$set) cleanProperties(event.$set)
           if (event.$set_once) cleanProperties(event.$set_once)
           return event

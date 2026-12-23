@@ -65,8 +65,9 @@ test("Browser events wait for consent and initialization, then identify, reset a
   client.syncPosthogUser("account", "elev", "premium")
   client.syncPosthogUser(null, "guest", "free")
   assert.deepEqual(calls, ["entry", "account", "reset"])
-  const event = config.before_send({ properties: { email: "private", $current_url: "https://example.org/auth/callback?code=private" } })
-  assert.deepEqual(event.properties, { $current_url: "https://example.org/auth/:private" })
+  const event = config.before_send({ properties: { token: "test", access_token: "private", email: "private", $current_url: "https://example.org/auth/callback?code=private" } })
+  assert.deepEqual(config.before_send({ properties: { token: "private" } }).properties, {})
+  assert.deepEqual(event.properties, { token: "test", $current_url: "https://example.org/auth/:private" })
   consent = false
   client.optOutPosthog()
   client.capturePosthogEvent("skip")
