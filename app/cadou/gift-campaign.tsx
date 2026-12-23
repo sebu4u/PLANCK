@@ -147,9 +147,8 @@ export default function GiftCampaign({ open }: { open: boolean }) {
             <h2 className="text-xl font-bold">PLANCK Premium lunar</h2>
             <p><strong className="text-5xl font-black tracking-tight">59 lei</strong> / lună</p>
             <p className="rounded-2xl bg-[#fff2eb] p-4 font-bold text-[#a51a37]">+ o lună gratuită pentru un prieten</p>
-            <p className="text-sm leading-relaxed">Plătești azi, fără perioada de probă. Abonamentul tău se reînnoiește lunar la 59 lei până îl anulezi.</p>
             <button className={button} disabled={busy} onClick={proceed}>{busy ? "Se deschide Stripe…" : user ? "Cumpără cu 59 lei" : "Intră în cont și oferă cadoul"} <ArrowRight size={18}/></button>
-            <p className="text-xs leading-relaxed text-stone-600">23–31 decembrie 2026 · Un cadou la prima plată, fără reduceri. Reînnoirile nu includ alte cadouri.</p>
+            <p className="text-xs leading-relaxed text-stone-600">23–31 decembrie 2026 · Un cadou la prima plată. Reînnoirile nu includ alte cadouri.</p>
           </>}
         {error && <p role="alert" className="text-sm text-rose-800">{error}</p>}
       </div>
