@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast"
 import { canPurchaseSubscriptions } from "@/lib/access-config"
 import type { ChildBillingSnapshot } from "@/lib/parent/billing-types"
 import { loginPath } from "@/lib/auth-next"
+import { christmasOpen } from "@/lib/christmas"
 import { PremiumComparison } from "@/components/pricing/premium-comparison"
 import { PricingMobileExitSheet } from "@/components/pricing/pricing-mobile-exit-sheet"
 import {
@@ -531,6 +532,12 @@ function PricingPageContent() {
           Lecții nelimitate pentru BAC la fizică.
         </p>
 
+        {!isParent && christmasOpen() && (
+          <a href="/cadou" className="mt-4 flex items-center gap-3 rounded-2xl bg-[#fff1ed] px-5 py-3 text-sm text-[#90213a] hover:bg-rose-100">
+            <Image src="/dashboard-trial-gift.svg" alt="" width={46} height={42} />
+            <span><strong>Dăruiește progres →</strong><br />Premium lunar la 59 lei + o lună cadou pentru un prieten.</span>
+          </a>
+        )}
         <PremiumComparison />
 
         {isParent && parentChildren.length > 0 && (

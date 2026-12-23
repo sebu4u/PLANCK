@@ -63,6 +63,16 @@ export function DashboardAuth() {
   const router = useRouter()
   const { user, loading: authLoading, profile, isStudent, isAdmin, isDev, profileSyncedUserId } = useAuth()
   const { isPaid } = useSubscriptionPlan()
+  const [giftOwner, setGiftOwner] = useState<string | null>(null)
+  useEffect(() => {
+    if (!isPaid || !user?.id || Date.now() > Date.parse("2027-02-01T00:00:00+02:00")) return
+    const controller = new AbortController()
+    void fetch("/api/cadou", { signal: controller.signal, cache: "no-store" })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => setGiftOwner(data?.gifts?.some(Boolean) ? user.id : null))
+      .catch(() => {})
+    return () => controller.abort()
+  }, [isPaid, user?.id])
   const dailyLessonUsed = useDailyLessonUsed(isStudent && !isPaid && !isAdmin && !isDev ? user?.id : undefined)
   const { setBlocked: setProductGuideBlocked } = useProductGuideBlocking()
   const { isOpen: showPlanckPassIntro, isPending: planckPassIntroPending } = usePlanckPassIntro()
@@ -672,6 +682,12 @@ export function DashboardAuth() {
         </div>
       </div>
 
+      {giftOwner === user.id && isPaid && !holdDashboardOverlays && (
+        <aside className="fixed bottom-24 left-1/2 z-50 flex w-max max-w-[94vw] -translate-x-1/2 items-center rounded-2xl bg-[#123e34] px-4 text-sm font-bold text-white shadow-xl md:bottom-8">
+          <a className="py-4" href="/cadou">🎁 Ai o lună Premium de oferit →</a>
+          <button className="ml-3 p-2" aria-label="Închide" onClick={() => setGiftOwner(null)}>×</button>
+        </aside>
+      )}
       {trial.open && <DashboardTrial userId={user.id} returning={trial.returning} onClose={trial.dismiss} />}
 
       {firstPathGate === "open" && firstPathChoices.length > 0 ? (

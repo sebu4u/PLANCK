@@ -31,7 +31,7 @@ function clearDraft() {
   } catch { /* Storage is optional. */ }
 }
 
-export function useStudentEnrollment(a: Answers, step: number, freeSignup: boolean) {
+export function useStudentEnrollment(a: Answers, step: number, freeSignup: boolean, gift = false) {
   const router = useRouter()
   const { user, loading, profile, profileSyncedUserId, needsOnboarding, userType, refreshProfile, subscriptionPlan } = useAuth()
   const [error, setError] = useState("")
@@ -48,7 +48,7 @@ export function useStudentEnrollment(a: Answers, step: number, freeSignup: boole
   const saving = useRef(false)
   const completed = useRef(false)
   const ready = !loading && (!user || profileSyncedUserId === user.id)
-  const eligible = canPurchaseSubscriptions() && (!user || subscriptionPlan === "free")
+  const eligible = !gift && canPurchaseSubscriptions() && (!user || subscriptionPlan === "free")
   const { markCompleted } = useOnboardingFunnel({
     flow: "student", enabled: ready || !!busy,
     step: freeSignup ? "account" : step, stepName: freeSignup ? "account" : stepNames[step - 1],
@@ -87,7 +87,7 @@ export function useStudentEnrollment(a: Answers, step: number, freeSignup: boole
     if (!ready || !user || saving.current) return
     if (profile && (userType !== "elev" || (!needsOnboarding && !completed.current && !busy && !intent))) {
       clearDraft()
-      router.replace(getDashboardPathForUserType(userType))
+      router.replace(gift ? "/cadou" : getDashboardPathForUserType(userType))
       return
     }
     if (!intent) return
@@ -133,6 +133,7 @@ export function useStudentEnrollment(a: Answers, step: number, freeSignup: boole
         await refreshProfile()
       }
       clearDraft()
+      if (gift) return router.replace("/cadou")
       if (intent === "free") {
         router.replace("/test-initial")
         return
@@ -156,7 +157,7 @@ export function useStudentEnrollment(a: Answers, step: number, freeSignup: boole
       if (!completed.current) trackFunnelEvent("onboarding_save_failed")
       fail(reason instanceof Error ? reason.message : "Încearcă din nou.")
     })
-  }, [a, busy, eligible, intent, markCompleted, needsOnboarding, profile, ready, refreshProfile, router, user, userType])
+  }, [a, busy, eligible, gift, intent, markCompleted, needsOnboarding, profile, ready, refreshProfile, router, user, userType])
 
   return {
     user, busy, error, ready, eligible, emailSignup, googleResult,

@@ -148,7 +148,11 @@ export function PhysicsOnboarding() {
   const setFreeSignup = (value: boolean) => setDraft(prev => ({ ...prev, freeSignup: value }))
   const [prepared, setPrepared] = useState(false)
   const body = useRef<HTMLDivElement>(null)
-  const enrollment = useStudentEnrollment(a, step, freeSignup)
+  const [gift, setGift] = useState(false)
+  useEffect(() => {
+    setGift(Number(sessionStorage.getItem("giftReturn")) > Date.now())
+  }, [])
+  const enrollment = useStudentEnrollment(a, step, freeSignup, gift)
   const { user, ready, eligible, busy, error, finish } = enrollment
   const update: QuestionProps["update"] = patch => setDraft(prev => ({ ...prev, answers: { ...prev.answers, ...patch } }))
   const props = { a, update }
@@ -220,14 +224,14 @@ export function PhysicsOnboarding() {
     "Vrei să încerci Premium gratuit 7 zile?",
     "Cum funcționează perioada gratuită?",
   ]
-  const label = step === 9 && eligible ? "Vezi ce include Premium" :
+  const label = gift && step >= 9 ? "Continuă la cadou" : step === 9 && eligible ? "Vezi ce include Premium" :
     step >= 9 && !eligible ? "Continuă la testul inițial" :
     step === 10 ? "Încearcă gratuit 7 zile" : step === 11 ? "Începe 7 zile gratuit" : "Continuă"
 
   function content() {
     if (freeSignup) return <div className={s.free}>
       <h2>Cont gratuit</h2>
-      <p className={s.caption}>Îți salvăm planul și continuăm cu testul inițial. Nu ai nevoie de card.</p>
+      <p className={s.caption}>{gift ? "După înregistrare revii la cadou. Nu ai nevoie de card pentru a-l primi." : "Îți salvăm planul și continuăm cu testul inițial. Nu ai nevoie de card."}</p>
       <Signup enrollment={enrollment} trial={false}/>
     </div>
     switch (step) {

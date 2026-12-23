@@ -1,3 +1,4 @@
+import { issueChristmasGift } from "@/lib/christmas-server"
 import { after, NextRequest, NextResponse } from "next/server"
 import Stripe from "stripe"
 
@@ -257,6 +258,7 @@ export async function POST(req: NextRequest) {
             const userId =
               subscription.metadata?.payer_user_id || subscription.metadata?.user_id || null
             await applyStripeSubscription(subscription, customerId, userId, stripeMode)
+            if (event.type === "invoice.paid") await issueChristmasGift(invoice, subscription)
             const events = invoiceEvents(invoice, subscription, event.type === "invoice.payment_failed")
             if (events.length) {
               after(() => trackBilling({ stripeEvent: event, userId, metadata: subscription.metadata, events, invoice }))

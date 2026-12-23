@@ -45,6 +45,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ProfileActivityCard } from "./activity-card";
+import { ProfileGiftCard } from "@/components/cadou/profile-gift-card";
 
 const ProfilPage = () => {
   const { user, subscriptionPlan, loading, logout, profile: authProfile, profileSyncedUserId } = useAuth();
@@ -484,6 +485,7 @@ const ProfilPage = () => {
                   </div>
                   <Image src="/profile-reader.webp" alt="" width={640} height={427} priority className="relative z-10 mx-auto mt-3 w-[62%] max-w-60" />
                 </div>
+                {!editing && <ProfileGiftCard key={user.id} userId={user.id} />}
                 <ProfileActivityCard key={user.id + ":" + subscriptionPlan} userId={user.id} grade={authProfile?.grade} elo={userStats?.elo} />
               </section>
               {editing && (

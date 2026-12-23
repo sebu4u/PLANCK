@@ -12,7 +12,7 @@ import {
 } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
-import { ChevronDown, Menu, Home, BookOpen, Calculator, Rocket, Search as SearchIcon, Loader2, ArrowUpRight, ArrowRight, ArrowLeft, Github, Chrome, Trophy, Users, NotebookPen, Library, KeyRound, User, Sparkles, MessageSquare, LogOut, UserPlus, ShoppingBag, Code, ChartNoAxesColumnIncreasing, Route, Brain, Layers, Atom, Sigma, ListChecks } from "lucide-react"
+import { ChevronDown, Menu, Home, BookOpen, Calculator, Rocket, Search as SearchIcon, Loader2, ArrowUpRight, ArrowRight, ArrowLeft, Github, Chrome, Trophy, Users, NotebookPen, Library, KeyRound, User, Sparkles, MessageSquare, LogOut, UserPlus, ShoppingBag, Code, ChartNoAxesColumnIncreasing, Route, Brain, Layers, Atom, Sigma, ListChecks, Gift } from "lucide-react"
 import { DesktopNavHoverLink, desktopNavItemClass, type DesktopNavCard } from "@/components/desktop-nav-hover-link"
 import { BlogNotificationsDropdown } from "@/components/blog/blog-notifications-dropdown"
 import { Button } from "@/components/ui/button"
@@ -57,6 +57,7 @@ import { isInformaticaProblemDetailRoute, isPlanckCodeShellRoute } from "@/lib/p
 import { PracticeSubjectSwitcher } from "@/components/exerseaza/practice-subject-switcher"
 import { practiceSubjectFromProfile, type PracticeSubjectId } from "@/lib/practice-subject"
 import { getPregatireBackTarget } from "@/lib/pregatire/back-target"
+import { christmasOpen } from "@/lib/christmas"
 import { PRESS_SHRINK_CLASS } from "@/lib/press-shrink"
 
 function isInsideMonacoEditor(element: EventTarget | null): boolean {
@@ -1173,6 +1174,19 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
                       <NotebookPen size={16} />
                       Teste
                     </Link>
+
+                    {christmasOpen() && (
+                      <Link
+                        href="/cadou"
+                        className="dashboard-start-glow ml-1 inline-flex shrink-0 items-center self-center rounded-full bg-[#a71939] px-3 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#88132d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 motion-reduce:after:animate-none"
+                        style={{ "--start-glow-tint": "rgba(255, 222, 164, 0.9)" } as CSSProperties}
+                      >
+                        <span className="relative z-[1] inline-flex items-center gap-1.5">
+                          <Gift size={16} aria-hidden />
+                          Cadou
+                        </span>
+                      </Link>
+                    )}
                   </div>
                 )}
               </div>

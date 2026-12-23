@@ -1,3 +1,4 @@
+import { christmasOpen } from "@/lib/christmas"
 import { todayPathLesson } from "@/lib/daily-path-lesson"
 import { getLearningPathActor } from "@/lib/learning-path-keys"
 import { NextRequest, NextResponse } from "next/server"
@@ -60,6 +61,7 @@ type BillingInterval = "week" | "month" | "year"
 type CheckoutBody = {
   analyticsConsent?: boolean
   placement?: string
+  christmas?: boolean
   plan?: string
   interval?: BillingInterval
   promotionCodeId?: string
@@ -202,6 +204,11 @@ export async function POST(req: NextRequest) {
     const dailyTrial = body?.dailyLessonTrial === true && !childId
     const dashboardTrial = body?.dashboardTrial === true && !childId
     const weeklyOffer = dashboardTrial || dailyTrial || (body?.onboardingTrial === true && !childId)
+    const christmas = body.christmas === true
+    if (christmas && (!christmasOpen() || parsedInterval !== "month" || childId || weeklyOffer ||
+      body.shopCouponId || body.promotionCodeId || getPremiumPriceRon("month") !== 59)) {
+      return NextResponse.json({ error: "Oferta este disponibilă doar pentru Premium lunar la 59 lei în perioada campaniei." }, { status: 400 })
+    }
     const user = userData.user
 
     if (dailyTrial) {
@@ -221,7 +228,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle()
 
     const wheelPrize =
-      childId || weeklyOffer
+      childId || weeklyOffer || christmas
         ? null
         : await getUnusedPrizeForUser(user.id)
     const requestedShopCouponId =
@@ -326,7 +333,7 @@ export async function POST(req: NextRequest) {
       : null
 
     const canApplyCampaignCoupon =
-      !weeklyOffer && !wheelPrize && !shopCoupon && !validPromotionCodeId
+      !christmas && !weeklyOffer && !wheelPrize && !shopCoupon && !validPromotionCodeId
     const wantsEarlybird = interval === "year" && isEarlybirdActive()
     const wantsBlackFriday = interval === "month" && isBlackFridayActive()
     const wantsBackToSchool = interval === "month" && isBackToSchoolActive() && !wantsBlackFriday
@@ -518,7 +525,7 @@ export async function POST(req: NextRequest) {
     if (active) {
       return NextResponse.json({ error: "Ai deja un abonament. Gestionează-l din cont." }, { status: 409 })
     }
-    if (usedTrial && (weeklyOffer || wheelPrize?.isTrial || body.confirmPaidRenewal !== true)) {
+    if (!christmas && usedTrial && (weeklyOffer || wheelPrize?.isTrial || body.confirmPaidRenewal !== true)) {
       return NextResponse.json(
         { code: "TRIAL_USED", error: "Ai folosit deja cele 7 zile gratuite. Nu ai fost taxat." },
         { status: 409 },
@@ -526,7 +533,10 @@ export async function POST(req: NextRequest) {
     }
 
     const priceId = await resolvePremiumPrice(stripe, configuredPriceId(interval), interval, getPremiumPriceRon(interval))
+    const trial = !christmas && !usedTrial
     const sharedMetadata = {
+      ...(christmasOpen() && interval === "month" && !childId
+        ? { christmas: "2026", christmas_price: priceId } : {}),
       analytics_consent: body.analyticsConsent === true ? "yes" : "no",
       analytics_placement: subscriptionPlacement(body),
       ...(shopCoupon
@@ -541,11 +551,11 @@ export async function POST(req: NextRequest) {
       ...(erikCode ? { promo_code: erikCode } : {}),
       ...(campaignCouponId && wantsBackToSchool ? { campaign: "back2school" } : {}),
       ...(campaignCouponId && wantsLaunch20 ? { campaign: "launch_20" } : {}),
-      ...(!usedTrial ? { premium_trial: "true" } : {}),
+      ...(trial ? { premium_trial: "true" } : {}),
       ...(weeklyOffer ? { campaign: dashboardTrial ? "dashboard_trial" : dailyTrial ? "daily_lesson_trial" : "onboarding_trial" } : {}),
     }
 
-    const discountConfig = weeklyOffer
+    const discountConfig = christmas || weeklyOffer
       ? {}
       : prizeDiscounts.couponId
         ? { discounts: [{ coupon: prizeDiscounts.couponId }] }
@@ -564,13 +574,13 @@ export async function POST(req: NextRequest) {
       customer: stripeCustomerId,
       line_items: [{ price: priceId, quantity: 1 }],
       ...discountConfig,
-      success_url: usedTrial ? successUrl : `${successUrl}&trial=1`,
-      cancel_url: cancelUrl,
+      success_url: christmas ? buildCheckoutSuccessUrl(siteUrl, "/cadou") : trial ? `${successUrl}&trial=1` : successUrl,
+      cancel_url: christmas ? buildCheckoutCancelUrl(siteUrl, "/cadou") : cancelUrl,
       client_reference_id: user.id,
       metadata: sharedMetadata,
       subscription_data: {
         metadata: sharedMetadata,
-        ...(!usedTrial ? { trial_period_days: PREMIUM_TRIAL_DAYS } : {}),
+        ...(trial ? { trial_period_days: PREMIUM_TRIAL_DAYS } : {}),
       },
     })
 

@@ -1,3 +1,4 @@
+import { issueChristmasGift } from "@/lib/christmas-server"
 import { NextRequest, NextResponse } from "next/server"
 
 import { createServerClientWithToken } from "@/lib/supabaseServer"
@@ -77,6 +78,10 @@ export async function POST(req: NextRequest) {
     const customerId = resolveCustomerId(session.customer)
     const stripeMode = resolveStripeModeFromLivemode(session.livemode)
     await applyStripeSubscription(subscription, customerId, userId, stripeMode)
+    if (subscription.metadata.christmas === "2026" && session.invoice) {
+      const invoice = typeof session.invoice === "string" ? await stripe.invoices.retrieve(session.invoice) : session.invoice
+      await issueChristmasGift(invoice, subscription)
+    }
     await redeemPrizeFromCheckoutSession(session)
 
     return NextResponse.json({ ok: true })

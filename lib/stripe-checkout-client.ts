@@ -6,6 +6,7 @@ import { trackFunnelEvent } from "@/lib/funnel-analytics"
 import { premiumCheckoutValue, tiktokPixel, type TikTokCheckoutOffer } from "@/lib/tiktok-pixel"
 
 export type StartPremiumCheckoutInput = {
+  christmas?: boolean
   accessToken: string
   interval: PremiumBillingInterval
   promotionCodeId?: string
@@ -55,6 +56,7 @@ export async function startPremiumCheckout(
     },
     body: JSON.stringify({
       plan: "premium",
+      christmas: input.christmas,
       analyticsConsent: CookieManager.getInstance().hasAnalyticsConsent(),
       placement: input.placement,
       interval: input.interval,
