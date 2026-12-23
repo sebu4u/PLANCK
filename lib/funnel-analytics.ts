@@ -1,6 +1,5 @@
 "use client"
 
-import { attributionAsProperties, readAttribution } from "@/lib/attribution"
 import { capturePosthogEvent } from "@/lib/posthog-client"
 
 export const LANDING_PATHS = new Set(["/", "/evaluare-bac", "/landing", "/parinti", "/gratuit", "/rezerva", "/1leu", "/planck-week"])
@@ -39,10 +38,7 @@ export function trackFunnelEvent(
   event: string,
   properties?: Record<string, unknown>,
 ): void {
-  capturePosthogEvent(event, {
-    ...attributionAsProperties(readAttribution()),
-    ...properties,
-  })
+  capturePosthogEvent(event, properties)
 }
 
 export function landingKey(pathname: string): string | null {

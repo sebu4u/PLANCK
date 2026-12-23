@@ -1,5 +1,7 @@
 "use client"
 
+import { trackFunnelEvent } from "@/lib/funnel-analytics"
+
 import * as RadixDialog from "@radix-ui/react-dialog"
 import { ArrowRight, LoaderCircle, Rocket, X } from "lucide-react"
 import { useEffect, useState } from "react"
@@ -69,6 +71,9 @@ type DashboardTrialProps = {
 }
 
 export function DashboardTrial({ userId, returning, onClose }: DashboardTrialProps) {
+  useEffect(() => {
+    trackFunnelEvent("premium_offer_viewed", { placement: "dashboard", returning })
+  }, [returning])
   const [mobile] = useState(() => window.matchMedia("(max-width: 947px)").matches)
   const Dialog = mobile ? Drawer : RadixDialog
   const [details, setDetails] = useState(false)
@@ -96,7 +101,10 @@ export function DashboardTrial({ userId, returning, onClose }: DashboardTrialPro
     }
   }
 
-  return <Dialog.Root open onOpenChange={open => { if (!open && !busy) onClose() }}>
+  return <Dialog.Root open onOpenChange={open => { if (!open && !busy) {
+    trackFunnelEvent("premium_offer_dismissed", { placement: "dashboard", returning, details })
+    onClose()
+  } }}>
     <Dialog.Portal>
       <Dialog.Overlay className={s.overlay}/>
       <Dialog.Content className={s.card} aria-describedby={undefined}>
@@ -121,7 +129,11 @@ export function DashboardTrial({ userId, returning, onClose }: DashboardTrialPro
           <p className={s.price}>0 lei azi, apoi {PREMIUM_WEEKLY_RON} lei/săptămână. Poți anula oricând.</p>
         </>}
         {error && <p role="alert" className={s.error}>{error}</p>}
-        <button type="button" className={s.cta} disabled={busy} onClick={() => details ? void checkout() : setDetails(true)}>
+        <button type="button" className={s.cta} disabled={busy} onClick={() => {
+          if (details) return void checkout()
+          trackFunnelEvent("premium_offer_details", { placement: "dashboard", returning })
+          setDetails(true)
+        }}>
           {busy ? "Se deschide Stripe…" : details ? "Începe acum" : `Vreau ${PREMIUM_TRIAL_DAYS} zile de Premium gratuit`}
           {busy ? <LoaderCircle size={18} className="animate-spin"/> : <ArrowRight size={18}/>}
         </button>

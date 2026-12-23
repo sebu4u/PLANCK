@@ -147,13 +147,13 @@ export class CookieManager {
       },
       {
         name: 'ph_*',
-        purpose: 'PostHog: analiză produs, funnel și session replay',
+        purpose: 'PostHog – analiza utilizării platformei și a conversiilor',
         duration: '1 an',
         category: 'analytics'
       },
       {
         name: 'planck_attribution',
-        purpose: 'Păstrează sursa campaniei (UTM, click IDs) pentru funnel',
+        purpose: 'Păstrează sursa campaniei (UTM și prezența identificatorilor de campanie) pentru funnel',
         duration: '90 zile',
         category: 'analytics'
       },

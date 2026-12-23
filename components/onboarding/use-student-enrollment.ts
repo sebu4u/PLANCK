@@ -1,5 +1,7 @@
 "use client"
 
+import { trackFunnelEvent } from "@/lib/funnel-analytics"
+
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
@@ -35,6 +37,14 @@ export function useStudentEnrollment(a: Answers, step: number, freeSignup: boole
   const [error, setError] = useState("")
   const [busy, setBusy] = useState<"google" | "email" | "saving" | null>(null)
   const [intent, setIntent] = useState<"free" | "trial" | null>(null)
+  const method = useRef<"email" | "google" | null>(null)
+  const registered = useRef(false)
+  function startSignup(provider: "email" | "google") {
+    method.current = provider
+    trackFunnelEvent("signup_started", { method: provider, trial: !freeSignup })
+    setError("")
+    setBusy(provider)
+  }
   const saving = useRef(false)
   const completed = useRef(false)
   const ready = !loading && (!user || profileSyncedUserId === user.id)
@@ -46,6 +56,10 @@ export function useStudentEnrollment(a: Answers, step: number, freeSignup: boole
   })
 
   function fail(message: string) {
+    if (method.current && !registered.current) {
+      trackFunnelEvent(message ? "signup_failed" : "signup_canceled", { method: method.current })
+      method.current = null
+    }
     setError(message)
     setBusy(null)
     setIntent(null)
@@ -53,8 +67,7 @@ export function useStudentEnrollment(a: Answers, step: number, freeSignup: boole
   }
 
   async function emailSignup(email: string, password: string) {
-    setError("")
-    setBusy("email")
+    startSignup("email")
     try {
       const result = await signUpWithEmailPassword(email, password)
       if (!result.ok) return fail(result.message)
@@ -79,6 +92,10 @@ export function useStudentEnrollment(a: Answers, step: number, freeSignup: boole
     }
     if (!intent) return
     if (!profile) return fail("Nu am putut încărca profilul. Încearcă din nou.")
+    if (method.current && !registered.current && needsOnboarding) {
+      registered.current = true
+      trackFunnelEvent("signup_completed", { method: method.current, trial: intent === "trial" })
+    }
     saving.current = true
     setBusy("saving")
     setError("")
@@ -135,12 +152,15 @@ export function useStudentEnrollment(a: Answers, step: number, freeSignup: boole
       else router.replace("/test-initial")
     }
 
-    void finish().catch(reason => fail(reason instanceof Error ? reason.message : "Încearcă din nou."))
+    void finish().catch(reason => {
+      if (!completed.current) trackFunnelEvent("onboarding_save_failed")
+      fail(reason instanceof Error ? reason.message : "Încearcă din nou.")
+    })
   }, [a, busy, eligible, intent, markCompleted, needsOnboarding, profile, ready, refreshProfile, router, user, userType])
 
   return {
     user, busy, error, ready, eligible, emailSignup, googleResult,
-    googleStart: () => { setError(""); setBusy("google") },
+    googleStart: () => startSignup("google"),
     clearError: () => setError(""),
     finish: (trial: boolean) => setIntent(trial ? "trial" : "free"),
   }

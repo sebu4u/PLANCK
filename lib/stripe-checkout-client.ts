@@ -1,3 +1,5 @@
+import { CookieManager } from "@/lib/cookie-management"
+import { subscriptionPlacement } from "@/lib/subscription-analytics"
 import type { PremiumBillingInterval } from "@/components/pricing/premium-pricing"
 import { metaPixel } from "@/lib/meta-pixel"
 import { trackFunnelEvent } from "@/lib/funnel-analytics"
@@ -15,6 +17,7 @@ export type StartPremiumCheckoutInput = {
   onboardingTrial?: boolean
   dashboardTrial?: boolean
   dailyLessonTrial?: boolean
+  placement?: "reservation" | "banner"
   confirmPaidRenewal?: boolean
 }
 
@@ -41,10 +44,8 @@ export async function startPremiumCheckout(
   }
   tiktokPixel.trackCheckoutStart(offer)
   metaPixel.trackCheckoutStart(offer)
-  trackFunnelEvent("checkout_started", {
-    interval: input.interval,
-    campaign: input.dashboardTrial ? "dashboard_trial" : input.dailyLessonTrial ? "daily_lesson_trial" : input.onboardingTrial ? "onboarding_trial" : input.campaign,
-  })
+  const context = { interval: input.interval, placement: subscriptionPlacement(input), campaign: input.campaign }
+  trackFunnelEvent("checkout_started", context)
 
   const response = await fetch("/api/stripe/checkout", {
     method: "POST",
@@ -54,6 +55,8 @@ export async function startPremiumCheckout(
     },
     body: JSON.stringify({
       plan: "premium",
+      analyticsConsent: CookieManager.getInstance().hasAnalyticsConsent(),
+      placement: input.placement,
       interval: input.interval,
       confirmPaidRenewal: input.confirmPaidRenewal,
       promotionCodeId: input.promotionCodeId,
@@ -66,6 +69,9 @@ export async function startPremiumCheckout(
       ...(input.dailyLessonTrial ? { dailyLessonTrial: true } : {}),
       ...(input.onboardingTrial ? { onboardingTrial: true } : {}),
     }),
+  }).catch((error: unknown) => {
+    trackFunnelEvent("checkout_failed", { ...context, reason: "network" })
+    throw error
   })
 
   const payload = (await response.json().catch(() => null)) as {
@@ -76,26 +82,24 @@ export async function startPremiumCheckout(
   } | null
 
   if (!response.ok) {
+    trackFunnelEvent("checkout_failed", { ...context, reason: payload?.code || String(response.status) })
     return { ok: false, error: payload?.error || "Nu am putut iniția checkout-ul.", code: payload?.code }
   }
 
   if (payload?.applied) {
     tiktokPixel.trackCheckoutSuccess(`applied_${input.interval}`)
     metaPixel.trackCheckoutSuccess(`applied_${input.interval}`)
-    trackFunnelEvent("subscription_purchased", {
-      interval: input.interval,
-      campaign: input.dashboardTrial ? "dashboard_trial" : input.dailyLessonTrial ? "daily_lesson_trial" : input.onboardingTrial ? "onboarding_trial" : input.campaign,
-      applied: true,
-      $insert_id: `purchase:applied_${input.interval}`,
-    })
+    trackFunnelEvent("checkout_applied", context)
     return { ok: true, applied: true }
   }
 
   if (payload?.url) {
+    trackFunnelEvent("checkout_redirected", context)
     tiktokPixel.trackCheckoutPaymentInfo(offer)
     metaPixel.trackCheckoutPaymentInfo(offer)
     return { ok: true, url: payload.url }
   }
 
+  trackFunnelEvent("checkout_failed", { ...context, reason: "missing_url" })
   return { ok: false, error: "Checkout URL lipsă." }
 }

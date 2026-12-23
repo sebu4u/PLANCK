@@ -1,5 +1,7 @@
 "use client"
 
+import { trackFunnelEvent } from "@/lib/funnel-analytics"
+
 import * as Dialog from "@radix-ui/react-dialog"
 import { useState } from "react"
 import { ArrowLeft, ChevronRight, Layers, Route, SlidersHorizontal, X } from "lucide-react"
@@ -22,6 +24,12 @@ export function CustomTest({ close }: { close: () => void }) {
   const [chapter, setChapter] = useState("")
   const [count, setCount] = useState(10)
   const [questions, setQuestions] = useState<TestItem[]>([])
+  const [testType, setTestType] = useState("")
+  function startTest(items: TestItem[], type: "progress" | "custom" | "quick") {
+    if (items.length) trackFunnelEvent("practice_test_started", { test_type: type, questions: items.length })
+    setTestType(type)
+    setQuestions(items)
+  }
   const [answers, setAnswers] = useState<number[]>([])
   const [choice, setChoice] = useState<number>()
   const pool = questionPool(chapter)
@@ -63,7 +71,13 @@ export function CustomTest({ close }: { close: () => void }) {
               ))}
               {choice !== undefined && <>
                 <p className="mt-4 text-sm" role="status"><strong>{choice === question.answer ? "Corect!" : "Varianta corectă este " + String.fromCharCode(65 + question.answer) + "."}</strong> {question.explanation}</p>
-                <button className={primary} onClick={() => { setAnswers([...answers, choice]); setChoice(undefined) }}>
+                <button className={primary} onClick={() => {
+                  if (answers.length + 1 === questions.length) {
+                    trackFunnelEvent("practice_test_completed", { test_type: testType, questions: questions.length })
+                  }
+                  setAnswers([...answers, choice])
+                  setChoice(undefined)
+                }}>
                   {answers.length + 1 === questions.length ? "Vezi rezultatul" : "Continuă"}
                 </button>
               </>}
@@ -91,7 +105,7 @@ export function CustomTest({ close }: { close: () => void }) {
               <label className="mt-4 block">Număr de întrebări · {Math.min(count, pool.length)}
                 <input className="mt-3 w-full" type="range" min={1} max={pool.length} value={Math.min(count, pool.length)} onChange={e => setCount(Number(e.target.value))} />
               </label>
-              <button className={primary} onClick={() => setQuestions(textItems(sampleQuestions(pool, count)))}>Începe testul</button>
+              <button className={primary} onClick={() => startTest(textItems(sampleQuestions(pool, count)), "custom")}>Începe testul</button>
               <button className="mt-4 flex items-center gap-2" onClick={() => setConfig(false)}><ArrowLeft size={16} />Înapoi</button>
             </>
           ) : (
@@ -99,7 +113,7 @@ export function CustomTest({ close }: { close: () => void }) {
               <button disabled={!unlocked && !paths.error} onClick={() => {
                 if (!unlocked) return paths.retry()
                 setChecking(true)
-                setQuestions(drawProgressTest(bank))
+                startTest(drawProgressTest(bank), "progress")
               }}
                 className="mb-4 flex w-full items-center gap-3 rounded-3xl border-2 border-amber-200 p-4 text-left enabled:hover:bg-amber-50">
                 <Route className="size-11 shrink-0 rounded-full bg-amber-50 p-3 text-amber-500" />
@@ -107,7 +121,7 @@ export function CustomTest({ close }: { close: () => void }) {
                   <span className="block text-sm leading-snug font-normal text-neutral-500">{hint}</span>
                 </span><ChevronRight size={20} />
               </button>
-              <button className={secondary} onClick={() => setQuestions(textItems(sampleQuestions(questionPool(""), 10)))}>
+              <button className={secondary} onClick={() => startTest(textItems(sampleQuestions(questionPool(""), 10)), "quick")}>
                 <Layers className={badge} /><span className="flex-1 font-semibold">Verificarea cunoștințelor
                   <span className="block text-sm font-normal text-neutral-500">10 întrebări din toate capitolele de fizică.</span>
                 </span><ChevronRight size={18} />

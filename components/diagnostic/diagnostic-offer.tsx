@@ -1,7 +1,9 @@
 "use client"
 
+import { trackFunnelEvent } from "@/lib/funnel-analytics"
+
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { ArrowLeft, BookOpen, ClipboardCheck, LayoutDashboard, Sparkles } from "lucide-react"
 import styles from "./diagnostic-offer.module.css"
 
@@ -13,14 +15,16 @@ type OfferProps = {
 }
 
 export function DiagnosticOffer({ week, count, classYear, description }: OfferProps) {
+  useEffect(() => { trackFunnelEvent("diagnostic_offered") }, [])
+  const skip = () => trackFunnelEvent("diagnostic_skipped")
   const [start, setStart] = useState(true)
   const subject = classYear ? `Fizică · Clasa a ${classYear}-a` : count ? "Fizică · BAC" : "Fizică"
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <Link href="/dashboard" aria-label="Mergi la dashboard"><ArrowLeft size={22} /></Link>
-        <Link href="/dashboard">Sari peste test</Link>
+        <Link onClick={skip} href="/dashboard" aria-label="Mergi la dashboard"><ArrowLeft size={22} /></Link>
+        <Link onClick={skip} href="/dashboard">Sari peste test</Link>
       </header>
       <h1>Vrei să dai testul inițial de fizică?</h1>
       <span className={styles.badge}>
@@ -61,7 +65,7 @@ export function DiagnosticOffer({ week, count, classYear, description }: OfferPr
         </div>
       </div>
       <div className={styles.footer}>
-        <Link href={start ? "/test-initial?start=1" : "/dashboard"}>
+        <Link onClick={start ? undefined : skip} href={start ? "/test-initial?start=1" : "/dashboard"}>
           {start ? "Începe testul" : "Mergi la dashboard"}
         </Link>
       </div>

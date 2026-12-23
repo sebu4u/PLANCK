@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef } from "react"
 
 import { trackFunnelEvent } from "@/lib/funnel-analytics"
 
+import { useCookieManager } from "@/lib/cookie-management"
+
 type OnboardingFlow = "student" | "guardian"
 
 type UseOnboardingFunnelInput = {
@@ -21,6 +23,7 @@ export function useOnboardingFunnel({
   extra,
   enabled,
 }: UseOnboardingFunnelInput) {
+  const { hasAnalyticsConsent } = useCookieManager()
   const startedRef = useRef(false)
   const completedRef = useRef(false)
   const abandonedRef = useRef(false)
@@ -32,7 +35,11 @@ export function useOnboardingFunnel({
   latestRef.current = { step, stepName, extra }
 
   useEffect(() => {
-    if (!enabled) return
+    if (!hasAnalyticsConsent) {
+      startedRef.current = false
+      return
+    }
+    if (!enabled || completedRef.current) return
 
     if (!startedRef.current) {
       startedRef.current = true
@@ -57,7 +64,9 @@ export function useOnboardingFunnel({
 
     if (prevStepRef.current === step) return
 
-    trackFunnelEvent("onboarding_step_completed", {
+    const back = prevStepRef.current === "account" ||
+      (typeof step === "number" && typeof prevStepRef.current === "number" && step < prevStepRef.current)
+    trackFunnelEvent(back ? "onboarding_step_back" : "onboarding_step_completed", {
       flow,
       step: prevStepRef.current,
       step_name: prevStepNameRef.current,
@@ -72,7 +81,7 @@ export function useOnboardingFunnel({
       step_name: stepName,
       ...latestRef.current.extra,
     })
-  }, [enabled, flow, step, stepName])
+  }, [enabled, flow, step, stepName, hasAnalyticsConsent])
 
   const fireAbandoned = useCallback(() => {
     if (!startedRef.current || completedRef.current || abandonedRef.current) return
@@ -89,18 +98,17 @@ export function useOnboardingFunnel({
   }, [flow])
 
   useEffect(() => {
-    if (!enabled) return
-
     const onPageHide = () => fireAbandoned()
     window.addEventListener("pagehide", onPageHide)
     return () => {
       window.removeEventListener("pagehide", onPageHide)
       fireAbandoned()
     }
-  }, [enabled, fireAbandoned])
+  }, [fireAbandoned])
 
   const markCompleted = useCallback(
     (properties?: Record<string, unknown>) => {
+      if (completedRef.current) return
       completedRef.current = true
       trackFunnelEvent("onboarding_completed", {
         flow,

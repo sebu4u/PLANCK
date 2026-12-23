@@ -32,9 +32,9 @@ function writeCookie(name: string, value: string): void {
 }
 
 export function readAttribution(): Attribution | null {
-  const raw = readCookie(ATTRIBUTION_COOKIE)
-  if (!raw) return null
   try {
+    const raw = readCookie(ATTRIBUTION_COOKIE)
+    if (!raw) return null
     const parsed = JSON.parse(raw) as Attribution
     return parsed && typeof parsed === "object" ? parsed : null
   } catch {
@@ -53,24 +53,36 @@ export function persistFirstTouchAttribution(): Attribution | null {
 
   for (const key of UTM_KEYS) {
     const value = params.get(key)?.trim()
-    if (value) attribution[key] = value
+    if (value && !value.includes("@")) attribution[key] = value.slice(0, 120)
   }
   for (const key of CLICK_ID_KEYS) {
     const value = params.get(key)?.trim()
-    if (value) attribution[key] = value
+    if (value) attribution[key] = "present"
   }
 
   attribution.landing_page = window.location.pathname || "/"
   const referrer = document.referrer?.trim()
-  if (referrer) attribution.referrer = referrer
+  if (referrer) attribution.referrer = new URL(referrer).hostname
 
   writeCookie(ATTRIBUTION_COOKIE, JSON.stringify(attribution))
   return attribution
 }
 
 export function attributionAsProperties(attribution: Attribution | null): Record<string, string> {
-  if (!attribution) return {}
-  return Object.fromEntries(
-    Object.entries(attribution).filter((entry): entry is [string, string] => Boolean(entry[1])),
-  )
+  const source = attribution ?? {}
+  let referrer = source.referrer
+  if (referrer?.includes("/")) {
+    try { referrer = new URL(referrer).hostname } catch { referrer = undefined }
+  }
+  const campaign: Record<string, string> = {}
+  for (const key of UTM_KEYS) {
+    const value = source[key]
+    if (value && !value.includes("@")) campaign[key] = value.slice(0, 120)
+  }
+  const channel = source.gclid ? "google" : source.ttclid ? "tiktok" : source.fbclid ? "meta" : referrer
+  return {
+    ...campaign,
+    acquisition_source: campaign.utm_source?.toLowerCase() || channel || "direct",
+    ...(source.landing_page && { landing_page: source.landing_page }),
+  }
 }

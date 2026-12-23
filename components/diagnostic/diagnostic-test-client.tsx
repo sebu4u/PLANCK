@@ -1,6 +1,8 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { trackFunnelEvent } from "@/lib/funnel-analytics"
+
+import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { LatexRichText } from "@/components/classrooms/latex-rich-text"
 import type { DiagnosticAnswer, DiagnosticPublicItem } from "@/lib/diagnostic/types"
@@ -32,6 +34,10 @@ export function DiagnosticTestClient({
   persistProgress = false,
 }: DiagnosticTestClientProps) {
   const router = useRouter()
+  const diagnostic = submitUrl === "/api/diagnostic/submit"
+  useEffect(() => {
+    if (diagnostic) trackFunnelEvent("diagnostic_started", { resumed: initialIndex > 0, questions: items.length })
+  }, [diagnostic, initialIndex, items.length])
   const [index, setIndex] = useState(() =>
     Math.min(Math.max(0, initialIndex), Math.max(0, items.length - 1)),
   )
@@ -102,6 +108,7 @@ export function DiagnosticTestClient({
         setSavingLeave(false)
         return
       }
+      if (diagnostic) trackFunnelEvent("diagnostic_progress_saved", { answered: answeredCount })
       setLeaveSaved(true)
       setSavingLeave(false)
     } catch {
@@ -130,6 +137,7 @@ export function DiagnosticTestClient({
         setSubmitting(false)
         return
       }
+      if (diagnostic) trackFunnelEvent("diagnostic_completed", { answered: answeredCount, questions: items.length })
       router.push(successHref)
       router.refresh()
     } catch {

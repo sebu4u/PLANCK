@@ -1,5 +1,7 @@
 "use client"
 
+import { trackFunnelEvent } from "@/lib/funnel-analytics"
+
 import { useEffect, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
@@ -172,6 +174,10 @@ export function PhysicsOnboarding() {
     return () => window.clearTimeout(handle)
   }, [step, freeSignup])
 
+  useEffect(() => {
+    if (ready && showTrial && step === 10) trackFunnelEvent("premium_offer_viewed", { placement: "onboarding" })
+  }, [ready, showTrial, step])
+
   function navigate(next: number) {
     enrollment.clearError()
     if (next === 9 && step === 8) setPrepared(false)
@@ -187,6 +193,7 @@ export function PhysicsOnboarding() {
   }
 
   function continueFree() {
+    if (showTrial) trackFunnelEvent("premium_offer_dismissed", { placement: "onboarding", step })
     enrollment.clearError()
     if (user) finish(false)
     else setFreeSignup(true)
@@ -195,6 +202,7 @@ export function PhysicsOnboarding() {
   function next() {
     if (busy || !canContinue(step, a) || preparing) return
     if (step >= 9 && !eligible) return continueFree()
+    if (step === 10) trackFunnelEvent("premium_offer_details", { placement: "onboarding" })
     if (step === 11) return finish(true)
     navigate(step + 1)
   }

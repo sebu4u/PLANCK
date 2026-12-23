@@ -1,5 +1,7 @@
 "use client"
 
+import { trackFunnelEvent } from "@/lib/funnel-analytics"
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowUp, Loader2, Mic, Send, Square, X } from "lucide-react"
 import ReactMarkdown from "react-markdown"
@@ -271,6 +273,7 @@ export function LearningPathItemAiChatPanel({
           fetchHeaders.Authorization = `Bearer ${accessToken}`
         }
 
+        trackFunnelEvent("lesson_tutor_asked")
         const res = await fetch("/api/insight/chat", {
           method: "POST",
           credentials: "include",
@@ -293,6 +296,7 @@ export function LearningPathItemAiChatPanel({
         })
 
         if (res.status === 429) {
+          trackFunnelEvent("lesson_tutor_limit_reached")
           const data = await res.json()
           setMessages((prev) => prev.slice(0, -2))
           if (isGuest || isFree) {
@@ -312,6 +316,7 @@ export function LearningPathItemAiChatPanel({
           throw new Error(data.error || "Eroare la Insight.")
         }
 
+        trackFunnelEvent("lesson_tutor_request_accepted")
         const contentType = res.headers.get("content-type")
         if (!contentType?.includes("text/event-stream")) {
           const data = await res.json()

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server"
+import { after, NextRequest, NextResponse } from "next/server"
 import Stripe from "stripe"
 
 import { getStripeClient } from "@/lib/stripe"
@@ -13,7 +13,8 @@ import {
 import { redeemPrizeFromCheckoutSession } from "@/lib/prize-wheel/checkout"
 import { markShopCouponRedeemed } from "@/lib/shop/server"
 import { sendTikTokCheckoutPurchase } from "@/lib/tiktok-events-api"
-import { capturePosthogServerEvent } from "@/lib/posthog-server"
+import { invoiceEvents } from "@/lib/subscription-analytics"
+import { trackBilling } from "@/lib/posthog-server"
 
 export const runtime = "nodejs"
 
@@ -222,20 +223,9 @@ export async function POST(req: NextRequest) {
         await redeemCheckoutPerks(session)
         const trial = session.metadata?.premium_trial === "true"
         void sendTikTokCheckoutPurchase(session)
-        if (userId) {
-          void capturePosthogServerEvent({
-            distinctId: userId,
-            event: trial ? "subscription_trial_started" : "subscription_purchased",
-            properties: {
-              $insert_id: `${trial ? "trial" : "purchase"}:${session.id}`,
-              session_id: session.id,
-              interval: session.metadata?.interval,
-              campaign: session.metadata?.campaign,
-              value: typeof session.amount_total === "number" ? session.amount_total / 100 : undefined,
-              currency: session.currency,
-              plan: "premium",
-            },
-          })
+        if (trial && subscriptionId) {
+          after(() => trackBilling({ stripeEvent: event, userId, metadata: session.metadata,
+            events: ["subscription_trial_started"] }))
         }
         break
       }
@@ -247,6 +237,13 @@ export async function POST(req: NextRequest) {
         const userId =
           subscription.metadata?.payer_user_id || subscription.metadata?.user_id || null
         await applyStripeSubscription(subscription, customerId, userId, stripeMode)
+        const ended = event.type === "customer.subscription.deleted"
+        const cancelRequested = event.type === "customer.subscription.updated" &&
+          subscription.cancel_at_period_end && event.data.previous_attributes?.cancel_at_period_end === false
+        if (ended || cancelRequested) {
+          after(() => trackBilling({ stripeEvent: event, userId, metadata: subscription.metadata,
+            events: [ended ? "subscription_ended" : "subscription_cancel_requested"] }))
+        }
         break
       }
       case "invoice.paid":
@@ -260,24 +257,12 @@ export async function POST(req: NextRequest) {
             const userId =
               subscription.metadata?.payer_user_id || subscription.metadata?.user_id || null
             await applyStripeSubscription(subscription, customerId, userId, stripeMode)
-            // Only count the first paid cycle following a trial, never the zero-value signup invoice.
-            if (event.type === "invoice.paid" && userId && invoice.amount_paid > 0 &&
-                subscription.metadata.premium_trial === "true" && subscription.trial_end &&
-                invoice.billing_reason === "subscription_cycle" &&
-                invoice.lines.data.some(line => line.period.start === subscription.trial_end)) {
-              await capturePosthogServerEvent({
-                distinctId: userId,
-                event: "subscription_purchased",
-                properties: {
-                  $insert_id: `purchase:${subscription.id}`,
-                  interval: subscription.metadata.interval,
-                  campaign: subscription.metadata.campaign,
-                  value: invoice.amount_paid / 100,
-                  currency: invoice.currency,
-                  plan: "premium",
-                  after_trial: true,
-                },
-              })
+            const events = invoiceEvents(invoice, subscription, event.type === "invoice.payment_failed")
+            if (events.length) {
+              after(() => trackBilling({ stripeEvent: event, userId, metadata: subscription.metadata, events, invoice }))
+            }
+            if (userId && subscription.metadata.premium_trial === "true" &&
+                invoice.billing_reason === "subscription_cycle" && events.includes("subscription_purchased")) {
               void sendTikTokCheckoutPurchase({
                 id: invoice.id, customer_email: invoice.customer_email,
                 currency: invoice.currency, amount_total: invoice.amount_paid,

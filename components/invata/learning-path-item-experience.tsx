@@ -136,20 +136,15 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
     }
   }, [])
 
+  const visit = useRef<string | null>(null)
   useEffect(() => {
+    if (visit.current === payload.lessonId) return
+    visit.current = payload.lessonId
     trackFunnelEvent("lesson_started", {
-      chapter: initialPayload.chapterSlug,
-      lesson: initialPayload.lessonSlug,
-      item_index: payload.itemIndex,
+      format: "path", chapter: payload.chapterSlug, lesson: payload.lessonSlug,
+      item_index: payload.itemIndex, resumed: payload.itemIndex > 1,
     })
-  }, [initialPayload.chapterSlug, initialPayload.lessonSlug, payload.itemIndex])
-  useEffect(() => {
-    if (!user || !payload.isOnboardingLesson) return
-    trackFunnelEvent("first_lesson_started", {
-      lesson: payload.lessonSlug,
-      $insert_id: "first-lesson-started:" + user.id,
-    })
-  }, [user?.id, payload.isOnboardingLesson, payload.lessonSlug])
+  }, [payload.lessonId, payload.chapterSlug, payload.lessonSlug, payload.itemIndex])
 
   const baselineCompletedIdsRef = useRef<Set<string>>(
     new Set(initialPayload.completedItemIdsForLesson ?? []),
@@ -170,8 +165,15 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
   const recordSessionItemCompletion = useCallback((itemId: string) => {
     if (!itemId) return
     if (baselineCompletedIdsRef.current.has(itemId)) return
-    sessionCompletedIdsRef.current.add(itemId)
-  }, [])
+    const current = sessionCompletedIdsRef.current
+    if (current.has(itemId) || !payload.items.some(item => item.id === itemId)) return
+    current.add(itemId)
+    const details = { format: "path", chapter: payload.chapterSlug, lesson: payload.lessonSlug }
+    trackFunnelEvent("lesson_item_completed", { ...details, item_index: payload.itemIndex })
+    if (payload.items.every(item => current.has(item.id) || baselineCompletedIdsRef.current.has(item.id))) {
+      trackFunnelEvent("lesson_completed", { ...details, items: payload.items.length })
+    }
+  }, [payload])
 
   const wasCompletedAtSessionStart = useCallback((itemId: string) => {
     return baselineCompletedIdsRef.current.has(itemId)
@@ -183,6 +185,9 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
       openLessonCompletion(exitHref)
       return
     }
+    if (!lessonCompleted) trackFunnelEvent("lesson_exited", {
+      format: "path", chapter: payload.chapterSlug, lesson: payload.lessonSlug, item_index: payload.itemIndex,
+    })
     clearLearningPathItemCache()
     if (payload.isOnboardingLesson || exitHref === "/dashboard" || exitHref.startsWith("/register")) {
       setIsLeavingToDashboard(true)
@@ -330,10 +335,6 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
 
   const goToNextItem = useCallback(async () => {
     if (payload.isOnboardingLesson && payload.isLastItem) {
-      if (user) trackFunnelEvent("first_lesson_completed", {
-        lesson: payload.lessonSlug,
-        $insert_id: "first-lesson-completed:" + user.id,
-      })
       openLessonCompletion(resolveCompletionFinishHref(payload, !user))
       return
     }

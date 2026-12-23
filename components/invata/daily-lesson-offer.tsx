@@ -1,5 +1,8 @@
 "use client"
 
+import { trackFunnelEvent } from "@/lib/funnel-analytics"
+import { useEffect } from "react"
+
 import { useDailyLessonCheckout } from "@/hooks/use-daily-lesson-checkout"
 import { useSearchParams } from "next/navigation"
 import { motion, useReducedMotion } from "framer-motion"
@@ -8,6 +11,9 @@ import { Drawer } from "vaul"
 import { PREMIUM_WEEKLY_RON } from "@/components/pricing/premium-pricing"
 
 function OfferContent({ sheet, onClose }: { sheet?: boolean; onClose: () => void }) {
+  useEffect(() => {
+    trackFunnelEvent("premium_offer_viewed", { placement: "daily_limit", surface: sheet ? "blocked" : "completion" })
+  }, [sheet])
   const reduce = useReducedMotion()
   const { busy, error, usedTrial, checkout } = useDailyLessonCheckout()
 

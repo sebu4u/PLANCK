@@ -1,5 +1,8 @@
 "use client"
 
+import { trackFunnelEvent } from "@/lib/funnel-analytics"
+import { chapterFor } from "@/lib/physics-text/catalog"
+
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Check, RotateCcw, X } from "lucide-react"
@@ -19,6 +22,9 @@ const primary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-
 
 export function TextQuiz(props: Props) {
   const state = useTextProgress()
+  useEffect(() => {
+    trackFunnelEvent("lesson_started", { format: "text", lesson: props.slug, chapter: chapterFor(props.slug)?.id })
+  }, [props.slug])
   return <Attempt key={state.scope + props.slug} {...props} {...state} />
 }
 
@@ -68,6 +74,11 @@ function Attempt({ slug, originalId, questions, nextHref, nextLabel, progress, r
     setSubmitted(true)
     setSaving(true)
     try {
+      const details = { format: "text", lesson: slug, chapter: chapterFor(slug)?.id }
+      trackFunnelEvent("text_quiz_answered", { ...details, review, correct, item_index: index + 1 })
+      if (rows.length === 2 && !rows.some(row => row.question === index)) {
+        trackFunnelEvent("lesson_completed", { ...details, items: 3 })
+      }
       await record({ lesson_slug: slug, question: index, choice: selected, correct, answered_at: new Date().toISOString() }, originalId)
     } finally { setSaving(false) }
   }

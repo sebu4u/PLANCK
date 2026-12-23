@@ -1,5 +1,7 @@
 "use client"
 
+import { trackFunnelEvent } from "@/lib/funnel-analytics"
+
 import { useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 import { Dumbbell, Loader2, Lock, X } from "lucide-react"
@@ -40,7 +42,10 @@ export function LessonPractice({ chapterId, lessonId, itemId, visible, isPremium
       const data = await response.json()
       if (controller.signal.aborted) return
       if (!response.ok) setError(data.error || "Generarea a eșuat.")
-      else setQuestions(data.questions)
+      else {
+        trackFunnelEvent("practice_test_started", { test_type: "personalized", questions: data.questions.length })
+        setQuestions(data.questions)
+      }
     } catch {
       if (!controller.signal.aborted) setError("Nu am putut încărca întrebările. Verifică conexiunea.")
     }
@@ -49,6 +54,7 @@ export function LessonPractice({ chapterId, lessonId, itemId, visible, isPremium
   const action = "w-full rounded-full bg-violet-600 py-3 font-semibold text-white hover:bg-violet-700"
   return (
     <Dialog open={open} onOpenChange={next => {
+      if (next && !isPremium) trackFunnelEvent("premium_offer_viewed", { placement: "personalized_practice" })
       setOpen(next)
       if (next && isPremium) void generate()
       else pending.current?.abort()
@@ -99,7 +105,12 @@ export function LessonPractice({ chapterId, lessonId, itemId, visible, isPremium
                     <button
                       key={i}
                       disabled={answer !== undefined}
-                      onClick={() => setAnswers([...answers, i])}
+                      onClick={() => {
+                        if (answers.length + 1 === questions.length) {
+                          trackFunnelEvent("practice_test_completed", { test_type: "personalized", questions: questions.length })
+                        }
+                        setAnswers([...answers, i])
+                      }}
                       className={cn("flex gap-3 rounded-2xl border-2 p-3 text-left text-sm",
                         answer === undefined ? "border-zinc-200 hover:border-violet-400" :
                         i === question.correctIndex ? "border-emerald-500 bg-emerald-50" :

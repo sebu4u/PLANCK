@@ -1,5 +1,7 @@
 "use client"
 
+import { trackFunnelEvent } from "@/lib/funnel-analytics"
+
 import Image from "next/image"
 import { useCallback, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
@@ -55,7 +57,10 @@ export function PremiumUpgradeBanner({
   const [premiumUpgradeOpen, setPremiumUpgradeOpen] = useState(false)
   const [checkoutLoading, setCheckoutLoading] = useState(false)
 
-  const handleOpen = useCallback(() => setPremiumUpgradeOpen(true), [])
+  const handleOpen = useCallback(() => {
+    trackFunnelEvent("premium_offer_viewed", { placement: "banner" })
+    setPremiumUpgradeOpen(true)
+  }, [])
   const handleClose = useCallback(() => setPremiumUpgradeOpen(false), [])
 
   const handleStartTrial = useCallback(async () => {
@@ -73,6 +78,7 @@ export function PremiumUpgradeBanner({
       }
 
       const result = await startPremiumCheckout({
+        placement: "banner",
         accessToken,
         interval: "week",
         onboardingTrial: true,

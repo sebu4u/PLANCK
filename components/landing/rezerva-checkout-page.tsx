@@ -120,6 +120,7 @@ function RezervaCheckoutForm() {
       await refreshProfile()
 
       const result = await startPremiumCheckout({
+        placement: "reservation",
         accessToken,
         interval,
         campaign: interval === "year" && earlybirdOn ? "earlybird" : undefined,

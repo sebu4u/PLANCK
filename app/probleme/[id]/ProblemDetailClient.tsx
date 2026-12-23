@@ -377,6 +377,8 @@ export default function ProblemDetailClient({
       return;
     }
 
+    if (!error) trackFunnelEvent("problem_marked_solved", { problem_id: problem.id })
+
     // PlanckPass XP (idempotent; also attempted in SQL trigger if migration applied)
     await awardProblemXp()
 

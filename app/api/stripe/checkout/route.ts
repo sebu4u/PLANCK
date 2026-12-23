@@ -51,11 +51,15 @@ import {
   parseAllowedCheckoutPath,
 } from "@/lib/stripe-checkout-paths"
 
+import { subscriptionPlacement } from "@/lib/subscription-analytics"
+
 export const runtime = "nodejs"
 
 type BillingInterval = "week" | "month" | "year"
 
 type CheckoutBody = {
+  analyticsConsent?: boolean
+  placement?: string
   plan?: string
   interval?: BillingInterval
   promotionCodeId?: string
@@ -523,6 +527,8 @@ export async function POST(req: NextRequest) {
 
     const priceId = await resolvePremiumPrice(stripe, configuredPriceId(interval), interval, getPremiumPriceRon(interval))
     const sharedMetadata = {
+      analytics_consent: body.analyticsConsent === true ? "yes" : "no",
+      analytics_placement: subscriptionPlacement(body),
       ...(shopCoupon
         ? {
             ...prizeMetadata,

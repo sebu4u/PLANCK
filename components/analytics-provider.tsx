@@ -3,47 +3,64 @@
 import { useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
 
+import { createClient } from "@/lib/supabase/client"
 import { useAuth } from "@/components/auth-provider"
 import { useAnalytics } from "@/lib/analytics"
-import {
-  attributionAsProperties,
-  persistFirstTouchAttribution,
-} from "@/lib/attribution"
 import { useCookieManager } from "@/lib/cookie-management"
 import { landingKey, trackFunnelEvent } from "@/lib/funnel-analytics"
 import { persistMetaClickId, metaPixel } from "@/lib/meta-pixel"
-import {
-  capturePosthogPageview,
-  identifyPosthogUser,
-  initPosthog,
-  optOutPosthog,
-  registerPosthogSuperProperties,
-  resetPosthog,
-} from "@/lib/posthog-client"
+import { optOutPosthog, syncPosthogUser } from "@/lib/posthog-client"
 import { persistTikTokClickId, tiktokPixel } from "@/lib/tiktok-pixel"
 
-const viewedLanding = new Set<string>()
 const viewedActivation = new Set<string>()
 
 export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const analytics = useAnalytics()
   const cookieManager = useCookieManager()
-  const { user, userType, loading } = useAuth()
-  const lastIdentifiedUserId = useRef<string | null>(null)
+  const { user, userType, loading, subscriptionPlan } = useAuth()
+  // Mirror explicit account-level withdrawals so subsequent Stripe renewals stop too.
+  const consent = cookieManager.preferences?.analytics
+  const previous = useRef<{ id: string; consent?: boolean } | null>(null)
+  useEffect(() => {
+    if (loading || !user) return
+    const before = previous.current
+    previous.current = { id: user.id, consent }
+    const changed = before?.id === user.id && before.consent !== consent
+    const revoked = user.user_metadata.analytics_revoked === true
+    if (!changed && (consent !== false || revoked)) return
+    void createClient().auth.updateUser({ data: { analytics_revoked: !consent } })
+      .then(({ error }) => { if (error) console.warn("Analytics preference sync failed") })
+      .catch(() => console.warn("Analytics preference sync failed"))
+  }, [loading, user?.id, consent])
+
+  const lastPath = useRef<string | null>(null)
 
   useEffect(() => {
-    if (typeof window === "undefined" || !cookieManager.hasAnalyticsConsent) {
-      if (!cookieManager.hasAnalyticsConsent) {
-        optOutPosthog()
-      }
+    if (!cookieManager.hasAnalyticsConsent) {
+      optOutPosthog()
+      lastPath.current = null
+      viewedActivation.clear()
       return
     }
-
-    const attribution = persistFirstTouchAttribution()
-    initPosthog()
-    registerPosthogSuperProperties(attributionAsProperties(attribution))
-  }, [cookieManager.hasAnalyticsConsent])
+    if (loading) return
+    syncPosthogUser(user?.id ?? null, userType, subscriptionPlan)
+    if (lastPath.current === pathname) return
+    lastPath.current = pathname
+    trackFunnelEvent("$pageview", { path: pathname })
+    const landing = landingKey(pathname)
+    if (landing) trackFunnelEvent("landing_viewed", { page: landing })
+    if (pathname === "/rezerva") trackFunnelEvent("premium_offer_viewed", { placement: "reservation" })
+    if (pathname === "/dashboard") trackFunnelEvent("dashboard_viewed")
+    if (pathname === "/insight" || pathname.startsWith("/insight/")) trackFunnelEvent("insight_viewed")
+    if (pathname === "/pricing" || pathname.startsWith("/pricing/")) {
+      trackFunnelEvent("pricing_viewed")
+      trackFunnelEvent("premium_offer_viewed", { placement: "pricing" })
+    }
+    const checkout = new URLSearchParams(location.search).get("checkout")
+    if (checkout === "success") trackFunnelEvent("checkout_returned")
+    if (checkout === "canceled") trackFunnelEvent("checkout_canceled")
+  }, [cookieManager.hasAnalyticsConsent, loading, pathname, user?.id, userType, subscriptionPlan])
 
   useEffect(() => {
     let cancelled = false
@@ -57,7 +74,6 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
 
       if (!cancelled) {
         analytics.trackPageView(window.location.href, document.title)
-        capturePosthogPageview(window.location.pathname)
       }
     }
 
@@ -67,60 +83,6 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
       cancelled = true
     }
   }, [pathname, cookieManager.hasAnalyticsConsent, analytics])
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !cookieManager.hasAnalyticsConsent) return
-
-    const landing = landingKey(pathname)
-    if (landing && !viewedLanding.has(landing)) {
-      viewedLanding.add(landing)
-      trackFunnelEvent("landing_viewed", { page: landing })
-    }
-
-    if (
-      (pathname === "/insight" || pathname.startsWith("/insight/")) &&
-      !viewedActivation.has("insight")
-    ) {
-      viewedActivation.add("insight")
-      trackFunnelEvent("insight_viewed", { path: pathname })
-    }
-
-    if (
-      (pathname === "/pricing" || pathname.startsWith("/pricing/")) &&
-      !viewedActivation.has("pricing")
-    ) {
-      viewedActivation.add("pricing")
-      trackFunnelEvent("pricing_viewed", { path: pathname })
-    }
-
-    const params = new URLSearchParams(window.location.search)
-    if (params.get("checkout") === "success") {
-      const sessionId = params.get("session_id")
-      const trial = params.get("trial") === "1"
-      trackFunnelEvent(trial ? "subscription_trial_started" : "subscription_purchased", {
-        session_id: sessionId,
-        $insert_id: sessionId ? `${trial ? "trial" : "purchase"}:${sessionId}` : undefined,
-      })
-    }
-  }, [pathname, cookieManager.hasAnalyticsConsent])
-
-  useEffect(() => {
-    if (!cookieManager.hasAnalyticsConsent) return
-
-    if (user?.id) {
-      identifyPosthogUser(user.id, {
-        email: user.email,
-        user_type: userType ?? undefined,
-      })
-      lastIdentifiedUserId.current = user.id
-      return
-    }
-
-    if (lastIdentifiedUserId.current) {
-      resetPosthog()
-      lastIdentifiedUserId.current = null
-    }
-  }, [cookieManager.hasAnalyticsConsent, user?.id, user?.email, userType])
 
   useEffect(() => {
     if (process.env.NODE_ENV === "development") return
@@ -167,7 +129,7 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
     if (!cookieManager.hasAnalyticsConsent || loading) return
     if (!user && pathname === "/" && !viewedActivation.has("homepage")) {
       viewedActivation.add("homepage")
-      trackFunnelEvent("homepage_view", { variant: "bac_check" })
+      trackFunnelEvent("homepage_view", { variant: "physics" })
     }
     if (!user) return
     const days = Math.floor((Date.now() - Date.parse(user.created_at)) / 86_400_000)
