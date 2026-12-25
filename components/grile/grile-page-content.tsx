@@ -1,5 +1,6 @@
 "use client";
 
+import { GuestSave } from "@/components/guest-mode"
 import React, {
     createContext,
     useCallback,
@@ -266,6 +267,7 @@ function QuizContent() {
                     userAnswer={currentAnswer}
                     onSelect={selectAnswer}
                 />
+                {currentAnswer?.isCorrect && <GuestSave reason="quiz">Salvează grilele rezolvate</GuestSave>}
             </div>
 
             <div className="mt-4 text-center lg:mt-5 lg:hidden">

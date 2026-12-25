@@ -1,5 +1,7 @@
 "use client"
 
+import { useAuth } from "@/components/auth-provider"
+import { promptGuest } from "@/lib/guest-mode"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -127,6 +129,7 @@ export function LearningPathLessonPage({
   itemGate = "open",
 }: LearningPathLessonPageProps) {
   const router = useRouter()
+  const { user } = useAuth()
   const [selectedItemId, setSelectedItemId] = useState<string | null>(initialSelectedItemId ?? items[0]?.id ?? null)
   const [isOpeningItem, setIsOpeningItem] = useState(false)
   const [isIrisActive, setIsIrisActive] = useState(false)
@@ -189,7 +192,7 @@ export function LearningPathLessonPage({
       if (!response.ok) {
         setIsOpeningItem(false)
         if (response.status === 401) {
-          router.push("/register")
+          promptGuest("path")
           return
         }
         setGateMessage(
@@ -222,7 +225,7 @@ export function LearningPathLessonPage({
 
   const handleOpenItem = () => {
     if (itemGate === "auth") {
-      router.push("/register")
+      promptGuest("path")
       return
     }
     if (itemGate === "locked") {
@@ -401,7 +404,7 @@ export function LearningPathLessonPage({
                 {lesson.description || "Construiește pas cu pas această lecție."}
               </p>
               <p className="mt-3 text-sm font-semibold text-[#22192d] lg:mt-4">
-                {items.length} {items.length === 1 ? "lecție" : "lecții"}
+                {user ? <>{items.length} {items.length === 1 ? "lecție" : "lecții"}</> : <>Lecție demo · {items.length} itemi</>}
               </p>
               {chapter.problem_category === AI_LEARNING_PATH_MARKER ? (
                 <p className="mt-3 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#22192d] lg:justify-start">
@@ -707,17 +710,13 @@ export function LearningPathLessonPage({
                       ) : null}
 
                       {selectedItem ? (
-                        <div
-                          className={cn(
-                            "transition-[transform,opacity] duration-300",
-                            showContinueCard
-                              ? "pointer-events-auto relative translate-y-0 opacity-100"
-                              : "pointer-events-none absolute inset-x-0 bottom-0 translate-y-8 opacity-0",
-                          )}
-                        >
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0">
                           <div
                             aria-hidden
-                            className="pointer-events-none flex w-full shrink-0 justify-center overflow-x-visible overflow-y-visible"
+                            className={cn(
+                              "flex w-full shrink-0 justify-center transition-opacity duration-300",
+                              showContinueCard ? "opacity-100" : "opacity-0",
+                            )}
                           >
                             <div
                               key={selectedTheme.outline}
@@ -727,14 +726,28 @@ export function LearningPathLessonPage({
                           </div>
 
                           <div className="relative z-10 -mt-[min(200px,35vh)] w-full">
-                            <LessonPractice
-                              key={lesson.id}
-                              isPremium={isPremium}
-                              chapterId={chapter.id}
-                              lessonId={lesson.id}
-                              itemId={selectedItem.id}
-                              visible={showContinueCard && !isOpeningItem}
-                            />
+                            <div
+                              className={cn(
+                                "absolute inset-0 z-20 transition-transform duration-300 ease-out motion-reduce:transition-none",
+                                showContinueCard ? "-translate-y-[calc(100%+0.75rem)]" : "translate-y-0",
+                              )}
+                            >
+                              <LessonPractice
+                                key={lesson.id}
+                                isPremium={isPremium}
+                                chapterId={chapter.id}
+                                lessonId={lesson.id}
+                                itemId={selectedItem.id}
+                                disabled={isOpeningItem}
+                              />
+                            </div>
+                            <div
+                              inert={!showContinueCard}
+                              className={cn(
+                                "transition-all duration-300 ease-out motion-reduce:transition-none",
+                                showContinueCard ? "pointer-events-auto translate-y-0 opacity-100" : "translate-y-8 opacity-0",
+                              )}
+                            >
                             <div
                               key={selectedItem.id}
                               className="animate-learning-path-card-pop w-full rounded-[28px] border-[2px] border-[#e5e5e5] bg-white px-5 py-4 shadow-[0_12px_28px_rgba(82,44,111,0.08)]"
@@ -781,6 +794,7 @@ export function LearningPathLessonPage({
                           </button>
                         )
                       })()}
+                            </div>
                             </div>
                           </div>
                         </div>

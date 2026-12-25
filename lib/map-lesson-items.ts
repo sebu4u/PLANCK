@@ -1,3 +1,4 @@
+import { isGuestDemo } from "@/lib/guest-demo"
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js"
 import { ITEM_TYPE_LABEL } from "@/components/invata/learning-path-item-body"
 import { appendFizicaMapItemQuery } from "@/lib/fizica-map-item-navigation"
@@ -12,6 +13,7 @@ import { appendSubjectMapItemQuery } from "@/lib/subject-map/navigation"
 import {
   getCompletedLearningPathItemIdsForUser,
   getLearningPathItemHref,
+  getLearningPathLessonsByChapterId,
   type LearningPathChapter,
   type LearningPathLesson,
   type LearningPathLessonItem,
@@ -368,7 +370,8 @@ export async function fetchMapLessonItems(options: {
           options.user ?? null,
           context.chapter,
         )
-        locked = access.mode !== "full"
+        locked = access.mode !== "full" && !(await isGuestDemo(access, context.chapter, context.lesson.id,
+          async () => (await getLearningPathLessonsByChapterId(context.chapter.id, accessClient))[0]?.id))
       }
       lockedByLessonId.set(context.lesson.id, locked)
     }

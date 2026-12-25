@@ -1,5 +1,7 @@
 "use client"
 
+import { rememberTest } from "@/lib/guest-mode"
+import { GuestSave } from "@/components/guest-mode"
 import { trackFunnelEvent } from "@/lib/funnel-analytics"
 
 import * as Dialog from "@radix-ui/react-dialog"
@@ -73,6 +75,7 @@ export function CustomTest({ close }: { close: () => void }) {
                 <p className="mt-4 text-sm" role="status"><strong>{choice === question.answer ? "Corect!" : "Varianta corectă este " + String.fromCharCode(65 + question.answer) + "."}</strong> {question.explanation}</p>
                 <button className={primary} onClick={() => {
                   if (answers.length + 1 === questions.length) {
+                    if (scope === "guest") rememberTest(score + Number(choice === question.answer), questions.length)
                     trackFunnelEvent("practice_test_completed", { test_type: testType, questions: questions.length })
                   }
                   setAnswers([...answers, choice])
@@ -92,6 +95,7 @@ export function CustomTest({ close }: { close: () => void }) {
               {score === questions.length ? "Ai răspuns corect la toate întrebările!" : "Recapitulează lecțiile în care ai greșit."}
               {Array.from(new Set(questions.filter((q, i) => answers[i] !== q.answer).map(q => q.title)))
                 .map(title => <p key={title} className="mt-2 font-semibold">{title}</p>)}
+              <GuestSave reason="test">Salvează rezultatul</GuestSave>
               <button onClick={close} className={primary}>Încheie testul</button>
             </>
           ) : config ? (

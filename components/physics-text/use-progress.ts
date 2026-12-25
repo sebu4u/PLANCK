@@ -1,5 +1,6 @@
 "use client"
 
+import { rememberText } from "@/lib/guest-mode"
 import { useEffect, useState } from "react"
 import { useAuth } from "@/components/auth-provider"
 import { createClient } from "@/lib/supabase/client"
@@ -82,11 +83,18 @@ export function useTextProgress() {
     refresh()
     window.addEventListener(change, onAnswer)
     window.addEventListener("storage", onStorage)
+    function afterMigration() {
+      const current = loading.get(scope)
+      if (current) void current.finally(() => { if (active) refresh() }).catch(() => {})
+      else refresh()
+    }
+    window.addEventListener("planck:guest-migrated", afterMigration)
     window.addEventListener("pageshow", refresh)
     return () => {
       active = false
       window.removeEventListener(change, onAnswer)
       window.removeEventListener("storage", onStorage)
+      window.removeEventListener("planck:guest-migrated", afterMigration)
       window.removeEventListener("pageshow", refresh)
     }
   }, [scope, authLoading])
@@ -99,6 +107,7 @@ export function useTextProgress() {
     const saved = cache(scope, next)
     window.dispatchEvent(new CustomEvent(change, { detail: next }))
     if (scope === "guest") {
+      if (saved) rememberText()
       setWarning(saved ? "Progresul este salvat pe acest dispozitiv." : "Progresul nu a putut fi salvat.")
       return
     }

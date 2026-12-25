@@ -109,6 +109,7 @@ export function LearningPathItemView({
   const ItemIcon = getItemIcon(item.item_type)
 
   const navigationValue = {
+    isOnboardingLesson: payload.isOnboardingLesson,
     itemIndex,
     nextItemHref,
     prevItemHref,

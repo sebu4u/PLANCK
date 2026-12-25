@@ -1,5 +1,8 @@
 "use client"
 
+import { selectDemo } from "@/lib/guest-demo"
+import { promptGuest } from "@/lib/guest-mode"
+import { useAuth } from "@/components/auth-provider"
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState, type TransitionEvent } from "react"
 import { createPortal } from "react-dom"
@@ -100,6 +103,7 @@ export function MapLessonItemsSidebar({
   routeSlug,
   chapterSlug,
 }: MapLessonItemsSidebarProps) {
+  const { user } = useAuth()
   const [items, setItems] = useState<MapLessonItemEntry[]>([])
   const [resolvedLessonTitle, setResolvedLessonTitle] = useState(lessonTitle)
   const [isLoading, setIsLoading] = useState(false)
@@ -404,7 +408,7 @@ export function MapLessonItemsSidebar({
                       </span>
                       {item.locked ? (
                         <span className="mt-1 block text-xs text-[#7c3aed]">
-                          Deblochează traseul ca să deschizi itemul
+                          {user ? "Deblochează traseul ca să deschizi itemul" : "Conectează-te pentru a continua traseul"}
                         </span>
                       ) : item.preview.summary ? (
                         <span className="mt-1 block line-clamp-2 text-xs leading-relaxed text-[#6b7280]">
@@ -417,14 +421,17 @@ export function MapLessonItemsSidebar({
 
                 return (
                   <li key={item.id}>
-                    {item.locked ? (
+                    {item.locked && !user ? (
+                      <button type="button" className={rowClass + " w-full text-left"} onClick={() => promptGuest("path")}>{rowBody}</button>
+                    ) : item.locked ? (
                       <div className={rowClass} aria-disabled="true">
                         {rowBody}
                       </div>
                     ) : (
                       <Link
                         href={item.href}
-                        onClick={onClose}
+                        prefetch={user ? undefined : false}
+                        onClick={() => { if (!user) selectDemo(); onClose() }}
                         onMouseEnter={(event) => handleItemMouseEnter(item, event.currentTarget)}
                         onMouseLeave={scheduleHidePreview}
                         onFocus={() => hidePreview()}

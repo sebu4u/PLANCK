@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import type { LearningPathSlideDirection } from "@/components/invata/learning-path-item-slide-container"
 
 export interface LearningPathItemNavigationContextValue {
+  isOnboardingLesson?: boolean
   itemIndex: number
   nextItemHref: string
   prevItemHref: string | null

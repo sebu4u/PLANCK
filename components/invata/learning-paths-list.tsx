@@ -1,5 +1,7 @@
 "use client"
 
+import { selectDemo } from "@/lib/guest-demo"
+import { promptGuest } from "@/lib/guest-mode"
 import { useTabFreshness } from "@/hooks/use-tab-freshness"
 import {
   startTransition,
@@ -241,8 +243,18 @@ type UnlockControls = {
   openedId: string | null
   notice: { chapterId: string; message: string } | null
   disabled: boolean
+  guest: boolean
   costsKey: boolean
   request: (chapterId: string) => void
+}
+
+function DemoActions({ href, overlay = false }: { href: string; overlay?: boolean }) {
+  const router = useRouter()
+  return <div className={cn("z-[292] flex shrink-0 flex-col items-center gap-1 text-sm font-bold", overlay ? "absolute inset-x-0 bottom-0 sm:relative" : "relative")}>
+    <button type="button" onClick={() => { selectDemo(); router.push(href) }}
+      className="rounded-2xl bg-[#6239d7] px-5 py-3 text-white hover:bg-[#5026ba]">Încearcă prima lecție</button>
+    <button className="py-2 text-violet-700" onClick={() => promptGuest("path")}>Conectează-te pentru a salva progresul</button>
+  </div>
 }
 
 function MobilePathDetails({
@@ -313,8 +325,8 @@ function MobilePathDetails({
         {unlock && lessons.length > 0 && (
           <div className="shrink-0 border-t border-zinc-100 px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
             {notice && <p role="status" className="mb-3 text-center text-sm text-violet-900">{notice}</p>}
-            <HoldUnlockButton disabled={unlock.disabled} opened={opened} pending={pending}
-              onUnlock={() => unlock.request(chapter.id)} className="w-full" />
+            {unlock.guest ? <DemoActions href={getLearningPathLessonHref(chapter, lessons[0])} /> : <HoldUnlockButton disabled={unlock.disabled} opened={opened} pending={pending}
+              onUnlock={() => unlock.request(chapter.id)} className="w-full" />}
           </div>
         )}
       </SheetContent>
@@ -431,13 +443,13 @@ function LockedPathPreview({
           {lessons.length ? lessons.slice(0, 3).map((lesson) => lesson.title).join(" · ") : "Lecțiile vor fi disponibile în curând."}
           {lessons.length > 3 && " …"}
         </p>
-        <HoldUnlockButton
+        {unlock.guest ? lessons.length > 0 && <DemoActions overlay href={getLearningPathLessonHref(chapter, lessons[0])} /> : <HoldUnlockButton
           disabled={unlock.disabled || !lessons.length}
           opened={opened}
           pending={pending}
           onUnlock={() => unlock.request(chapter.id)}
           className="absolute inset-x-0 bottom-0 z-[292] mx-auto w-full max-w-xs sm:relative sm:mx-0 sm:w-auto"
-        />
+        />}
       </div>
       {notice && <p role="status" className="mt-3 text-sm text-violet-900">{notice}</p>}
     </div>
@@ -478,7 +490,7 @@ function InvataChapterSection({
         aria-label={chapter.title}
         className="scroll-mt-4"
       >
-        {startsLockedSection && (
+        {startsLockedSection && !unlock.guest && (
           <h2 className="mb-7 flex items-center gap-3 text-lg font-bold text-zinc-900 sm:hidden">
             <span className="h-px flex-1 bg-zinc-200" aria-hidden />
             Trasee blocate
@@ -985,7 +997,7 @@ export function LearningPathsList({
       const firstLesson = hubLessonsByChapter[chapterId]?.[0]
       if (!chapter || !firstLesson) return
       if (!user) {
-        router.push("/register")
+        promptGuest("path")
         return
       }
       if (!unlimitedKeys && (spareKeys ?? 0) <= 0) {
@@ -1033,7 +1045,8 @@ export function LearningPathsList({
     openedId: opened?.id ?? null,
     notice: unlockNotice,
     disabled: authLoading || !!unlockPendingId || !!opened,
-    costsKey: !unlimitedKeys,
+    guest: !user,
+    costsKey: !!user && !unlimitedKeys,
     request: requestUnlock,
   }
 

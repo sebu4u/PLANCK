@@ -1,5 +1,6 @@
 "use client"
 
+import { guestRoute } from "@/lib/guest-mode"
 import { useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
 
@@ -9,7 +10,7 @@ import { useAnalytics } from "@/lib/analytics"
 import { useCookieManager } from "@/lib/cookie-management"
 import { landingKey, trackFunnelEvent } from "@/lib/funnel-analytics"
 import { persistMetaClickId, metaPixel } from "@/lib/meta-pixel"
-import { optOutPosthog, syncPosthogUser } from "@/lib/posthog-client"
+import { capturePosthogEvent, optOutPosthog, syncPosthogUser } from "@/lib/posthog-client"
 import { persistTikTokClickId, tiktokPixel } from "@/lib/tiktok-pixel"
 
 const viewedActivation = new Set<string>()
@@ -48,6 +49,7 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
     if (lastPath.current === pathname) return
     lastPath.current = pathname
     trackFunnelEvent("$pageview", { path: pathname })
+    if (!user && guestRoute(pathname)) capturePosthogEvent("guest_content_viewed", { section: pathname.split("/")[1] })
     const landing = landingKey(pathname)
     if (landing) trackFunnelEvent("landing_viewed", { page: landing })
     if (pathname === "/rezerva") trackFunnelEvent("premium_offer_viewed", { placement: "reservation" })

@@ -1,3 +1,7 @@
+import { isGuestDemo, demoCookie } from "@/lib/guest-demo"
+import { cookies } from "next/headers"
+import { GUEST_LEARNING_PATH_PROGRESS_COOKIE, parseGuestLearningPathProgress, getGuestCompletedItemIdsForLesson } from "@/lib/guest-learning-path-cookie"
+import { getLearningPathLessonsByChapterId } from "@/lib/supabase-learning-paths"
 import type { Problem } from "@/data/problems"
 import type { CodingProblem, CodingProblemExample } from "@/components/coding-problems/types"
 import type { Lesson as PhysicsLesson } from "@/lib/supabase-physics"
@@ -498,7 +502,9 @@ export async function loadLearningPathItemPayload(
       lesson: staticPayload.lesson,
     }
   }
-  if (access.mode === "browse") {
+  const demo = access.needsAuth && (await cookies()).get(demoCookie)?.value === "1" && await isGuestDemo(access, staticPayload.chapter, staticPayload.lessonId, async () =>
+    (await getLearningPathLessonsByChapterId(staticPayload.chapter.id))[0]?.id)
+  if (access.mode === "browse" && !demo) {
     return {
       status: "key_locked",
       chapter: staticPayload.chapter,
@@ -506,11 +512,17 @@ export async function loadLearningPathItemPayload(
     }
   }
 
-  const { completedItemIdsForLesson, initialCurrentItemCompleted, progressUser } = await getProgressState(
+  let { completedItemIdsForLesson, initialCurrentItemCompleted, progressUser } = await getProgressState(
     staticPayload.items,
     staticPayload.item.id,
   )
 
+  if (demo && !progressUser) {
+    const progress = parseGuestLearningPathProgress((await cookies()).get(GUEST_LEARNING_PATH_PROGRESS_COOKIE)?.value)
+    const ids = new Set(getGuestCompletedItemIdsForLesson(progress, staticPayload.lessonId))
+    completedItemIdsForLesson = staticPayload.items.filter(item => ids.has(item.id)).map(item => item.id)
+    initialCurrentItemCompleted = ids.has(staticPayload.item.id)
+  }
   let completedItemIdsForFizicaAssignment: string[] | undefined
   const mapAssignmentItemIds =
     staticPayload.fizicaAssignmentItemIds ?? staticPayload.subjectMapAssignmentItemIds

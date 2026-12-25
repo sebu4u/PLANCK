@@ -1,5 +1,6 @@
 "use client"
 
+import { promptGuest } from "@/lib/guest-mode"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -57,7 +58,7 @@ export function TesteDetailClient({ testId }: TesteDetailClientProps) {
 
   const startTest = async () => {
     if (!user) {
-      router.push(`/login?next=/teste/${encodeURIComponent(testId)}`)
+      promptGuest("test")
       return
     }
     setStarting(true)

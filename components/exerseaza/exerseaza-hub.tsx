@@ -1,5 +1,7 @@
 "use client"
 
+import { GuestCard } from "@/components/guest-mode"
+import { promptGuest } from "@/lib/guest-mode"
 import practice from "@/components/exerseaza/practice.module.css"
 import { useTabFreshness } from "@/hooks/use-tab-freshness"
 import { useEffect, useState, type ReactNode } from "react"
@@ -82,6 +84,7 @@ function getCardCountLabel(
     case "teste":
       return formatExerseazaCount(counts.teste, "test", "teste")
     case "flashcard":
+      if (flashcardCount === -1) return "Salvează în cont"
       if (flashcardCount == null) return "Se încarcă..."
       return formatExerseazaCount(flashcardCount, "card", "carduri")
     default:
@@ -287,7 +290,7 @@ export function ExerseazaHub({
     if (authLoading || deckRead.fresh()) return
 
     if (!user?.id) {
-      setFlashcardCount(0)
+      setFlashcardCount(-1)
       return
     }
 
@@ -311,17 +314,23 @@ export function ExerseazaHub({
   }, [authLoading, user?.id, deckRead])
 
   return (
-    <div data-insight-subject="fizica" className="flex h-full min-h-0 flex-row">
+    <div onClickCapture={e => {
+      if (!user && (e.target as Element).closest('a[href*="flashcard"]')) {
+        e.preventDefault()
+        e.stopPropagation()
+        promptGuest("cards")
+      }
+    }} data-insight-subject="fizica" className="flex h-full min-h-0 flex-row">
       <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[260px] flex-col bg-white lg:flex">
         <div className="catalog-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5">
           <SidebarTabs
             activeTab={activeTab}
-            onChange={setActiveTab}
+            onChange={tab => !user && tab !== "biblioteca" ? promptGuest("account") : setActiveTab(tab)}
             temeCount={assignments.length}
           />
         </div>
-        <ExerseazaSidebarGradeChart />
-        <CatalogDesktopSidebarDiscountOfferCard />
+        {user && <ExerseazaSidebarGradeChart />}
+        {user && <CatalogDesktopSidebarDiscountOfferCard />}
       </aside>
 
       <div className="relative min-w-0 flex-1 lg:ml-[260px] h-full">
@@ -336,6 +345,7 @@ export function ExerseazaHub({
             {/* Mobile layout */}
             <main className="mx-auto max-w-xl space-y-4 px-4 tablet:max-w-3xl tablet:px-6 tablet:pt-6 pb-12 pt-3 text-[#312d47] lg:hidden">
               <h1 className="text-2xl font-bold tracking-tight">Exersează</h1>
+              <GuestCard />
               {dailyProblem}
               <MobilePracticeOptions countLabel={card => getCardCountLabel(card, counts, flashcardCount)} />
               <ExerseazaRecommendedProblems subject="fizica" />
@@ -343,6 +353,7 @@ export function ExerseazaHub({
 
             {/* Desktop layout */}
             <div className="hidden px-5 pb-12 pt-0 sm:px-8 lg:block lg:px-10 lg:pt-10 xl:px-12 tablet:px-6 tablet:pt-6">
+              <GuestCard />
               {activeTab === "biblioteca" ? (
                 <BibliotecaPanel
                   counts={counts}

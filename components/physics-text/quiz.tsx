@@ -1,5 +1,8 @@
 "use client"
 
+import { GuestSave } from "@/components/guest-mode"
+import { capturePosthogEvent } from "@/lib/posthog-client"
+import { remember } from "@/lib/guest-mode"
 import { trackFunnelEvent } from "@/lib/funnel-analytics"
 import { chapterFor } from "@/lib/physics-text/catalog"
 
@@ -25,7 +28,10 @@ export function TextQuiz(props: Props) {
   useEffect(() => {
     trackFunnelEvent("lesson_started", { format: "text", lesson: props.slug, chapter: chapterFor(props.slug)?.id })
   }, [props.slug])
-  return <Attempt key={state.scope + props.slug} {...props} {...state} />
+  useEffect(() => {
+    if (state.ready && state.scope === "guest") capturePosthogEvent("guest_lesson_started", { format: "text", lesson: props.slug })
+  }, [state.ready, state.scope, props.slug])
+  return <Attempt key={props.slug} {...props} {...state} />
 }
 
 function Attempt({ slug, originalId, questions, nextHref, nextLabel, progress, ready, scope, record, warning }:
@@ -59,6 +65,16 @@ function Attempt({ slug, originalId, questions, nextHref, nextLabel, progress, r
     return () => window.removeEventListener("popstate", openReview)
   }, [slug])
 
+  const restored = useRef(false)
+  useEffect(() => {
+    if (restored.current || !ready || scope !== "guest" || location.hash !== "#test" ||
+      new URLSearchParams(location.search).has("intrebare")) return
+    restored.current = true
+    const next = questions.findIndex((_, i) => !rows.some(row => row.question === i))
+    if (next === -1) setSummary(true)
+    else setIndex(next)
+  }, [ready, scope, questions, rows])
+
   function go(to: number, single = false) {
     setIndex(to)
     setSelected(undefined)
@@ -77,6 +93,10 @@ function Attempt({ slug, originalId, questions, nextHref, nextLabel, progress, r
       const details = { format: "text", lesson: slug, chapter: chapterFor(slug)?.id }
       trackFunnelEvent("text_quiz_answered", { ...details, review, correct, item_index: index + 1 })
       if (rows.length === 2 && !rows.some(row => row.question === index)) {
+        if (scope === "guest") {
+          capturePosthogEvent("guest_lesson_completed", details)
+          if (originalId) remember("lessons", originalId)
+        }
         trackFunnelEvent("lesson_completed", { ...details, items: 3 })
       }
       await record({ lesson_slug: slug, question: index, choice: selected, correct, answered_at: new Date().toISOString() }, originalId)
@@ -93,6 +113,7 @@ function Attempt({ slug, originalId, questions, nextHref, nextLabel, progress, r
       {summary ? (
         <div aria-live="polite">
           <h3 className="text-xl font-bold">{score === 3 ? "Ai răspuns corect la toate întrebările!" : "Ai terminat lecția!"}</h3>
+          <GuestSave reason="lesson">{mistakes.length ? "Salvează progresul și greșelile" : "Salvează rezultatul în cont"}</GuestSave>
           {mistakes.length > 0 && (
             <>
               <p className="mt-2 text-slate-600">{scope === "guest" ? "Mai încearcă întrebările greșite." :

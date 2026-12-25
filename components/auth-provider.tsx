@@ -1,5 +1,6 @@
 "use client"
 
+import { quickAuth } from "@/lib/guest-mode"
 import React, { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import type { AuthError, User } from "@supabase/supabase-js"
@@ -374,7 +375,7 @@ const AuthProviderInner = ({ children }: { children: ReactNode }) => {
     if (!pendingOAuthOnboardingCheck || !user || profileSyncedUserId !== user.id) return
 
     setPendingOAuthOnboardingCheck(false)
-    if (!needsOnboarding || isOnboardingRoute(pathname)) return
+    if (quickAuth || !needsOnboarding || isOnboardingRoute(pathname)) return
 
     if (typeof window !== "undefined") {
       const redirectTo = new URLSearchParams(window.location.search).get("redirect")

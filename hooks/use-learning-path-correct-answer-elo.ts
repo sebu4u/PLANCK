@@ -33,6 +33,10 @@ export function useLearningPathCorrectAnswerElo({
     if (!itemId) return null
 
     if (!user?.id) {
+      if (itemNavigation && !itemNavigation.isOnboardingLesson) {
+        itemNavigation.recordSessionItemCompletion?.(itemId)
+        return null
+      }
       const award = await awardGuestLearningPathItemElo(itemId)
       if (award?.awarded) {
         itemNavigation?.recordSessionItemCompletion?.(itemId)

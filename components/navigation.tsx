@@ -1,5 +1,7 @@
 "use client"
 
+import { GuestHeader, guestTabs } from "@/components/guest-mode"
+import { guestRoute } from "@/lib/guest-mode"
 import { cn } from "@/lib/utils"
 import mobileStyles from "@/components/dashboard/free-mobile/mobile-dashboard.module.css"
 import {
@@ -685,7 +687,7 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
               : isCatalogHubPage || isProfileRoute || isCastigaRoute(pathname) || isFlashcardRoute(pathname)
                 ? "shadow-none burger:shadow-md"
                 : `shadow-md ${!navDropShadowOnDesktop ? "burger:shadow-none" : ""}`
-  const showMobileAppShell = isMobileAppShellRoute(pathname, Boolean(user))
+  const showMobileAppShell = (!user && guestTabs(pathname || "")) || isMobileAppShellRoute(pathname, Boolean(user))
   // Enunț informatică pe mobil: top bar minimal (ca restul app shell). IDE /planckcode rămâne pe navbar dark.
   const showMobileAppShellNav =
     showMobileAppShell && (!isPlanckCodeRoute || isInformaticaProblemDetail)
@@ -734,6 +736,8 @@ export function Navigation({ disableShadow = false, mobileStudyMenu, studyLoadin
   const navBackdropClass = showMobileFocusedShell
     ? ""
     : `${isHomepage && isScrolled ? "backdrop-blur-md" : !isHomepage ? "backdrop-blur-md" : ""}`
+
+  if (!user && pathname && guestRoute(pathname)) return <GuestHeader path={pathname} />
 
   return (
     <>

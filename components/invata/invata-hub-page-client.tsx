@@ -1,5 +1,6 @@
 "use client"
 
+import { GuestCard } from "@/components/guest-mode"
 import { useLayoutEffect, useState } from "react"
 import { DailyLessonDrawer } from "@/components/invata/daily-lesson-offer"
 import { useSearchParams } from "next/navigation"
@@ -96,6 +97,7 @@ export function InvataHubPageClient(props: InvataHubPageClientProps) {
               className="mb-4"
             />
 
+            <GuestCard />
             {showTrasee ? (
               <HubLearningPaths {...props} />
             ) : (
@@ -114,6 +116,7 @@ export function InvataHubPageClient(props: InvataHubPageClientProps) {
               className="mb-6"
             />
 
+            <GuestCard />
             {showTrasee ? (
               <>
                 <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

@@ -1,3 +1,4 @@
+import { GuestAuthSheet } from "@/components/guest-mode"
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import Script from "next/script"
@@ -140,6 +141,7 @@ export default function RootLayout({
                                 </div>
                               </div>
                               <MobileBottomNavShell />
+                              <GuestAuthSheet />
                             </MobilePathProvider>
                           </AuthSessionGate>
                         </PlanckCodeFloatingShell>

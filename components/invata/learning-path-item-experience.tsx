@@ -1,5 +1,8 @@
 "use client"
 
+import { remember } from "@/lib/guest-mode"
+import { capturePosthogEvent } from "@/lib/posthog-client"
+import { GuestSave } from "@/components/guest-mode"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
@@ -112,6 +115,7 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
   const [payload, setPayload] = useState(initialPayload)
   const [isNavigating, setIsNavigating] = useState(false)
   const [slideDirection, setSlideDirection] = useState<LearningPathSlideDirection>("forward")
+  const [demoVisit] = useState(!user && !initialPayload.isOnboardingLesson)
   const [showLessonCompletion, setShowLessonCompletion] = useState(false)
   const [completionExitHref, setCompletionExitHref] = useState<string | null>(null)
   // Masks the brief flash while navigating away from the onboarding lesson's offer step to
@@ -140,6 +144,7 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
   useEffect(() => {
     if (visit.current === payload.lessonId) return
     visit.current = payload.lessonId
+    if (!user && !payload.isOnboardingLesson) capturePosthogEvent("guest_lesson_started", { format: "path", lesson: payload.lessonSlug })
     trackFunnelEvent("lesson_started", {
       format: "path", chapter: payload.chapterSlug, lesson: payload.lessonSlug,
       item_index: payload.itemIndex, resumed: payload.itemIndex > 1,
@@ -168,12 +173,20 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
     const current = sessionCompletedIdsRef.current
     if (current.has(itemId) || !payload.items.some(item => item.id === itemId)) return
     current.add(itemId)
+    if (!user && !payload.isOnboardingLesson) {
+      const remaining = payload.items.findIndex(item => !current.has(item.id) && !baselineCompletedIdsRef.current.has(item.id))
+      remember("items", itemId, remaining < 0 ? payload.lessonBaseHref : payload.lessonBaseHref + "/" + (remaining + 1) + "?from=lesson")
+    }
     const details = { format: "path", chapter: payload.chapterSlug, lesson: payload.lessonSlug }
     trackFunnelEvent("lesson_item_completed", { ...details, item_index: payload.itemIndex })
     if (payload.items.every(item => current.has(item.id) || baselineCompletedIdsRef.current.has(item.id))) {
+      if (!user && !payload.isOnboardingLesson) {
+        remember("demos", payload.lessonId, payload.lessonBaseHref)
+        capturePosthogEvent("guest_lesson_completed", details)
+      }
       trackFunnelEvent("lesson_completed", { ...details, items: payload.items.length })
     }
-  }, [payload])
+  }, [payload, user])
 
   const wasCompletedAtSessionStart = useCallback((itemId: string) => {
     return baselineCompletedIdsRef.current.has(itemId)
@@ -218,6 +231,11 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
 
   const applyPayload = useCallback(
     (next: LearningPathItemPayload, options?: { urlMode?: "replace" | "push"; skipPrefetch?: boolean }) => {
+      // Prefetch may precede the previous item's completion. Keep this visit's progress.
+      if (demoVisit && !user && next.lessonId === payload.lessonId) {
+        const ids = new Set([...baselineCompletedIdsRef.current, ...sessionCompletedIdsRef.current, ...next.completedItemIdsForLesson])
+        next = { ...next, completedItemIdsForLesson: [...ids], initialCurrentItemCompleted: ids.has(next.item.id) }
+      }
       setCachedLearningPathItemPayload(next)
       setPayload(next)
       if (!isPopstateRef.current) {
@@ -227,7 +245,7 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
         prefetchNearbyLearningPathItems(next)
       }
     },
-    [syncUrl],
+    [syncUrl, demoVisit, user, payload.lessonId],
   )
 
   const loadItem = useCallback(
@@ -469,7 +487,16 @@ export function LearningPathItemExperience({ initialPayload }: LearningPathItemE
         recordSessionItemCompletion={recordSessionItemCompletion}
         wasCompletedAtSessionStart={wasCompletedAtSessionStart}
       />
-      {showLessonCompletion ? (
+      {showLessonCompletion && demoVisit ? (
+        <div className="fixed inset-0 z-[950] grid place-items-center bg-white px-6 text-center">
+          <div className="flex flex-col items-center gap-3">
+            <h2 className="text-3xl font-bold">Ai terminat lecția demo!</h2>
+            <p>Ai parcurs {payload.items.length} itemi. {!user && "Păstrează progresul în contul tău gratuit."}</p>
+            <GuestSave reason="path">Salvează progresul</GuestSave>
+            <button onClick={() => router.push("/invata?tab=trasee")}>Explorează alte trasee</button>
+          </div>
+        </div>
+      ) : showLessonCompletion ? (
         <FizicaLessonCompletionScreen
           totalElo={
             payload.fizicaLessonTotalElo ??

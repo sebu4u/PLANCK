@@ -1,5 +1,6 @@
 "use client"
 
+import { quickAuth } from "@/lib/guest-mode"
 import { Activity, createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
@@ -14,6 +15,12 @@ const Restoring = createContext(false)
 export function MobileTabPages({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const { user, isStudent, needsOnboarding, profileSyncedUserId } = useAuth()
+  // Switching to the cached tab tree remounts a running test. Defer until navigation.
+  const resume = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (quickAuth && user) resume.current = pathname
+    else if (!user || resume.current !== pathname) resume.current = null
+  }, [pathname, user])
   const [mobile, setMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 947px)").matches)
   useLayoutEffect(() => {
     const media = window.matchMedia("(max-width: 947px)")
@@ -22,7 +29,7 @@ export function MobileTabPages({ children }: { children: ReactNode }) {
     return () => media.removeEventListener("change", update)
   }, [])
 
-  if (!mobile || !user || !isStudent || needsOnboarding || profileSyncedUserId !== user.id ||
+  if (quickAuth || resume.current === pathname || !mobile || !user || !isStudent || needsOnboarding || profileSyncedUserId !== user.id ||
       !MOBILE_BOTTOM_NAV_ITEMS.some(item => item.href === pathname)) return children
 
   return <TabViews key={user.id} pathname={pathname}>{children}</TabViews>

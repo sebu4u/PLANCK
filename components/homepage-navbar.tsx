@@ -4,7 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
 import { DesktopNavHoverLink } from "@/components/desktop-nav-hover-link"
-import { Rocket, BookOpen, Calculator, ListChecks, FlaskConical, Video, FileText, Atom, Thermometer, Zap, Focus, GraduationCap, Waves } from "lucide-react"
+import { Rocket, BookOpen, Calculator, ListChecks, Route, Video, FileText, Atom, Thermometer, Zap, Focus, GraduationCap, Waves } from "lucide-react"
 import { PRESS_SHRINK_CLASS } from "@/lib/press-shrink"
 import { cn } from "@/lib/utils"
 
@@ -19,8 +19,8 @@ const menus = [
   {
     label: "Lecții", icon: BookOpen, href: "/invata/cursuri/fizica",
     items: [
-      { label: "Lecții de fizică", href: "/invata/cursuri/fizica", icon: BookOpen, description: "Reia teoria și exemplele explicate, capitol cu capitol." },
-      { label: "Simulări interactive", href: "#simulari", icon: FlaskConical, description: "Modifică o mărime și observă cum se schimbă rezultatul." },
+      { label: "Lecții de fizică", href: "/invata?tab=lectii", icon: BookOpen, description: "Reia teoria și exemplele explicate, capitol cu capitol." },
+      { label: "Trasee", href: "/invata?tab=trasee", icon: Route, description: "Parcurge lecții și exerciții de fizică în ordine." },
       { label: "Meditații la fizică", href: "#meditatii", icon: Video, description: "Vezi cum lucrezi cu un profesor și ce exersezi între ședințe." },
       { label: "Materiale BAC", href: "#materiale", icon: FileText, description: "Găsește lecții, probleme și subiecte cu bareme." },
     ],

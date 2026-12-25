@@ -1,5 +1,7 @@
 "use client"
 
+import { activity, remember, promptGuest } from "@/lib/guest-mode"
+import { GuestSave } from "@/components/guest-mode"
 import { useMemo, useState, lazy, Suspense, useEffect, useCallback } from "react"
 import { Navigation } from "@/components/navigation"
 import { Footer } from "@/components/footer"
@@ -320,7 +322,7 @@ export default function ProblemDetailClient({
         setLoadingSolved(false)
         return
       }
-      if (!user) return setLoadingSolved(false);
+      if (!user) { setIsSolved(activity().problems.includes(String(problem.id))); return setLoadingSolved(false) }
       const { data } = await supabase
         .from('solved_problems')
         .select('id')
@@ -330,7 +332,10 @@ export default function ProblemDetailClient({
       setIsSolved(!!data);
       setLoadingSolved(false);
     };
-    checkSolved();
+    checkSolved()
+    const refresh = () => { void checkSolved() }
+    window.addEventListener("planck:guest-migrated", refresh)
+    return () => window.removeEventListener("planck:guest-migrated", refresh)
   }, [user, problem.id, subject]);
 
   const showSolvedCelebration = () => {
@@ -350,7 +355,13 @@ export default function ProblemDetailClient({
   }
 
   const handleMarkSolved = async () => {
-    if (!user) return;
+    if (!user && subject === "physics" && !isSolved) {
+      remember("problems", String(problem.id))
+      setIsSolved(true)
+      showSolvedCelebration()
+      return
+    }
+    if (!user) return
     if (isSolved) return; // Prevent duplicate submissions
     setLoadingSolved(true);
 
@@ -561,6 +572,7 @@ export default function ProblemDetailClient({
                 {!isClassroomEmbed && subject === "physics" ? (
                   <AddToAssignmentButton problemId={problem.id} title={problem.title} />
                 ) : null}
+                {isSolved && <GuestSave reason="problem">Salvează rezolvarea</GuestSave>}
                 {isSolved && (
                   <span className="inline-flex items-center gap-2 rounded-full border border-emerald-600/30 bg-emerald-50 px-3 py-1 text-emerald-800">
                     <CheckCircle2 className="w-4 h-4" />
@@ -573,6 +585,7 @@ export default function ProblemDetailClient({
             <div className="grid items-start gap-8">
               <section className="space-y-8">
                 <div className="flex flex-col gap-6">
+                  {isSolved && <div className="sm:hidden"><GuestSave reason="problem">Salvează rezolvarea</GuestSave></div>}
                   <h1 className="text-[1.3125rem] sm:text-4xl lg:text-5xl font-semibold leading-tight text-[#0b0d10]">
                     {renderInlineMath(problem.title)}
                   </h1>
@@ -645,8 +658,8 @@ export default function ProblemDetailClient({
                                 title="Rezolvare video"
                                 className="rounded-none shadow-none"
                                 locked={isFree}
-                                lockedLabel="Disponibil cu Planck Plus+"
-                                onLockedClick={() => setShowMobileUpgradeModal(true)}
+                                lockedLabel={user ? "Disponibil cu Planck Plus+" : "Conectează-te pentru a verifica accesul Premium"}
+                                onLockedClick={() => user ? setShowMobileUpgradeModal(true) : promptGuest("video", true)}
                               />
                             </div>
                           </div>

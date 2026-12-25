@@ -1,5 +1,7 @@
 "use client"
 
+import { promptGuest } from "@/lib/guest-mode"
+import { useAuth } from "@/components/auth-provider"
 import { trackFunnelEvent } from "@/lib/funnel-analytics"
 
 import { useEffect, useId, useRef, useState } from "react"
@@ -9,9 +11,10 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Dia
 import type { PracticeQuestion } from "@/app/api/learning-path/practice/route"
 import { cn } from "@/lib/utils"
 
-type Props = { chapterId: string; lessonId: string; itemId: string; visible: boolean; isPremium: boolean }
+type Props = { chapterId: string; lessonId: string; itemId: string; disabled: boolean; isPremium: boolean }
 
-export function LessonPractice({ chapterId, lessonId, itemId, visible, isPremium }: Props) {
+export function LessonPractice({ chapterId, lessonId, itemId, disabled, isPremium }: Props) {
+  const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [questions, setQuestions] = useState<PracticeQuestion[]>([])
   const [index, setIndex] = useState(0)
@@ -54,6 +57,7 @@ export function LessonPractice({ chapterId, lessonId, itemId, visible, isPremium
   const action = "w-full rounded-full bg-violet-600 py-3 font-semibold text-white hover:bg-violet-700"
   return (
     <Dialog open={open} onOpenChange={next => {
+      if (next && !user) return promptGuest("path")
       if (next && !isPremium) trackFunnelEvent("premium_offer_viewed", { placement: "personalized_practice" })
       setOpen(next)
       if (next && isPremium) void generate()
@@ -62,10 +66,10 @@ export function LessonPractice({ chapterId, lessonId, itemId, visible, isPremium
       <DialogTrigger asChild>
         <button
           type="button"
-          disabled={!visible}
+          disabled={disabled}
           aria-label={isPremium ? "Generează întrebări personalizate din lecție" : "Vezi antrenamentul personalizat Premium"}
           title="Antrenament personalizat"
-          className="group absolute bottom-full right-4 mb-3 h-[76px] w-[76px] rounded-full transition-transform hover:-translate-y-1 focus-visible:outline-violet-600 active:scale-95"
+          className="group pointer-events-auto absolute bottom-0 right-4 h-[76px] w-[76px] rounded-full transition-transform hover:-translate-y-1 focus-visible:outline-violet-600 active:scale-95"
         >
           <span className="absolute inset-x-1 bottom-1 h-10 rounded-[50%] bg-[radial-gradient(ellipse_at_55%_25%,#767580,#393841_75%)] shadow-[0_5px_0_#292831,0_9px_16px_#7c3aed38]" />
           <span className="absolute bottom-5 left-5 h-2 w-9 rounded-full bg-black/50 blur-sm" />

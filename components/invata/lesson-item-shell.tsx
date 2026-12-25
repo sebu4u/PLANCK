@@ -486,7 +486,7 @@ function LessonItemShellInner({
               quiz_question_id: currentItem?.quiz_question_id,
             }}
           />
-          <LessonXpBadge itemIds={lessonXpItemIds} />
+          {user || isOnboardingLesson ? <LessonXpBadge itemIds={lessonXpItemIds} /> : <span className="text-xs font-bold text-violet-700">Demo</span>}
         </div>
       </nav>
 

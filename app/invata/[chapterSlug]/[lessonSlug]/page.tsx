@@ -1,3 +1,6 @@
+import { isGuestDemo, demoCookie } from "@/lib/guest-demo"
+import { cookies } from "next/headers"
+import { GUEST_LEARNING_PATH_PROGRESS_COOKIE, parseGuestLearningPathProgress, getGuestCompletedItemIdsForLesson } from "@/lib/guest-learning-path-cookie"
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import { Navigation } from "@/components/navigation"
@@ -82,15 +85,17 @@ export default async function InvataLessonDetailPage({
   const displayLesson = withLessonIllustration(chapter, lesson)
   const access = await getLearningPathAccessForUser(supabase, user, chapter, lesson.id)
   if (access.dailyLimit === "blocked") redirect("/invata?tab=trasee&dailyLimit=1")
-  if (access.mode === "browse") redirect("/invata?tab=trasee")
-  const showRealContent = access.mode === "full"
+  const demo = access.needsAuth && (await cookies()).get(demoCookie)?.value === "1" && await isGuestDemo(access, chapter, lesson.id, async () =>
+    (await getLearningPathLessonsByChapterId(chapter.id, contentClient))[0]?.id)
+  if (access.mode === "browse" && !demo) redirect("/invata?tab=trasee")
+  const showRealContent = demo || access.mode === "full"
 
   const canonicalRedirect = learningPathUrlNeedsCanonicalRedirect(chapterSlug, lessonSlug, chapter, lesson)
   if (canonicalRedirect) {
     redirect(canonicalRedirect)
   }
 
-  const chapterLessons = showRealContent ? await getLearningPathLessonsByChapterId(chapter.id, contentClient) : []
+  const chapterLessons = showRealContent && !demo ? await getLearningPathLessonsByChapterId(chapter.id, contentClient) : []
   const currentLessonIndex = chapterLessons.findIndex((chapterLesson) => chapterLesson.id === lesson.id)
   const nextLesson =
     currentLessonIndex >= 0 && currentLessonIndex < chapterLessons.length - 1
@@ -105,6 +110,12 @@ export default async function InvataLessonDetailPage({
   let initialSelectedItemId: string | null = items[0]?.id ?? null
   let completedItemIdList: string[] = []
 
+  if (demo) {
+    const progress = parseGuestLearningPathProgress((await cookies()).get(GUEST_LEARNING_PATH_PROGRESS_COOKIE)?.value)
+    const completed = new Set(getGuestCompletedItemIdsForLesson(progress, lesson.id))
+    completedItemIdList = items.filter(item => completed.has(item.id)).map(item => item.id)
+    initialSelectedItemId = items.find(item => !completed.has(item.id))?.id ?? items[0]?.id ?? null
+  }
   if (items.length > 0 && user) {
     const completedItemIds = await getCompletedLearningPathItemIdsForUser(
       supabase,

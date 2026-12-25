@@ -1,5 +1,7 @@
 "use client";
 
+import { remember } from "@/lib/guest-mode"
+import { useAuth } from "@/components/auth-provider"
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import type { QuizQuestion, GradeLevel, AnswerKey, UserAnswer } from '@/lib/types/quiz-questions';
 import { markQuestionAsSolved } from '@/lib/supabase-quiz';
@@ -59,6 +61,7 @@ function createEmptyAnswer(questionId: string): UserAnswer {
 }
 
 export function QuizProvider({ children }: QuizProviderProps) {
+    const { user } = useAuth()
     const subjectConfig = useGrileSubject();
     const [classLevel, setClassLevel] = useState<GradeLevel | null>(null);
     const [questions, setQuestions] = useState<QuizQuestion[]>([]);
@@ -73,7 +76,7 @@ export function QuizProvider({ children }: QuizProviderProps) {
     const currentAnswer = useMemo(() => {
         if (!currentQuestion) return null;
         return answers.get(currentQuestion.id) || createEmptyAnswer(currentQuestion.id);
-    }, [currentQuestion, answers]);
+    }, [currentQuestion, answers, user]);
 
     const totalQuestions = questions.length;
     const canGoNext = currentIndex < totalQuestions - 1;
@@ -120,7 +123,8 @@ export function QuizProvider({ children }: QuizProviderProps) {
 
         const isCorrect = verifyQuizSelection(userAnswer.selectedAnswers, currentQuestion);
 
-        if (isCorrect) {
+        if (isCorrect && !user) remember("questions", currentQuestion.id)
+        if (isCorrect && user) {
             markQuestionAsSolved(currentQuestion.id).catch(console.error);
             void import("@/lib/planckpass/award-client").then(({ awardPlanckPassXpForQuiz }) =>
                 awardPlanckPassXpForQuiz(currentQuestion.id, currentQuestion.difficulty),
@@ -137,7 +141,7 @@ export function QuizProvider({ children }: QuizProviderProps) {
             return next;
         });
         return isCorrect;
-    }, [currentQuestion, answers]);
+    }, [currentQuestion, answers, user]);
 
     const goToNext = useCallback(() => {
         if (canGoNext) {

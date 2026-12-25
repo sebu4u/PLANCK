@@ -35,11 +35,16 @@ export async function POST(request: Request) {
   const cookieStore = await cookies()
   const prev = parseGuestLearningPathProgress(cookieStore.get(GUEST_LEARNING_PATH_PROGRESS_COOKIE)?.value)
   const next: GuestLearningPathProgressMap = { ...prev }
+  // Keep the most recent lessons in the SSR cookie. Local progress retains all item IDs.
+  delete next[lessonId.trim()]
   const list = new Set(next[lessonId.trim()] ?? [])
   list.add(itemId.trim())
   next[lessonId.trim()] = Array.from(list)
 
   const response = NextResponse.json({ ok: true })
+  while (encodeURIComponent(JSON.stringify(next)).length > 3600 && Object.keys(next).length > 1) {
+    delete next[Object.keys(next)[0]]
+  }
   response.cookies.set(GUEST_LEARNING_PATH_PROGRESS_COOKIE, JSON.stringify(next), {
     path: "/",
     maxAge: COOKIE_MAX_AGE_SEC,
@@ -47,5 +52,12 @@ export async function POST(request: Request) {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
   })
+  return response
+}
+
+export async function DELETE(request: Request) {
+  if (request.headers.get("X-Planck-Guest") !== "migrated") return new NextResponse(null, { status: 403 })
+  const response = new NextResponse(null, { status: 204 })
+  response.cookies.delete(GUEST_LEARNING_PATH_PROGRESS_COOKIE)
   return response
 }

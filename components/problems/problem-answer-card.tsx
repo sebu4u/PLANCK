@@ -444,7 +444,7 @@ function ValueAnswerCard({
                 </button>
               ) : null}
             </div>
-            {typeof eloReward === "number" && eloReward > 0 ? (
+            {userId && typeof eloReward === "number" && eloReward > 0 ? (
               <span className="text-sm font-semibold text-emerald-600">+{eloReward} ELO</span>
             ) : null}
           </div>
@@ -473,7 +473,7 @@ function ValueAnswerCard({
                 </button>
               ) : null}
             </div>
-            {typeof eloReward === "number" && eloReward > 0 ? (
+            {userId && typeof eloReward === "number" && eloReward > 0 ? (
               <span className="text-sm font-semibold text-emerald-600">+{eloReward} ELO</span>
             ) : null}
           </div>
@@ -648,7 +648,7 @@ function GrilaAnswerCard({
               </button>
             ) : null}
           </div>
-          {typeof eloReward === "number" && eloReward > 0 ? (
+          {userId && typeof eloReward === "number" && eloReward > 0 ? (
             <span className="text-sm font-semibold text-emerald-600">+{eloReward} ELO</span>
           ) : null}
         </div>
@@ -715,7 +715,7 @@ function GrilaAnswerCard({
               </button>
             ) : null}
           </div>
-          {typeof eloReward === "number" && eloReward > 0 ? (
+          {userId && typeof eloReward === "number" && eloReward > 0 ? (
             <span className="text-sm font-semibold text-emerald-600">+{eloReward} ELO</span>
           ) : null}
         </div>

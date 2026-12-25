@@ -1,5 +1,7 @@
 "use client"
 
+import { GuestCard } from "@/components/guest-mode"
+import { useAuth } from "@/components/auth-provider"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
@@ -13,10 +15,14 @@ const destinations = [
 ]
 
 export function TestCenter() {
+  const { user } = useAuth()
+  const result = user?.user_metadata.guest_last_test
   const [open, setOpen] = useState(false)
   return (
     <div className="mx-auto max-w-5xl px-4 pt-4 pb-8 burger:px-8 burger:pt-10">
       <h1 className="mb-4 text-2xl font-bold tracking-tight burger:mb-6 burger:text-4xl">Centru de teste</h1>
+      <GuestCard />
+      {Number.isInteger(result?.score) && Number.isInteger(result?.total) && <p className="mb-4 text-sm">Ultimul test salvat înainte de conectare · {result.score}/{result.total} răspunsuri corecte</p>}
       <div className="grid items-start gap-3 burger:grid-cols-[1.2fr_1fr] burger:gap-5">
         <button onClick={() => setOpen(true)}
           className="group relative flex min-h-[120px] items-center gap-3 overflow-hidden rounded-3xl bg-[#0074c9] px-4 py-5 text-left text-white transition hover:bg-[#0069bb] active:scale-[.99] burger:min-h-[176px] burger:px-6">

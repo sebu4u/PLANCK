@@ -1,5 +1,6 @@
 "use client"
 
+import { promptGuest } from "@/lib/guest-mode"
 import { useEffect, useState } from "react"
 import { addDays, addMonths, endOfMonth, format, startOfMonth, startOfWeek } from "date-fns"
 import { ro } from "date-fns/locale"
@@ -136,7 +137,7 @@ export function SimulationCalendar() {
               <div className="mt-2 font-semibold text-blue-800">
                 {joined.includes(s.id) ? start(s) <= now && s.test_id ? <Link href={`/teste/${s.test_id}`}>Începe simularea →</Link> :
                   <span className="flex items-center gap-1 text-emerald-700"><Check size={16} />Înscriere confirmată</span>
-                  : start(s) <= now ? "Înscrieri închise" : !uid ? <Link href="/login?next=/teste">Autentifică-te pentru înscriere · Premium</Link>
+                  : start(s) <= now ? "Înscrieri închise" : !uid ? <button onClick={() => promptGuest("account")}>Autentifică-te pentru înscriere · Premium</button>
                   : !premium ? <Link href="/abonament" className="flex items-center gap-2"><Crown size={16} />Deblochează înscrierea cu Premium</Link>
                   : <button disabled={!!pending} onClick={() => enroll(s.id)} className="rounded-xl bg-blue-700 px-4 py-2 text-white">{pending === s.id ? "Se înscrie…" : "Înscrie-mă"}</button>}
               </div>

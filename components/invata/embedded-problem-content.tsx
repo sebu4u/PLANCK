@@ -1,5 +1,6 @@
 "use client"
 
+import { activity, remember } from "@/lib/guest-mode"
 import React, { useEffect, useState } from "react"
 import { InlineMath } from "react-katex"
 import "katex/dist/katex.min.css"
@@ -38,6 +39,7 @@ export function EmbeddedProblemContent({ problem }: EmbeddedProblemContentProps)
   useEffect(() => {
     const checkSolved = async () => {
       if (!user) {
+        setIsSolved(activity().problems.includes(String(problem.id)))
         setLoadingSolved(false)
         return
       }
@@ -54,7 +56,12 @@ export function EmbeddedProblemContent({ problem }: EmbeddedProblemContentProps)
   }, [user, problem.id])
 
   const handleMarkSolved = async () => {
-    if (!user || isSolved) return
+    if (isSolved) return
+    if (!user) {
+      remember("problems", String(problem.id))
+      setIsSolved(true)
+      return
+    }
     setLoadingSolved(true)
     const { error } = await supabase.from("solved_problems").insert({
       user_id: user.id,

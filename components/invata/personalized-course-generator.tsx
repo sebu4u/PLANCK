@@ -1,5 +1,6 @@
 "use client"
 
+import { promptGuest, guestRoute } from "@/lib/guest-mode"
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -576,6 +577,7 @@ export function PersonalizedCourseGenerator({
                 <p className="mt-1 text-[#707070]">
                   <Link
                     href={loginHref}
+                    onClick={event => { if (guestRoute(location.pathname)) { event.preventDefault(); promptGuest("path", true) } }}
                     className="font-semibold underline underline-offset-2 hover:text-[#1f1f1f]"
                   >
                     Autentifică-te
@@ -583,6 +585,7 @@ export function PersonalizedCourseGenerator({
                   sau{" "}
                   <Link
                     href="/register?next=/invata"
+                    onClick={event => { if (guestRoute(location.pathname)) { event.preventDefault(); promptGuest("path") } }}
                     className="font-semibold underline underline-offset-2 hover:text-[#1f1f1f]"
                   >
                     creează un cont

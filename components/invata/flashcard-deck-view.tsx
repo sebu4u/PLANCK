@@ -1,5 +1,6 @@
 "use client"
 
+import { promptGuest } from "@/lib/guest-mode"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { ChevronLeft, Layers, Shuffle } from "lucide-react"
@@ -123,12 +124,12 @@ export function FlashcardDeckView() {
     return (
       <div className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-8 text-center">
         <p className="text-sm text-[#6f657b]">Autentifică-te pentru a vedea flashcard-urile tale.</p>
-        <Link
-          href="/login"
+        <button
+          onClick={() => promptGuest("cards")}
           className="mt-4 inline-flex rounded-full bg-[#111111] px-5 py-2.5 text-sm font-semibold text-white"
         >
           Autentificare
-        </Link>
+        </button>
       </div>
     )
   }

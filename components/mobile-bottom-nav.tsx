@@ -1,5 +1,6 @@
 "use client"
 
+import { GuestTabs, guestTabs } from "@/components/guest-mode"
 import { useEffect, useLayoutEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import styles from "./mobile-bottom-nav.module.css"
@@ -36,6 +37,7 @@ interface MobileBottomNavProps {
 export function MobileBottomNavShell() {
   const pathname = usePathname()
   const { user } = useAuth()
+  if (!user && pathname && guestTabs(pathname)) return <GuestTabs path={pathname} />
   if (!shouldShowMobileBottomNav(pathname, Boolean(user))) return null
   return <MobileBottomNav variant={isInformaticaProblemDetailRoute(pathname) ? "dark" : "light"} />
 }
